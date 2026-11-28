@@ -43,10 +43,15 @@ const leftMs = G => G.paused != null ? G.paused : G.ends ? G.ends - Date.now() :
 /* ---------- The roles (as in functions/esp.js) ---------- */
 const MIN_P = 4, MAX_P = 12;
 // Each player's scans per mingle (as in functions/esp.js): 2, or 1 in a game of fewer than 7.
-// With 1 scan, the Network Admin may still make 2, but only to compare two players.
+// With 1 scan, the Network Admin may still make 2, but only to compare two players, and the Black Hat's attack is free.
 const scansFor = n => n < 7 ? 1 : 2;
 function scanBudget(n, role, mine) {
   const base = scansFor(n);
+  // The Black Hat's attack is free in a small game: it doesn't use up their scan, so they still have one to hide behind
+  if (role === "blackhat" && base === 1) {
+    const attack = !mine.some(x => x.act === "neutralise"), normal = Math.max(0, base - mine.filter(x => x.act !== "neutralise").length);
+    return { left: normal + (attack ? 1 : 0), only: !normal && attack ? "neutralise" : "", normal, attack };
+  }
   if (mine.length < base) return { left: base - mine.length, only: "" };
   if (role === "netadmin" && base === 1 && mine.length === 1 && mine[0].act === "pair") return { left: 1, only: "pair" };
   return { left: 0, only: "" };
@@ -74,7 +79,7 @@ const ROLES = {
   patch: { team: "agent", ic: "🩹", name: "Patch Manager", act: "patch", n: 2, verb: "Patch",
     does: "Scan a badge to undo a Deepfake or a Spoofer on them this round, and learn whether they'd been tampered with." },
   blackhat: { team: "spy", ic: "🎩", name: "Black Hat", act: "neutralise", n: 1, verb: "Neutralise",
-    does: "Once a round, scan a badge to take them offline at the briefing (unless a Firewall shields them). If you're detained, the Agents win." },
+    does: "Once a round, scan a badge to take them offline at the briefing (unless a Firewall shields them). If you're detained, the Agents win. (In a game of fewer than 7, your attack doesn't use up your scan.)" },
   deepfake: { team: "spy", ic: "🎭", name: "Deepfake", act: "frame", n: 1, verb: "Deepfake",
     does: "You look like an Agent to every check. Once a round, scan a badge to make them look like a Spy this round." },
   spoofer: { team: "spy", ic: "👻", name: "Spoofer", act: "spoof", n: 1, verb: "Spoof",
@@ -88,7 +93,7 @@ const AGENT_ROLES = Object.keys(ROLES).filter(k => ROLES[k].team === "agent");
 const SPY_ROLES = Object.keys(ROLES).filter(k => ROLES[k].team === "spy");
 const spyCount = n => n >= 11 ? 4 : n >= 9 ? 3 : n >= 6 ? 2 : 1;
 // The role badges (from the Espionage artwork)
-const roleImg = (r, px = 28) => ROLES[r] ? `<img class="ri" src="img/esp/${r}.webp?v=162" alt="" width="${px}" height="${px}">` : "";
+const roleImg = (r, px = 28) => ROLES[r] ? `<img class="ri" src="img/esp/${r}.webp?v=163" alt="" width="${px}" height="${px}">` : "";
 const roleChip = r => ROLES[r] ? `<span class="chip ${TEAM[ROLES[r].team].cls}">${roleImg(r, 26)} ${esc(ROLES[r].name)}</span>` : "";
 
 /* ---------- The phases ---------- */
