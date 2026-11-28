@@ -41,7 +41,16 @@ const mmss = ms => { ms = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floo
 const leftMs = G => G.paused != null ? G.paused : G.ends ? G.ends - Date.now() : 0;
 
 /* ---------- The roles (as in functions/esp.js) ---------- */
-const MIN_P = 4, MAX_P = 12, SCANS = 2;
+const MIN_P = 4, MAX_P = 12;
+// Each player's scans per mingle (as in functions/esp.js): 2, or 1 in a game of fewer than 7.
+// With 1 scan, the Network Admin may still make 2, but only to compare two players.
+const scansFor = n => n < 7 ? 1 : 2;
+function scanBudget(n, role, mine) {
+  const base = scansFor(n);
+  if (mine.length < base) return { left: base - mine.length, only: "" };
+  if (role === "netadmin" && base === 1 && mine.length === 1 && mine[0].act === "pair") return { left: 1, only: "pair" };
+  return { left: 0, only: "" };
+}
 const TEAM = {
   agent: { ic: "🛡️", one: "Agent", many: "Agents", cls: "t-agent", goal: "Find and detain the Black Hat." },
   spy: { ic: "🕶️", one: "Spy", many: "Spies", cls: "t-spy", goal: "Stay hidden until there are as many Spies online as Agents." }
@@ -51,7 +60,7 @@ const ROLES = {
   analyst: { team: "agent", ic: "🔎", name: "Analyst", act: "check", n: 2, verb: "Check",
     does: "Scan a badge to learn whether they're an Agent or a Spy." },
   netadmin: { team: "agent", ic: "🌐", name: "Network Admin", act: "pair", n: 2, verb: "Compare",
-    does: "Scan two badges: you learn whether those two are on the same team." },
+    does: "Scan two badges: you learn whether those two are on the same team. (You get 2 scans for this even in a small game, where everyone else has 1.)" },
   firewall: { team: "agent", ic: "🧱", name: "Firewall", act: "shield", n: 1, verb: "Shield",
     does: "Scan a badge to shield them this round: the Black Hat can't take them offline." },
   tracer: { team: "agent", ic: "🛰️", name: "Tracer", act: "trace", n: 2, verb: "Trace",
@@ -79,7 +88,7 @@ const AGENT_ROLES = Object.keys(ROLES).filter(k => ROLES[k].team === "agent");
 const SPY_ROLES = Object.keys(ROLES).filter(k => ROLES[k].team === "spy");
 const spyCount = n => n >= 11 ? 4 : n >= 9 ? 3 : n >= 6 ? 2 : 1;
 // The role badges (from the Espionage artwork)
-const roleImg = (r, px = 28) => ROLES[r] ? `<img class="ri" src="img/esp/${r}.webp?v=161" alt="" width="${px}" height="${px}">` : "";
+const roleImg = (r, px = 28) => ROLES[r] ? `<img class="ri" src="img/esp/${r}.webp?v=162" alt="" width="${px}" height="${px}">` : "";
 const roleChip = r => ROLES[r] ? `<span class="chip ${TEAM[ROLES[r].team].cls}">${roleImg(r, 26)} ${esc(ROLES[r].name)}</span>` : "";
 
 /* ---------- The phases ---------- */

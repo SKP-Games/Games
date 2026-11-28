@@ -13,7 +13,15 @@ const NAME = { analyst: "Analyst", netadmin: "Network Admin", firewall: "Firewal
 // What each role's scan can do, and how many times a round (the rest of a player's scans can always be a plain ping)
 const ACTS = { analyst: { check: 2 }, netadmin: { pair: 2 }, firewall: { shield: 1 }, tracer: { trace: 2 }, forensics: { autopsy: 2 }, sniffer: { sniff: 2 },
   honeypot: { trap: 2 }, patch: { patch: 2 }, blackhat: { neutralise: 1 }, deepfake: { frame: 1 }, spoofer: { spoof: 1 }, phisher: { phish: 1 }, sleeper: { probe: 2 } };
-const SCANS = 2;   // each player's scans per mingle
+// Each player's scans per mingle: 2, or 1 in a game of fewer than 7 (or it ends too quickly).
+// With 1 scan, the Network Admin may still make 2, but only to compare two players (their ability needs both).
+const scansFor = n => n < 7 ? 1 : 2;
+function scanBudget(n, role, mine) {
+  const base = scansFor(n);
+  if (mine.length < base) return { left: base - mine.length, only: "" };
+  if (role === "netadmin" && base === 1 && mine.length === 1 && mine[0].act === "pair") return { left: 1, only: "pair" };
+  return { left: 0, only: "" };
+}
 const teamOf = role => SPIES.includes(role) ? "spy" : "agent";
 // How many Spies: 4-5 players, the Black Hat alone; 6-8, two; 9-10, three; 11-12, four
 const spyCount = n => n >= 11 ? 4 : n >= 9 ? 3 : n >= 6 ? 2 : 1;
@@ -120,11 +128,14 @@ async function onScan(gid, id, s) {
     if (G.phase !== "mingle" || G.status !== "running") return say(false, "Scanning is only open during the mingle.");
     if ((G.out || {})[by]) return say(false, "You're offline: you can't scan any more.");
     const log = (grim.log || {})[r] || [], mine = log.filter(x => x.by === by);
-    if (mine.length >= SCANS) return say(false, "You've used both your scans this round.");
+    const role = grim.roles[by], B = scanBudget(ids(G).length, role, mine);
+    if (!B.left) return say(false, scansFor(ids(G).length) === 1 ? "You've used your scan this round." : "You've used both your scans this round.");
+    if (B.only && s.act !== B.only) return say(false, "Your second scan can only compare: scan another badge to compare with the first.");
     const t = readToken(G, grim, s.tok, now);
     if (!t) return say(false, "That badge didn't scan. Codes change every 30 seconds: try again.");
     if (t === by) return say(false, "That's your own badge.");
-    const role = grim.roles[by], caps = ACTS[role] || {}, act = s.act === "ping" ? "ping" : s.act;
+    if (mine.some(x => x.t === t)) return say(false, `You've already scanned ${nameOf(G, t)} this round. Scan someone else.`);
+    const caps = ACTS[role] || {}, act = s.act === "ping" ? "ping" : s.act;
     if (act !== "ping" && !caps[act]) return say(false, "Your role can't do that.");
     if (act !== "ping" && mine.filter(x => x.act === act).length >= caps[act]) return say(false, "You've already used that this round.");
     if (act === "neutralise" && (G.out || {})[t]) return say(false, `${nameOf(G, t)} is already offline.`);
@@ -132,7 +143,7 @@ async function onScan(gid, id, s) {
     const entry = { by, t, act, at: now, ...(act === "phish" ? { pick: s.pick } : {}) };
     tx.update(grimRef(gid), { [`log.${r}`]: [...log, entry] });
     const scans = [...(sec.round === r ? sec.scans || [] : []), { t, act, at: now }];
-    say(true, ackText(G, act, t), { round: r, scans, left: SCANS - scans.length });
+    say(true, ackText(G, act, t), { round: r, scans, left: scanBudget(ids(G).length, role, [...mine, entry]).left });
   });
 }
 function ackText(G, act, t) {
@@ -284,4 +295,4 @@ async function cleanup(now = Date.now()) {
   return n;
 }
 
-module.exports = { init, onJoin, onScan, onUpdate, deal, briefing, tally, resolve, winner, readToken, badgeCode, spyCount, expired, cleanup, AGENTS, SPIES, ACTS, NAME, WIN, seatLetter };
+module.exports = { scansFor, scanBudget, init, onJoin, onScan, onUpdate, deal, briefing, tally, resolve, winner, readToken, badgeCode, spyCount, expired, cleanup, AGENTS, SPIES, ACTS, NAME, WIN, seatLetter };
