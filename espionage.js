@@ -52,38 +52,38 @@ const TEAM = {
 };
 // act: what a scan does, and how many times a round. Every scan can also be a plain 📶 ping, which does nothing.
 const ROLES = {
-  analyst: { team: "agent", ic: "🔎", name: "Analyst", act: "check", n: 2, verb: "Check",
-    does: "Scan a badge to learn whether they're an Agent or a Spy." },
+  analyst: { team: "agent", ic: "🔎", name: "Analyst", act: "check", n: 1, verb: "Check",
+    does: "Once a round, scan a badge to learn whether they're an Agent or a Spy." },
   netadmin: { team: "agent", ic: "🌐", name: "Network Admin", act: "pair", n: 2, verb: "Compare",
-    does: "Scan two badges: you learn whether those two are on the same team." },
+    does: "Once a round, scan two badges: you learn whether those two are on the same team. (Your compare uses both your scans.)" },
   firewall: { team: "agent", ic: "🧱", name: "Firewall", act: "shield", n: 1, verb: "Shield",
-    does: "Scan a badge to shield them this round: the Black Hat can't take them offline." },
-  tracer: { team: "agent", ic: "🛰️", name: "Tracer", act: "trace", n: 2, verb: "Trace",
-    does: "Scan a badge to learn whose badges they scanned this round." },
-  forensics: { team: "agent", ic: "🧪", name: "Forensics", act: "autopsy", n: 2, verb: "Examine",
-    does: "Scan the badge of someone offline or detained to learn their role." },
-  sniffer: { team: "agent", ic: "📡", name: "Packet Sniffer", act: "sniff", n: 2, verb: "Sniff",
-    does: "Scan a badge to learn whether a Spy scanned them this round." },
-  honeypot: { team: "agent", ic: "🍯", name: "Honeypot", act: "trap", n: 2, verb: "Set a trap",
-    does: "Scan a badge to set a trap on them: if a Spy scans them this round, you learn who." },
-  patch: { team: "agent", ic: "🩹", name: "Patch Manager", act: "patch", n: 2, verb: "Patch",
-    does: "Scan a badge to undo a Deepfake or a Spoofer on them this round, and learn whether they'd been tampered with." },
+    does: "Once a round, scan a badge to shield them: the Black Hat can't take them offline this round." },
+  tracer: { team: "agent", ic: "🛰️", name: "Tracer", act: "trace", n: 1, verb: "Trace",
+    does: "Once a round, scan a badge to learn whose badges they scanned this round. (The Black Hat's attack isn't a scan, so it doesn't show.)" },
+  forensics: { team: "agent", ic: "🧪", name: "Forensics", act: "autopsy", n: 1, verb: "Examine",
+    does: "Once a round, scan a badge. If they're offline or detained, you learn their role; if not, you learn one role they are not." },
+  sniffer: { team: "agent", ic: "📡", name: "Packet Sniffer", act: "sniff", n: 1, verb: "Sniff",
+    does: "Once a round, scan a badge to learn whether a Spy scanned them this round." },
+  honeypot: { team: "agent", ic: "🍯", name: "Honeypot", act: "trap", n: 1, verb: "Set a trap",
+    does: "Once a round, scan a badge to set a trap on them: if a Spy scans them this round, you learn who." },
+  patch: { team: "agent", ic: "🩹", name: "Patch Manager", act: "patch", n: 1, verb: "Patch",
+    does: "Once a round, scan a badge to undo a Deepfake or a Spoofer on them, and learn whether they'd been tampered with." },
   blackhat: { team: "spy", ic: "🎩", name: "Black Hat", act: "", n: 0, verb: "",
-    does: "Each round, during the mingle, open your role and choose a player to take offline at the briefing (unless a Firewall shields them), or choose no attack. It isn't a scan, so nobody sees it. Your scans are just pings, for cover. If you're detained, the Agents win." },
+    does: "From round 2, during the mingle, open your role and choose a player to take offline at the briefing (unless a Firewall shields them), or choose no attack. It isn't a scan, so nobody sees it. Your scans are just pings, for cover. If you're detained, the Agents win." },
   deepfake: { team: "spy", ic: "🎭", name: "Deepfake", act: "frame", n: 1, verb: "Deepfake",
     does: "You look like an Agent to every check. Once a round, scan a badge to make them look like a Spy this round." },
   spoofer: { team: "spy", ic: "👻", name: "Spoofer", act: "spoof", n: 1, verb: "Spoof",
     does: "Once a round, scan an Agent's badge: their reports this round come back wrong." },
   phisher: { team: "spy", ic: "🎣", name: "Phisher", act: "phish", n: 1, verb: "Phish",
-    does: "Once a round, scan a badge and pick a name: they get a fake message from HQ saying that person is not the Black Hat. (HQ sends real ones too.)" },
-  sleeper: { team: "spy", ic: "💤", name: "Sleeper", act: "probe", n: 2, verb: "Probe",
-    does: "You look like an Agent to every check, with a cover role. Scan a badge to learn their role." }
+    does: "Once a round, scan a badge and pick a name: they get a fake message from HQ saying that person is not the Black Hat. (HQ sends one real message a round, to anyone: they look the same.)" },
+  sleeper: { team: "spy", ic: "💤", name: "Sleeper", act: "probe", n: 1, verb: "Probe",
+    does: "You look like an Agent to every check, with a cover role. Once a round, scan a badge to learn their role: the Black Hat learns it too." }
 };
 const AGENT_ROLES = Object.keys(ROLES).filter(k => ROLES[k].team === "agent");
 const SPY_ROLES = Object.keys(ROLES).filter(k => ROLES[k].team === "spy");
 const spyCount = n => n >= 11 ? 4 : n >= 9 ? 3 : n >= 6 ? 2 : 1;
 // The role badges (from the Espionage artwork)
-const roleImg = (r, px = 28) => ROLES[r] ? `<img class="ri" src="img/esp/${r}.webp?v=165" alt="" width="${px}" height="${px}">` : "";
+const roleImg = (r, px = 28) => ROLES[r] ? `<img class="ri" src="img/esp/${r}.webp?v=166" alt="" width="${px}" height="${px}">` : "";
 const roleChip = r => ROLES[r] ? `<span class="chip ${TEAM[ROLES[r].team].cls}">${roleImg(r, 26)} ${esc(ROLES[r].name)}</span>` : "";
 
 /* ---------- The phases ---------- */

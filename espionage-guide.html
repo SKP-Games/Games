@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/espionage-icon-64.png">
 <link rel="apple-touch-icon" href="img/espionage-icon-180.png">
 <title>Espionage: how to play</title>
-<script>window.APP_V = 165;</script>
-<script src="update.js?v=165"></script>
+<script>window.APP_V = 166;</script>
+<script src="update.js?v=166"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="espionage.css?v=165">
+<link rel="stylesheet" href="espionage.css?v=166">
 <style>
 /* How to play: printable, and readable on a phone */
 .wrap { width: min(820px, 100%); }
@@ -31,7 +31,7 @@
 <body>
 <div class="wrap">
   <a class="back" href="espionage-home.html">← Espionage</a>
-  <img class="wordmark" src="img/espionage-wordmark.webp?v=165" alt="Espionage" width="900" height="135" style="width:min(420px,90%)">
+  <img class="wordmark" src="img/espionage-wordmark.webp?v=166" alt="Espionage" width="900" height="135" style="width:min(420px,90%)">
   <section class="card"><h2>The idea</h2>
     <p>Everyone is an <b class="t-agent">🛡️ Agent</b>, except a few <b class="t-spy">🕶️ Spies</b> hiding amongst them, led by the <b class="t-spy">Black Hat</b>. Your phone is your badge. Scanning someone's badge uses your role's ability, and what you learn arrives at the briefing. Then you talk, and vote to detain someone.</p>
     <p><b class="t-agent">The Agents win</b> when they detain the Black Hat. <b class="t-spy">The Spies win</b> when there are as many Spies still online as Agents.</p>
@@ -41,7 +41,7 @@
     <li>Everyone scans the QR code on the screen with their phone and types their name.</li>
     <li>When everyone's in, the host chooses the times and deals the roles. Look at yours, then hide it.</li></ol></section>
   <section class="card"><h2>Each round</h2><ol class="steps">
-    <li><b>🤝 Mingle</b> (5 minutes). Walk around. You have <b>2 scans</b>, and you can't scan the same person twice in a round: point your phone at someone's badge, or type the code under it. Choose your ability or a plain 📶 ping. Use at least one scan, or the briefing names you. Meanwhile the Black Hat secretly chooses who to attack (or no-one) on their phone: that isn't a scan, so nobody can see it. Badges change every 30 seconds, so you can't scan a photo.</li>
+    <li><b>🤝 Mingle</b> (5 minutes). Walk around. You have <b>2 scans</b>, and you can't scan the same person twice in a round. Each role uses its ability <b>once a round</b> (the Network Admin's compare takes both scans); your other scan is a ping, so you still look busy: point your phone at someone's badge, or type the code under it. Choose your ability or a plain 📶 ping. Use at least one scan, or the briefing names you. Meanwhile, from round 2, the Black Hat secretly chooses who to attack (or no-one) on their phone: that isn't a scan, so nobody can see it. <b>Round 1 has no attacks.</b> Badges change every 30 seconds, so you can't scan a photo.</li>
     <li><b>📋 Briefing.</b> The screen shows who the Black Hat took offline, if a Firewall blocked an attack, and who didn't scan. Your phone shows your reports, and maybe a 📨 message from HQ.</li>
     <li><b>🗣️ Council</b> (3 minutes). Share what you learned, or lie about it.</li>
     <li><b>🗳️ Vote</b> (1 minute), on your phone. The most votes is detained; a tie detains nobody. The screen reveals the votes one by one. A detained player's team stays secret: if the game goes on, they weren't the Black Hat.</li></ol>
@@ -51,10 +51,10 @@
     <p class="hint">The Spies know each other. The roles are drawn at random, so not every role is in every game.</p></section>
   <section class="card"><h2 class="t-agent">🛡️ The Agents</h2><div class="roles" id="agents"></div></section>
   <section class="card"><h2 class="t-spy">🕶️ The Spies</h2><div class="roles" id="spies"></div>
-    <p class="hint">📨 <b>HQ</b> sends one real message to an Agent each round: "X is not the Black Hat." It's always true. The Phisher's fakes look exactly the same.</p></section>
+    <p class="hint">📨 <b>HQ</b> sends one real message each round, to any player (Spies included): "X is not the Black Hat." It's always true. The Phisher's fakes look exactly the same.</p></section>
   <footer>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>
 </div>
-<script src="espionage.js?v=165"></script>
+<script src="espionage.js?v=166"></script>
 <script>
 const card = r => `<div class="role ${ROLES[r].team}">${roleImg(r, 64)}<div><h3 class="${TEAM[ROLES[r].team].cls}">${esc(ROLES[r].name)}</h3><p>${esc(ROLES[r].does)}</p></div></div>`;
 document.getElementById("agents").innerHTML = AGENT_ROLES.map(card).join("");
