@@ -11,8 +11,10 @@ const SPIES = ["blackhat", "deepfake", "spoofer", "phisher", "sleeper"];
 const NAME = { analyst: "Analyst", netadmin: "Network Admin", firewall: "Firewall", tracer: "Tracer", forensics: "Forensics", sniffer: "Packet Sniffer",
   honeypot: "Honeypot", patch: "Patch Manager", blackhat: "Black Hat", deepfake: "Deepfake", spoofer: "Spoofer", phisher: "Phisher", sleeper: "Sleeper" };
 // What each role's scan can do, and how many times a round (the rest of a player's scans can always be a plain ping)
-const ACTS = { analyst: { check: 2 }, netadmin: { pair: 2 }, firewall: { shield: 1 }, tracer: { trace: 2 }, forensics: { autopsy: 2 }, sniffer: { sniff: 2 },
-  honeypot: { trap: 2 }, patch: { patch: 2 }, blackhat: {}, deepfake: { frame: 1 }, spoofer: { spoof: 1 }, phisher: { phish: 1 }, sleeper: { probe: 2 } };
+// Every role uses its ability once a round (the Network Admin's one compare takes both scans); any other scan is a ping
+const ACTS = { analyst: { check: 1 }, netadmin: { pair: 2 }, firewall: { shield: 1 }, tracer: { trace: 1 }, forensics: { autopsy: 1 }, sniffer: { sniff: 1 },
+  honeypot: { trap: 1 }, patch: { patch: 1 }, blackhat: {}, deepfake: { frame: 1 }, spoofer: { spoof: 1 }, phisher: { phish: 1 }, sleeper: { probe: 1 } };
+const FIRST_ATTACK = 2;   // no attack in round 1: everyone gets a round of information first
 // Each player's scans per mingle: 2, never the same player twice.
 // The Black Hat's attack isn't a scan: they choose it privately on their phone (or choose no attack).
 const scansFor = () => 2;
@@ -179,7 +181,11 @@ function resolve(G, grim, r, attacks = []) {
         rep(x.by, "🛰️", hits.length ? `${n} scanned ${hits.map(N).join(" and ")}.` : `${n} scanned nobody.`); break;
       }
       case "autopsy": {
-        if (!out0[x.t]) { rep(x.by, "🧪", `${n} is still online: there's nothing to examine yet.`); break; }
+        // Still online: one role they are not (a true clue, unless spoofed)
+        if (!out0[x.t]) {
+          const real = [roles[x.t], seenRole(x.t)], not = s ? seenRole(x.t) : pick(Object.keys(NAME).filter(r => !real.includes(r)));
+          rep(x.by, "🧪", `${n} is still online. They are not the ${NAME[not]}.`); break;
+        }
         let role = seenRole(x.t); if (s) role = pick(teamOf(role) === "spy" ? AGENTS : SPIES);
         rep(x.by, "🧪", `${n} was the ${NAME[role]}.`); break;
       }
@@ -194,7 +200,13 @@ function resolve(G, grim, r, attacks = []) {
       case "patch": { let hit = log.some(y => y.t === x.t && ["frame", "spoof"].includes(y.act)); if (s) hit = !hit;
         rep(x.by, "🩹", hit ? `${n} had been tampered with. You patched it.` : `${n} was clean.`); break; }
       case "shield": if (!blocked.includes(x.t)) rep(x.by, "🛡️", `You shielded ${n}.`); else rep(x.by, "🛡️", `You shielded ${n}, and blocked an attack on them!`); break;
-      case "probe": rep(x.by, "💤", `${n} is the ${NAME[roles[x.t]]}.`); break;
+      case "probe": {
+        rep(x.by, "💤", `${n} is the ${NAME[roles[x.t]]}.`);
+        // The Spies can't talk privately in the room, so the Sleeper's findings reach the Black Hat too
+        const bh = live0.find(p => roles[p] === "blackhat");
+        if (bh && bh !== x.by) rep(bh, "💤", `From the Sleeper (${N(x.by)}): ${n} is the ${NAME[roles[x.t]]}.`);
+        break;
+      }
       case "frame": rep(x.by, "🎭", `${n} looked like a Spy this round.`); break;
       case "spoof": rep(x.by, "👻", `${n}'s results were spoofed.`); break;
       case "phish": rep(x.by, "🎣", `${n} got your message: "${N(x.pick)} is not the Black Hat."`); break;
@@ -207,9 +219,10 @@ function resolve(G, grim, r, attacks = []) {
     let same = looks(pr[0]) === looks(pr[1]); if (spoofed.has(p)) same = !same;
     rep(p, "🌐", `${N(pr[0])} and ${N(pr[1])} are ${same ? "on the same team" : "on different teams"}.`);
   }
-  // A message from HQ (true) to one Agent still online, and the Phishers' fake ones (which look the same)
+  // A message from HQ (true) to one player still online, and the Phishers' fake ones (which look the same)
   const hq = [], liveAfter = live0.filter(p => !offline.includes(p));
-  const agents = liveAfter.filter(p => teamOf(roles[p]) === "agent");
+  // (to any player still online, Spies included: so nobody can be sure their own message isn't a fake)
+  const agents = liveAfter;
   if (agents.length) {
     const to = pick(agents), about = live0.filter(p => p !== to && roles[p] !== "blackhat");
     if (about.length) hq.push({ to, about: pick(about) });
@@ -239,9 +252,9 @@ async function briefing(gid, G) {
   const grim = gs.data(); if ((grim.done || {})[`b${r}`]) return;
   // The Black Hat's choice for this round (ignored unless it's really theirs, they're online, and their target is too)
   const bh = ids(G).find(p => grim.roles[p] === "blackhat"), as = bh ? await db.doc(`esp/${gid}/attacks/${bh}`).get() : null, A = as && as.exists ? as.data() : null;
-  const attacks = A && A.r === r && A.t && A.t !== "none" && A.t !== bh && ids(G).includes(A.t) && !(G.out || {})[A.t] && !(G.out || {})[bh] ? [{ by: bh, t: A.t }] : [];
+  const attacks = r >= FIRST_ATTACK && A && A.r === r && A.t && A.t !== "none" && A.t !== bh && ids(G).includes(A.t) && !(G.out || {})[A.t] && !(G.out || {})[bh] ? [{ by: bh, t: A.t }] : [];
   const res = resolve(G, grim, r, attacks);
-  if (bh && !attacks.length && !(G.out || {})[bh]) (res.reports[bh] = res.reports[bh] || []).push({ icon: "🎩", text: "You didn't attack anyone this round." });
+  if (bh && !attacks.length && !(G.out || {})[bh]) (res.reports[bh] = res.reports[bh] || []).push({ icon: "🎩", text: r < FIRST_ATTACK ? "No attacks in round 1." : "You didn't attack anyone this round." });
   const out = { ...(G.out || {}) }; res.offline.forEach(p => out[p] = "offline");
   const b = db.batch();
   b.update(grimRef(gid), { [`done.b${r}`]: Date.now() });
@@ -290,4 +303,4 @@ async function cleanup(now = Date.now()) {
   return n;
 }
 
-module.exports = { scansFor, scanBudget, init, onJoin, onScan, onUpdate, deal, briefing, tally, resolve, winner, readToken, badgeCode, spyCount, expired, cleanup, AGENTS, SPIES, ACTS, NAME, WIN, seatLetter };
+module.exports = { FIRST_ATTACK, scansFor, scanBudget, init, onJoin, onScan, onUpdate, deal, briefing, tally, resolve, winner, readToken, badgeCode, spyCount, expired, cleanup, AGENTS, SPIES, ACTS, NAME, WIN, seatLetter };
