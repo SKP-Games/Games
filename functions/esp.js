@@ -14,10 +14,16 @@ const NAME = { analyst: "Analyst", netadmin: "Network Admin", firewall: "Firewal
 const ACTS = { analyst: { check: 2 }, netadmin: { pair: 2 }, firewall: { shield: 1 }, tracer: { trace: 2 }, forensics: { autopsy: 2 }, sniffer: { sniff: 2 },
   honeypot: { trap: 2 }, patch: { patch: 2 }, blackhat: { neutralise: 1 }, deepfake: { frame: 1 }, spoofer: { spoof: 1 }, phisher: { phish: 1 }, sleeper: { probe: 2 } };
 // Each player's scans per mingle: 2, or 1 in a game of fewer than 7 (or it ends too quickly).
-// With 1 scan, the Network Admin may still make 2, but only to compare two players (their ability needs both).
+// With 1 scan, the Network Admin may still make 2, but only to compare two players (their ability needs both),
+// and the Black Hat's attack doesn't count as their scan.
 const scansFor = n => n < 7 ? 1 : 2;
 function scanBudget(n, role, mine) {
   const base = scansFor(n);
+  // The Black Hat's attack is free in a small game: it doesn't use up their scan, so they still have one to hide behind
+  if (role === "blackhat" && base === 1) {
+    const attack = !mine.some(x => x.act === "neutralise"), normal = Math.max(0, base - mine.filter(x => x.act !== "neutralise").length);
+    return { left: normal + (attack ? 1 : 0), only: !normal && attack ? "neutralise" : "", normal, attack };
+  }
   if (mine.length < base) return { left: base - mine.length, only: "" };
   if (role === "netadmin" && base === 1 && mine.length === 1 && mine[0].act === "pair") return { left: 1, only: "pair" };
   return { left: 0, only: "" };
@@ -130,7 +136,7 @@ async function onScan(gid, id, s) {
     const log = (grim.log || {})[r] || [], mine = log.filter(x => x.by === by);
     const role = grim.roles[by], B = scanBudget(ids(G).length, role, mine);
     if (!B.left) return say(false, scansFor(ids(G).length) === 1 ? "You've used your scan this round." : "You've used both your scans this round.");
-    if (B.only && s.act !== B.only) return say(false, "Your second scan can only compare: scan another badge to compare with the first.");
+    if (B.only && s.act !== B.only) return say(false, B.only === "pair" ? "Your second scan can only compare: scan another badge to compare with the first." : "You've used your scan: all you have left is your attack.");
     const t = readToken(G, grim, s.tok, now);
     if (!t) return say(false, "That badge didn't scan. Codes change every 30 seconds: try again.");
     if (t === by) return say(false, "That's your own badge.");
