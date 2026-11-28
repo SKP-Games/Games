@@ -12,22 +12,11 @@ const NAME = { analyst: "Analyst", netadmin: "Network Admin", firewall: "Firewal
   honeypot: "Honeypot", patch: "Patch Manager", blackhat: "Black Hat", deepfake: "Deepfake", spoofer: "Spoofer", phisher: "Phisher", sleeper: "Sleeper" };
 // What each role's scan can do, and how many times a round (the rest of a player's scans can always be a plain ping)
 const ACTS = { analyst: { check: 2 }, netadmin: { pair: 2 }, firewall: { shield: 1 }, tracer: { trace: 2 }, forensics: { autopsy: 2 }, sniffer: { sniff: 2 },
-  honeypot: { trap: 2 }, patch: { patch: 2 }, blackhat: { neutralise: 1 }, deepfake: { frame: 1 }, spoofer: { spoof: 1 }, phisher: { phish: 1 }, sleeper: { probe: 2 } };
-// Each player's scans per mingle: 2, or 1 in a game of fewer than 7 (or it ends too quickly).
-// With 1 scan, the Network Admin may still make 2, but only to compare two players (their ability needs both),
-// and the Black Hat's attack doesn't count as their scan.
-const scansFor = n => n < 7 ? 1 : 2;
-function scanBudget(n, role, mine) {
-  const base = scansFor(n);
-  // The Black Hat's attack is free in a small game: it doesn't use up their scan, so they still have one to hide behind
-  if (role === "blackhat" && base === 1) {
-    const attack = !mine.some(x => x.act === "neutralise"), normal = Math.max(0, base - mine.filter(x => x.act !== "neutralise").length);
-    return { left: normal + (attack ? 1 : 0), only: !normal && attack ? "neutralise" : "", normal, attack };
-  }
-  if (mine.length < base) return { left: base - mine.length, only: "" };
-  if (role === "netadmin" && base === 1 && mine.length === 1 && mine[0].act === "pair") return { left: 1, only: "pair" };
-  return { left: 0, only: "" };
-}
+  honeypot: { trap: 2 }, patch: { patch: 2 }, blackhat: {}, deepfake: { frame: 1 }, spoofer: { spoof: 1 }, phisher: { phish: 1 }, sleeper: { probe: 2 } };
+// Each player's scans per mingle: 2, never the same player twice.
+// The Black Hat's attack isn't a scan: they choose it privately on their phone (or choose no attack).
+const scansFor = () => 2;
+const scanBudget = (n, role, mine) => ({ left: Math.max(0, 2 - mine.length), only: "" });
 const teamOf = role => SPIES.includes(role) ? "spy" : "agent";
 // How many Spies: 4-5 players, the Black Hat alone; 6-8, two; 9-10, three; 11-12, four
 const spyCount = n => n >= 11 ? 4 : n >= 9 ? 3 : n >= 6 ? 2 : 1;
@@ -135,8 +124,7 @@ async function onScan(gid, id, s) {
     if ((G.out || {})[by]) return say(false, "You're offline: you can't scan any more.");
     const log = (grim.log || {})[r] || [], mine = log.filter(x => x.by === by);
     const role = grim.roles[by], B = scanBudget(ids(G).length, role, mine);
-    if (!B.left) return say(false, scansFor(ids(G).length) === 1 ? "You've used your scan this round." : "You've used both your scans this round.");
-    if (B.only && s.act !== B.only) return say(false, B.only === "pair" ? "Your second scan can only compare: scan another badge to compare with the first." : "You've used your scan: all you have left is your attack.");
+    if (!B.left) return say(false, "You've used both your scans this round.");
     const t = readToken(G, grim, s.tok, now);
     if (!t) return say(false, "That badge didn't scan. Codes change every 30 seconds: try again.");
     if (t === by) return say(false, "That's your own badge.");
@@ -144,7 +132,6 @@ async function onScan(gid, id, s) {
     const caps = ACTS[role] || {}, act = s.act === "ping" ? "ping" : s.act;
     if (act !== "ping" && !caps[act]) return say(false, "Your role can't do that.");
     if (act !== "ping" && mine.filter(x => x.act === act).length >= caps[act]) return say(false, "You've already used that this round.");
-    if (act === "neutralise" && (G.out || {})[t]) return say(false, `${nameOf(G, t)} is already offline.`);
     if (act === "phish" && !(ids(G).includes(s.pick) && s.pick !== t)) return say(false, "Choose who the fake message should name.");
     const entry = { by, t, act, at: now, ...(act === "phish" ? { pick: s.pick } : {}) };
     tx.update(grimRef(gid), { [`log.${r}`]: [...log, entry] });
@@ -152,16 +139,14 @@ async function onScan(gid, id, s) {
     say(true, ackText(G, act, t), { round: r, scans, left: scanBudget(ids(G).length, role, [...mine, entry]).left });
   });
 }
+// The same words for every role: phones are seen by whoever is standing nearby
 function ackText(G, act, t) {
-  const n = nameOf(G, t);
-  return ({ ping: `Pinged ${n}.`, check: `Checking ${n}…`, pair: `${n} added to your pair.`, shield: `Your firewall shields ${n} this round.`, trace: `Tracing ${n}…`,
-    autopsy: `Examining ${n}'s badge…`, sniff: `Sniffing ${n}'s traffic…`, trap: `A honeypot is set on ${n}.`, patch: `Patching ${n}…`,
-    neutralise: `Attack on ${n} launched.`, frame: `${n} is being deepfaked.`, spoof: `${n}'s results are being spoofed.`, phish: `Phishing message sent to ${n}.`,
-    probe: `Probing ${n}…` })[act] + " Reports arrive at the briefing.";
+  return `Scanned ${nameOf(G, t)}. Reports arrive at the briefing.`;
 }
 
 /* ---------- The briefing: working out the round ---------- */
-function resolve(G, grim, r) {
+// attacks: the Black Hat's private choice this round, [{ by, t }] (not a scan, so no scan-based report can see it)
+function resolve(G, grim, r, attacks = []) {
   const log = (grim.log || {})[r] || [], roles = grim.roles, out0 = G.out || {};
   const live0 = online(G), N = p => nameOf(G, p);
   const by = act => log.filter(x => x.act === act);
@@ -178,7 +163,7 @@ function resolve(G, grim, r) {
   const T = t => t === "spy" ? "a Spy" : "an Agent", flip = t => t === "spy" ? "agent" : "spy";
   // The Black Hat's attack
   const offline = [], blocked = [];
-  for (const x of by("neutralise")) {
+  for (const x of attacks) {
     if (out0[x.t] || offline.includes(x.t)) continue;
     if (shielded.has(x.t)) { blocked.push(x.t); rep(x.by, "🧱", `Your attack on ${N(x.t)} was blocked by a Firewall.`); }
     else { offline.push(x.t); rep(x.by, "💥", `${N(x.t)} is offline.`); }
@@ -252,7 +237,11 @@ async function briefing(gid, G) {
   const r = G.round || 0;
   const gs = await grimRef(gid).get(); if (!gs.exists) return;
   const grim = gs.data(); if ((grim.done || {})[`b${r}`]) return;
-  const res = resolve(G, grim, r);
+  // The Black Hat's choice for this round (ignored unless it's really theirs, they're online, and their target is too)
+  const bh = ids(G).find(p => grim.roles[p] === "blackhat"), as = bh ? await db.doc(`esp/${gid}/attacks/${bh}`).get() : null, A = as && as.exists ? as.data() : null;
+  const attacks = A && A.r === r && A.t && A.t !== "none" && A.t !== bh && ids(G).includes(A.t) && !(G.out || {})[A.t] && !(G.out || {})[bh] ? [{ by: bh, t: A.t }] : [];
+  const res = resolve(G, grim, r, attacks);
+  if (bh && !attacks.length && !(G.out || {})[bh]) (res.reports[bh] = res.reports[bh] || []).push({ icon: "🎩", text: "You didn't attack anyone this round." });
   const out = { ...(G.out || {}) }; res.offline.forEach(p => out[p] = "offline");
   const b = db.batch();
   b.update(grimRef(gid), { [`done.b${r}`]: Date.now() });

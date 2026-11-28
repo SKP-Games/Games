@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/espionage-icon-64.png">
 <link rel="apple-touch-icon" href="img/espionage-icon-180.png">
 <title>Espionage</title>
-<script>window.APP_V = 163;</script>
-<script src="update.js?v=163"></script>
+<script>window.APP_V = 164;</script>
+<script src="update.js?v=164"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="espionage.css?v=163">
+<link rel="stylesheet" href="espionage.css?v=164">
 <style>
 /* The phone: your role, your badge, the scanner, your reports and the vote */
 .brand { display: flex; align-items: center; gap: 10px; }
@@ -61,9 +61,9 @@ select { font: inherit; color: var(--fg); background: #0a1322; border: 1px solid
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="scan" hidden></div>
 <div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
-<script src="vendor/firebase.js?v=163"></script>
-<script src="vendor/qrcode.js?v=163"></script>
-<script src="espionage.js?v=163"></script>
+<script src="vendor/firebase.js?v=164"></script>
+<script src="vendor/qrcode.js?v=164"></script>
+<script src="espionage.js?v=164"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -93,10 +93,11 @@ function seated() {
   const pid = Object.keys(G.uids || {}).find(p => G.uids[p] === myUid) || null;
   if (pid === S.pid) return;
   S.pid = pid;
-  if (S.secSub) S.secSub(); if (S.voteSub) S.voteSub(); S.secSub = S.voteSub = null;
+  if (S.secSub) S.secSub(); if (S.voteSub) S.voteSub(); if (S.atkSub) S.atkSub(); S.secSub = S.voteSub = S.atkSub = null;
   if (!pid) return;
   S.secSub = FB.onSnapshot(eref(S.gid, "secret", pid), s => { const was = S.sec; S.sec = s.exists() ? s.data() : null; ackCheck(); if (!was || !S.sec || badgeSeed !== S.sec.seed) badgeTick(true); render(); }, () => {});
   S.voteSub = FB.onSnapshot(eref(S.gid, "votes", pid), s => { S.vote = s.exists() ? s.data() : null; render(); }, () => {});
+  S.atkSub = FB.onSnapshot(eref(S.gid, "attacks", pid), s => { S.atk = s.exists() ? s.data() : null; render(); }, () => {});
 }
 async function join(name) {
   name = String(name || "").trim().slice(0, 20);
@@ -148,9 +149,9 @@ function draw() {
   h += `<footer>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>`;
   app.innerHTML = h;
 }
-const head = () => `<div class="brand"><h1 class="grow"><img class="wordmark" src="img/espionage-wordmark.webp?v=163" alt="Espionage" width="900" height="135" style="width:min(240px,62vw)"></h1>${S.pid && S.G && S.G.status === "running" ? `<button class="btn small cover-btn" data-act="cover" aria-label="Cover the screen">🙈 Cover</button>` : ""}</div>`;
+const head = () => `<div class="brand"><h1 class="grow"><img class="wordmark" src="img/espionage-wordmark.webp?v=164" alt="Espionage" width="900" height="135" style="width:min(240px,62vw)"></h1>${S.pid && S.G && S.G.status === "running" ? `<button class="btn small cover-btn" data-act="cover" aria-label="Cover the screen">🙈 Cover</button>` : ""}</div>`;
 function joinForm(withCode) {
-  return `<img class="emblem" src="img/espionage-emblem.webp?v=163" alt="" width="300" height="338">
+  return `<img class="emblem" src="img/espionage-emblem.webp?v=164" alt="" width="300" height="338">
     <p class="hint" style="text-align:center">Agents and Spies, in one room. Scan badges, share what you learn, and catch the Black Hat.</p>
     <section class="card"><h2>Join a game</h2>
     ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b class="mono">${esc(S.gid)}</b></p>`}
@@ -187,7 +188,7 @@ function game() {
   if (out && ph !== "result") h += `<section class="card"><p class="${out === "detained" ? "bad" : "warn"}">${out === "detained" ? "🔒 You've been detained." : "📴 You've been taken offline."}</p>
     <p class="hint">You can still talk and ask questions, but you can't scan or vote. Keep your badge showing: Forensics may want to scan it.</p></section>`;
   if (ph === "roles") h += `<section class="card"><p>Look at your role, then hide it. Don't show anyone.</p></section>` + roleCard() + `<p class="hint" style="text-align:center">The host starts the first mingle.</p>`;
-  else if (ph === "mingle") h += (out ? "" : scanCard()) + badgeCard() + roleCard();
+  else if (ph === "mingle") h += (out ? "" : scanCard()) + badgeCard() + roleCard() + (out ? "" : attackCard());
   else if (ph === "brief") h += briefCard() + reportsCard(true) + roleCard();
   else if (ph === "council") h += `<section class="card"><p>🗣️ Talk it over. Share what you learned, or don't.</p></section>` + reportsCard(true) + briefCard() + roleCard();
   else if (ph === "vote") h += voteCard() + reportsCard(false) + roleCard();
@@ -196,10 +197,20 @@ function game() {
   return h;
 }
 function scanCard() {
-  const B = budget(), left = B.left, L = S.sec && S.sec.last, one = scansFor(seatIds(S.G).length) === 1;
+  const left = budget().left, L = S.sec && S.sec.last, bh = S.sec && S.sec.role === "blackhat";
   return `<section class="card scanbar"><button class="btn primary block" data-act="scan" ${left ? "" : "disabled"}>📷 Scan a badge</button>
-    <p class="hint">${B.attack !== undefined && left ? `${B.normal ? "1 scan" : "No scans"} left${B.attack ? ", plus your free attack" : ""}.${B.normal && myScans().length === 0 ? " Use a scan or attack, or the briefing names you." : ""}` : left ? (B.only ? "1 more scan, to compare with your first." : `${left} scan${left === 1 ? "" : "s"} left this round${myScans().length ? "" : ": use it, or the briefing names you"}.${one ? "" : " You can't scan the same person twice."}`) : `You've used ${one ? "your scan" : "both scans"}. Reports arrive at the briefing.`}</p>
+    <p class="hint">${left ? `${left} scan${left === 1 ? "" : "s"} left this round${myScans().length ? "" : ": use at least one, or the briefing names you"}. You can't scan the same person twice.` : "You've used both scans. Reports arrive at the briefing."}</p>
     ${L && Date.now() - L.at < 120000 ? `<div class="last ${L.ok ? "ok" : "no"}">${L.ok ? "✅" : "⚠️"} ${esc(L.msg)}</div>` : ""}</section>`;
+}
+// The Black Hat's attack: chosen privately (not by scanning), changeable until the mingle ends. It only shows inside the
+// hidden role card, because players hold their phones up for others to scan their badge.
+function attackCard() {
+  if (!S.sec || S.sec.role !== "blackhat" || !S.showRole) return "";
+  const mine = S.atk && S.atk.r === round() ? S.atk.t : "";
+  return `<section class="card role spy"><h2>🎩 Your attack this round</h2>
+    <p class="hint">${mine ? (mine === "none" ? "You've chosen no attack." : `You're attacking <b>${esc(nameOf(S.G, mine))}</b>.`) : "You haven't chosen yet."} Nobody sees this: it isn't a scan. They go offline at the briefing, unless a Firewall shields them. You can change it until the mingle ends.</p>
+    <div class="people">${onlineIds(S.G).filter(p => p !== S.pid).map(p => `<button class="btn" data-act="atk" data-pid="${p}" aria-pressed="${mine === p}">${esc(nameOf(S.G, p))}</button>`).join("")}
+      <button class="btn" data-act="atk" data-pid="none" aria-pressed="${mine === "none"}">🚫 No attack</button></div></section>`;
 }
 function briefCard() {
   const G = S.G, b = (G.brief || {})[round()], prev = (G.result || {})[round() - 1];
@@ -247,10 +258,13 @@ function over() {
 /* ---------- The scanner ---------- */
 const SC = { open: false, act: null, pick: "", stream: null, busy: false, wait: null, msg: "", detector: null, loop: 0 };
 const budget = () => scanBudget(seatIds(S.G).length, S.sec && S.sec.role, myScans());
+// The same two buttons for every role, so a glance at someone's scanner gives nothing away.
+// (The Black Hat's "ability" is a ping: their attack isn't a scan.)
 function myActs() {
   const R = ROLES[S.sec.role], used = myScans().filter(x => x.act === R.act).length, acts = [];
-  if (used < R.n) acts.push([R.act, `${R.ic} ${R.verb}`]);
-  if (!budget().only) acts.push(["ping", "📶 Ping"]);
+  if (!R.act) acts.push(["ping2", "⚡ Use my ability"]);
+  else if (used < R.n) acts.push([R.act, "⚡ Use my ability"]);
+  acts.push(["ping", "📶 Ping"]);
   return acts;
 }
 function openScan() {
@@ -265,7 +279,7 @@ function drawScan() {
   const keep = box.querySelector("video");
   box.innerHTML = `<div class="top"><div class="row"><b class="grow">📷 Scan a badge</b><button class="btn small" data-act="scan-close">✕ Close</button></div>
       <div class="acts" role="group" aria-label="What this scan does">${acts.map(a => `<button class="btn small" data-act="scan-act" data-v="${a[0]}" aria-pressed="${SC.act === a[0]}">${a[1]}</button>`).join("")}</div>
-      ${SC.act === "phish" ? `<select id="pick" aria-label="Who the fake message names"><option value="">Fake message: who is "not the Black Hat"?</option>${seatIds(G).map(p => `<option value="${p}" ${SC.pick === p ? "selected" : ""}>${esc(nameOf(G, p))}</option>`).join("")}</select>` : ""}
+      ${SC.act === "phish" ? `<select id="pick" aria-label="Choose a name"><option value="">Choose a name</option>${seatIds(G).map(p => `<option value="${p}" ${SC.pick === p ? "selected" : ""}>${esc(nameOf(G, p))}</option>`).join("")}</select>` : ""}
     </div>
     <div class="view"><div class="frame"></div><div class="msg" id="scanMsg">${esc(SC.msg || "Point the camera at someone's badge.")}</div></div>
     <div class="bottom"><div class="code-in"><input id="typed" maxlength="4" placeholder="Or type their code" aria-label="Badge code" autocomplete="off"><button class="btn" data-act="scan-typed">Send</button></div></div>`;
@@ -282,7 +296,7 @@ async function startCamera() {
   if (!SC.open) return stopCamera();
   drawScan();
   if ("BarcodeDetector" in window) { try { SC.detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) { SC.detector = null; } }
-  if (!SC.detector && !window.jsQR) await new Promise(ok => { const s = document.createElement("script"); s.src = "vendor/jsqr.min.js?v=163"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+  if (!SC.detector && !window.jsQR) await new Promise(ok => { const s = document.createElement("script"); s.src = "vendor/jsqr.min.js?v=164"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
   scanLoop();
 }
 function stopCamera() { cancelAnimationFrame(SC.loop); if (SC.stream) SC.stream.getTracks().forEach(t => t.stop()); SC.stream = null; }
@@ -308,11 +322,11 @@ async function sendScan(tok) {
   if (!who) return scanMsg(/^ESP1\./.test(tok) ? "That badge is from a different game." : "That code doesn't look right: 4 letters and numbers.");
   if (who === S.pid) return scanMsg("That's your own badge.");
   if (myScans().some(x => x.t === who)) return scanMsg(`You've already scanned ${nameOf(G, who)} this round. Scan someone else.`);
-  if (SC.act === "phish" && !SC.pick) return scanMsg("First choose who the fake message names.");
+  if (SC.act === "phish" && !SC.pick) return scanMsg("First choose a name.");
   if (SC.act === "phish" && SC.pick === who) return scanMsg("The message can't name the person you send it to.");
   SC.busy = true; scanMsg(`Scanning ${nameOf(G, who)}…`);
   try {
-    const d = await FB.addDoc(ecol(S.gid, "scans"), { by: S.pid, tok, act: SC.act, ...(SC.act === "phish" ? { pick: SC.pick } : {}), at: Date.now() });
+    const d = await FB.addDoc(ecol(S.gid, "scans"), { by: S.pid, tok, act: SC.act === "ping2" ? "ping" : SC.act, ...(SC.act === "phish" ? { pick: SC.pick } : {}), at: Date.now() });
     SC.wait = d.id; ackCheck();
     setTimeout(() => { if (SC.wait === d.id) { SC.wait = null; SC.busy = false; scanMsg("No answer from the server. Try again."); } }, 15000);
   } catch (e) { SC.busy = false; scanMsg(isOut() ? "You're offline: you can't scan." : S.G.phase !== "mingle" ? "The mingle is over." : "Couldn't send that scan. Try again."); }
@@ -338,6 +352,8 @@ document.addEventListener("click", async e => {
   if (a === "scan-close") return closeScan();
   if (a === "scan-act") { SC.act = b.dataset.v; return drawScan(); }
   if (a === "scan-typed") { const v = $("typed").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); return sendScan(v); }
+  // Choosing closes the role card again, so it isn't left on show
+  if (a === "atk") { try { await FB.setDoc(eref(S.gid, "attacks", S.pid), { t: b.dataset.pid, r: round(), at: Date.now() }); S.showRole = false; } catch (err) { S.err = "The mingle is over."; } return render(); }
   if (a === "vote") { try { await FB.setDoc(eref(S.gid, "votes", S.pid), { of: b.dataset.pid, r: round(), at: Date.now() }); } catch (err) { S.err = "Voting has closed."; } return; }
 });
 document.addEventListener("change", e => { if (e.target.id === "pick") SC.pick = e.target.value; });
