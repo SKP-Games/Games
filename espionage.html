@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/espionage-icon-64.png">
 <link rel="apple-touch-icon" href="img/espionage-icon-180.png">
 <title>Espionage</title>
-<script>window.APP_V = 164;</script>
-<script src="update.js?v=164"></script>
+<script>window.APP_V = 165;</script>
+<script src="update.js?v=165"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="espionage.css?v=164">
+<link rel="stylesheet" href="espionage.css?v=165">
 <style>
 /* The phone: your role, your badge, the scanner, your reports and the vote */
 .brand { display: flex; align-items: center; gap: 10px; }
@@ -29,6 +29,20 @@
 .role.spy { border-color: #8f2436; }
 .role .big { font-size: 1.7rem; font-weight: 700; }
 .role .ic { line-height: 0; }
+/* The council: everyone round a table. Tap a seat to vote. */
+.table { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #10203a 0%, #0a1322 62%, transparent 63%), radial-gradient(circle, transparent 60%, rgba(45, 226, 230, .18) 61%, transparent 64%); }
+.table .seat { position: absolute; transform: translate(-50%, -50%); width: 25%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; text-align: center; padding: 4px;
+  background: #13223b; border: 2px solid #2a4068; color: var(--fg); font: 700 .9rem/1.05 "Rajdhani", sans-serif; overflow: hidden; word-break: break-word; }
+.table button.seat { cursor: pointer; }
+.table .seat small { display: block; font-size: .72rem; font-weight: 600; color: var(--muted); }
+.table .seat.me { border-color: var(--cyan); border-style: dashed; }
+.table .seat.off { opacity: .45; border-color: #6a4a1a; }
+.table .seat.det { opacity: .45; border-color: #6a1a2a; }
+.table .seat[aria-pressed="true"] { border-color: var(--spy); background: #3a0f1a; box-shadow: 0 0 0 3px rgba(255, 59, 92, .35), 0 0 18px rgba(255, 59, 92, .45); }
+.table .mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40%; display: grid; gap: 6px; justify-items: center; text-align: center; }
+.table .mid .btn { min-height: 40px; padding: 6px 12px; font-size: .95rem; }
+.table .mid .hint { font-size: .82rem; }
 .reports { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .reports li { display: grid; grid-template-columns: 1.6em 1fr; gap: 8px; padding: 10px 12px; background: #0a1322; border: 1px solid var(--line); border-radius: 12px; font-size: 1.1rem; }
 .reports li.hq { border-color: #6a5a1a; background: #1a1708; }
@@ -61,9 +75,9 @@ select { font: inherit; color: var(--fg); background: #0a1322; border: 1px solid
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="scan" hidden></div>
 <div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
-<script src="vendor/firebase.js?v=164"></script>
-<script src="vendor/qrcode.js?v=164"></script>
-<script src="espionage.js?v=164"></script>
+<script src="vendor/firebase.js?v=165"></script>
+<script src="vendor/qrcode.js?v=165"></script>
+<script src="espionage.js?v=165"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -149,9 +163,9 @@ function draw() {
   h += `<footer>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>`;
   app.innerHTML = h;
 }
-const head = () => `<div class="brand"><h1 class="grow"><img class="wordmark" src="img/espionage-wordmark.webp?v=164" alt="Espionage" width="900" height="135" style="width:min(240px,62vw)"></h1>${S.pid && S.G && S.G.status === "running" ? `<button class="btn small cover-btn" data-act="cover" aria-label="Cover the screen">🙈 Cover</button>` : ""}</div>`;
+const head = () => `<div class="brand"><h1 class="grow"><img class="wordmark" src="img/espionage-wordmark.webp?v=165" alt="Espionage" width="900" height="135" style="width:min(240px,62vw)"></h1>${S.pid && S.G && S.G.status === "running" ? `<button class="btn small cover-btn" data-act="cover" aria-label="Cover the screen">🙈 Cover</button>` : ""}</div>`;
 function joinForm(withCode) {
-  return `<img class="emblem" src="img/espionage-emblem.webp?v=164" alt="" width="300" height="338">
+  return `<img class="emblem" src="img/espionage-emblem.webp?v=165" alt="" width="300" height="338">
     <p class="hint" style="text-align:center">Agents and Spies, in one room. Scan badges, share what you learn, and catch the Black Hat.</p>
     <section class="card"><h2>Join a game</h2>
     ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b class="mono">${esc(S.gid)}</b></p>`}
@@ -190,10 +204,10 @@ function game() {
   if (ph === "roles") h += `<section class="card"><p>Look at your role, then hide it. Don't show anyone.</p></section>` + roleCard() + `<p class="hint" style="text-align:center">The host starts the first mingle.</p>`;
   else if (ph === "mingle") h += (out ? "" : scanCard()) + badgeCard() + roleCard() + (out ? "" : attackCard());
   else if (ph === "brief") h += briefCard() + reportsCard(true) + roleCard();
-  else if (ph === "council") h += `<section class="card"><p>🗣️ Talk it over. Share what you learned, or don't.</p></section>` + reportsCard(true) + briefCard() + roleCard();
+  else if (ph === "council") h += `<section class="card"><p>🗣️ Talk it over. Share what you learned, or don't.</p>${tableHtml(false)}</section>` + reportsCard(true) + briefCard() + roleCard();
   else if (ph === "vote") h += voteCard() + reportsCard(false) + roleCard();
   else if (ph === "result") h += `<section class="card"><p style="font-size:1.3rem">📺 The verdict is on the screen.</p></section>` + roleCard();
-  if (ph !== "roles") h += peopleCard();
+  if (!["roles", "council", "vote"].includes(ph)) h += peopleCard();   // (the council and the vote show the table instead)
   return h;
 }
 function scanCard() {
@@ -229,15 +243,26 @@ function reportsCard(now) {
     ${mine.length ? `<ul class="reports">${mine.map(li).join("")}</ul>` : `<p class="hint">${(S.G.brief || {})[r] ? "Nothing for you this round." : "Waiting for the briefing…"}</p>`}
     ${earlier.length ? `<details><summary class="hint">Earlier rounds</summary>${earlier.map(k => `<p class="hint">Round ${k}</p><ul class="reports">${(rs[k] || []).map(li).join("") || "<li><span></span><span class='hint'>Nothing</span></li>"}</ul>`).join("")}</details>` : ""}</section>`;
 }
+// Everyone round the table, in seat order, starting from the top. vote: tap a seat to vote for them
+function tableHtml(vote) {
+  const G = S.G, ids = seatIds(G), n = ids.length, mine = S.vote && S.vote.r === round() ? S.vote.of : null, canVote = vote && !isOut();
+  const r = n > 8 ? 40 : 38;
+  const seats = ids.map((p, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / n, x = 50 + r * Math.cos(a), y = 50 + r * Math.sin(a);
+    const o = (G.out || {})[p], me = p === S.pid, tap = canVote && !me && !o;
+    const cls = `seat ${me ? "me" : ""} ${o ? (o === "detained" ? "det" : "off") : ""}`;
+    const inner = `${esc(nameOf(G, p))}${me ? "<small>you</small>" : o ? `<small>${o === "detained" ? "🔒 detained" : "📴 offline"}</small>` : ""}`;
+    return tap ? `<button class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" data-act="vote" data-pid="${p}" aria-pressed="${mine === p}" aria-label="Vote for ${esc(nameOf(G, p))}">${inner}</button>`
+      : `<div class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${inner}</div>`;
+  }).join("");
+  const mid = canVote ? `<button class="btn" data-act="vote" data-pid="skip" aria-pressed="${mine === "skip"}">🤷 Nobody</button><span class="hint">${mine ? (mine === "skip" ? "You voted for nobody." : `You voted for ${esc(nameOf(G, mine))}.`) : "Tap a seat to vote."}</span>`
+    : vote ? `<span class="hint">You can't vote.</span>` : `<span class="hint">🗣️ The council</span>`;
+  return `<div class="table" role="group" aria-label="${vote ? "Vote: tap a player's seat" : "The council"}">${seats}<div class="mid">${mid}</div></div>`;
+}
 function voteCard() {
-  const G = S.G;
-  if (isOut()) return `<section class="card"><p class="hint">Everyone still online is voting. You can't vote.</p></section>`;
   const mine = S.vote && S.vote.r === round() ? S.vote.of : null;
-  const opts = onlineIds(G).filter(p => p !== S.pid);
-  return `<section class="card"><h2>🗳️ Who do you detain?</h2>
-    <div class="people">${opts.map(p => `<button class="btn" data-act="vote" data-pid="${p}" aria-pressed="${mine === p}">${esc(nameOf(G, p))}</button>`).join("")}
-      <button class="btn" data-act="vote" data-pid="skip" aria-pressed="${mine === "skip"}">🤷 Nobody</button></div>
-    <p class="hint">${mine ? "Voted. You can change it until the time's up." : "The most votes is detained. A tie detains nobody."}</p></section>`;
+  return `<section class="card"><h2>🗳️ Who do you detain?</h2>${tableHtml(true)}
+    <p class="hint">${isOut() ? "Everyone still online is voting." : mine ? "Voted. You can change it until the time's up." : "The most votes is detained. A tie detains nobody."}</p></section>`;
 }
 function peopleCard() {
   const G = S.G;
@@ -296,7 +321,7 @@ async function startCamera() {
   if (!SC.open) return stopCamera();
   drawScan();
   if ("BarcodeDetector" in window) { try { SC.detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) { SC.detector = null; } }
-  if (!SC.detector && !window.jsQR) await new Promise(ok => { const s = document.createElement("script"); s.src = "vendor/jsqr.min.js?v=164"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+  if (!SC.detector && !window.jsQR) await new Promise(ok => { const s = document.createElement("script"); s.src = "vendor/jsqr.min.js?v=165"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
   scanLoop();
 }
 function stopCamera() { cancelAnimationFrame(SC.loop); if (SC.stream) SC.stream.getTracks().forEach(t => t.stop()); SC.stream = null; }
