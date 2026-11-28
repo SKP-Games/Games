@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/espionage-icon-64.png">
 <link rel="apple-touch-icon" href="img/espionage-icon-180.png">
 <title>Espionage: the screen</title>
-<script>window.APP_V = 167;</script>
-<script src="update.js?v=167"></script>
+<script>window.APP_V = 168;</script>
+<script src="update.js?v=168"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="espionage.css?v=167">
+<link rel="stylesheet" href="espionage.css?v=168">
 <style>
 /* The TV: the host's screen, for everyone in the room to see. It never knows anyone's role until the game is over. */
 html { font-size: clamp(16px, 1.15vw, 28px); }
@@ -55,6 +55,14 @@ body { font-size: 1.05rem; overflow-x: hidden; }
 .map .pulse { fill: none; stroke: var(--cyan); stroke-width: 2; opacity: 0; }
 .mingle .map .pulse { animation: ping 2.4s ease-out infinite; }
 @keyframes ping { 0% { r: 30; opacity: .7; } 100% { r: 60; opacity: 0; } }
+.seats-card { display: grid; gap: .4em; justify-items: center; width: 100%; margin-top: 1vw; }
+.seat-row { justify-content: center; gap: .4em; }
+.seat-chip { display: inline-flex; align-items: center; gap: .2em; padding: .1em .2em; border-radius: 99px; border: 1px solid var(--line); background: rgba(12, 20, 36, .9); }
+.seat-chip.on { border-color: var(--cyan); }
+.seat-chip .tb { background: none; border: 0; color: var(--cyan); font: inherit; cursor: pointer; padding: .2em .4em; }
+.seat-chip .tb:disabled { opacity: .25; cursor: default; }
+.map .pickable { cursor: pointer; }
+.map .pickable.picked .node { stroke: #fff; stroke-width: 5; }
 .lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2vw; align-items: center; text-align: left; }
 .mins { display: flex; gap: 1em; flex-wrap: wrap; justify-content: center; }
 .mins label { display: grid; gap: .2em; font-size: .9em; color: var(--muted); text-align: center; }
@@ -71,10 +79,10 @@ body.moving .back { opacity: 1; }
 <body>
 <a class="btn small back" href="espionage-home.html">← Back</a>
 <div class="tv" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=167"></script>
-<script src="vendor/qrcode.js?v=167"></script>
-<script src="espionage.js?v=167"></script>
-<script src="music.js?v=167"></script>
+<script src="vendor/firebase.js?v=168"></script>
+<script src="vendor/qrcode.js?v=168"></script>
+<script src="espionage.js?v=168"></script>
+<script src="music.js?v=168"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -140,7 +148,7 @@ function render() {
   if (!G) return app.innerHTML = `<div></div><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="espionage-tv.html">Start a new game</a></div><div></div>`;
   document.body.classList.toggle("mingle", G.phase === "mingle");
   const p = PHASES[G.phase] || PHASES.lobby, timed = ["mingle", "council", "vote"].includes(G.phase);
-  app.innerHTML = `<div class="top"><img class="wordmark" src="img/espionage-wordmark.webp?v=167" alt="Espionage" width="900" height="135">
+  app.innerHTML = `<div class="top"><img class="wordmark" src="img/espionage-wordmark.webp?v=168" alt="Espionage" width="900" height="135">
       <span class="code" title="Game code">${esc(G.code)}</span>
       <div class="ph"><div class="n">${p[0]} ${esc(p[1])}</div>${G.round ? `<div class="hint">Round ${G.round}</div>` : ""}</div></div>
     <div class="main">${stage()}${mapSvg()}</div>
@@ -150,8 +158,8 @@ function render() {
 }
 function startScreen() {
   const mine = LS.get("esp-host");
-  return `<div class="top"><img class="wordmark" src="img/espionage-wordmark.webp?v=167" alt="Espionage" width="900" height="135"></div>
-    <div class="stage"><img src="img/espionage-emblem.webp?v=167" alt="" width="300" height="338" style="width:clamp(160px,16vw,300px);height:auto;mix-blend-mode:lighten">
+  return `<div class="top"><img class="wordmark" src="img/espionage-wordmark.webp?v=168" alt="Espionage" width="900" height="135"></div>
+    <div class="stage"><img src="img/espionage-emblem.webp?v=168" alt="" width="300" height="338" style="width:clamp(160px,16vw,300px);height:auto;mix-blend-mode:lighten">
       <p class="lead">Put this screen where everyone can see it. Players join on their phones by scanning the code.</p>
       <div class="ctl"><button class="btn primary" data-act="new">📡 Start a new game</button>${mine ? `<a class="btn" href="espionage-tv.html?g=${esc(mine)}${EMU ? "&emu=1" : ""}">Back to game ${esc(mine)}</a>` : ""}</div>
       ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
@@ -164,7 +172,7 @@ function stage() {
     return `<div class="stage"><div class="lobby-grid"><div class="qr">${qrSvg(joinUrl(G.code), 8)}</div>
       <div style="display:grid;gap:.6em"><div class="big">Scan to join</div><p class="lead">or open <b>${esc(joinUrl(G.code).replace(/^https?:\/\//, "").replace(/\?.*$/, ""))}</b> and type <b class="mono" style="color:var(--cyan)">${esc(G.code)}</b></p>
         <p class="lead">${n} of 4 to 12 players.${n < MIN_P ? ` Waiting for ${MIN_P - n} more.` : ""}</p>
-        ${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div></div>`;
+        ${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>${seatsCard()}</div>`;
   }
   if (ph === "roles") return `<div class="stage"><div class="big">🪪 Check your phones</div>
     <p class="lead">Look at your role, then hide it. Don't show anyone.</p>
@@ -225,18 +233,26 @@ function mapSvg() {
   const G = S.G, seats = G.seats || [], n = seats.length, W = 640, H = 600, cx = W / 2, cy = H / 2, rx = 240, ry = 225;
   const hideDet = (G.phase === "result" || (G.phase === "over" && !S.shown["over" + (G.round || 0)])) && ((G.result || {})[G.round || 0] || {}).detained;
   const voted = G.phase === "vote" && isHost() ? new Set(votedNow()) : new Set();
+  const lobbyNow = isHost() && G.status === "lobby";
   const showRoles = G.status === "over" && (S.shown["over" + (G.round || 0)] || !isHost());
   const pts = seats.map((s, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / Math.max(n, 1); return { s, x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) }; });
   const st = id => { const o = (G.out || {})[id]; return o && !(hideDet === id) ? (o === "detained" ? "det" : "off") : ""; };
   return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="The network: ${n} players">
     ${pts.map(p => `<line class="ln ${st(p.s.id)}" x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}"/>`).join("")}
-    <image href="img/espionage-emblem.webp?v=167" x="${cx - 62}" y="${cy - 70}" width="124" height="140" style="mix-blend-mode:lighten"/>
-    ${pts.map((p, i) => { const c = st(p.s.id); return `<g><circle class="pulse" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="30" style="animation-delay:${(i * .37) % 2.4}s"/>
+    <image href="img/espionage-emblem.webp?v=168" x="${cx - 62}" y="${cy - 70}" width="124" height="140" style="mix-blend-mode:lighten"/>
+    ${pts.map((p, i) => { const c = st(p.s.id); return `<g ${lobbyNow ? `data-act="seat-pick" data-pid="${p.s.id}" class="pickable ${S.swap === p.s.id ? "picked" : ""}"` : ""}><circle class="pulse" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="30" style="animation-delay:${(i * .37) % 2.4}s"/>
       <polygon class="node ${c} ${voted.has(p.s.id) ? "voted" : ""}" points="${hexPts(p.x, p.y, 34)}"/>
       <text class="st" x="${p.x.toFixed(1)}" y="${(p.y + 8).toFixed(1)}">${showRoles ? "" : c === "det" ? "🔒" : c === "off" ? "📴" : voted.has(p.s.id) ? "✔" : "📶"}</text>
-      ${showRoles && ROLES[(G.reveal || {})[p.s.id]] ? `<image href="img/esp/${G.reveal[p.s.id]}.webp?v=167" x="${(p.x - 26).toFixed(1)}" y="${(p.y - 26).toFixed(1)}" width="52" height="52"/>` : ""}
+      ${showRoles && ROLES[(G.reveal || {})[p.s.id]] ? `<image href="img/esp/${G.reveal[p.s.id]}.webp?v=168" x="${(p.x - 26).toFixed(1)}" y="${(p.y - 26).toFixed(1)}" width="52" height="52"/>` : ""}
       <text x="${p.x.toFixed(1)}" y="${(p.y + (p.y > cy ? 56 : -40)).toFixed(1)}" font-size="22">${esc(p.s.name)}</text></g>`; }).join("")}
   </svg>`;
+}
+// The host arranges the seats to match the room (clockwise from the top), before dealing
+function seatsCard() {
+  const G = S.G;
+  if (!isHost() || G.status !== "lobby" || (G.seats || []).length < 2) return "";
+  return `<div class="seats-card"><span class="hint">🪑 <b>Seats, clockwise from the top</b>: match them to the room. ◀ ▶ to move someone, or click two players on the map to swap them.</span>
+        <div class="row seat-row">${G.seats.map((x, i) => `<span class="seat-chip ${S.swap === x.id ? "on" : ""}"><button class="tb" data-act="seat-move" data-i="${i}" data-d="-1" aria-label="Move ${esc(x.name)} back" ${i ? "" : "disabled"}>◀</button><b>${i + 1}. ${esc(x.name)}</b><button class="tb" data-act="seat-move" data-i="${i}" data-d="1" aria-label="Move ${esc(x.name)} on" ${i < G.seats.length - 1 ? "" : "disabled"}>▶</button></span>`).join("")}</div></div>`;
 }
 function controls() {
   const G = S.G, ph = G.phase, n = (G.seats || []).length, m = minsOf(G);
@@ -278,7 +294,7 @@ const TRACKS = {
   lobby: ["lobby", "Electric City"], mingle1: ["mingle1", "Covert Action"], mingle2: ["mingle2", "Tense Drive"], council: ["council", "Espionage"],
   vote: ["vote", "Dark City"], "agents-win": ["agents-win", "Cyber March"], "spies-win": ["spies-win", "Darkest Hour"]
 };
-const music = gameMusic({ dir: "audio/esp/", tracks: TRACKS, store: "esp", side: "right", accent: "#2de2e6", once: ["agents-win", "spies-win"], v: 167 });
+const music = gameMusic({ dir: "audio/esp/", tracks: TRACKS, store: "esp", side: "right", accent: "#2de2e6", once: ["agents-win", "spies-win"], v: 168 });
 function trackFor(G) {
   if (!G || !S.gid) return "lobby";
   if (G.status === "over" || G.phase === "over") return S.shown["over" + (G.round || 0)] || !isHost() ? (G.winner === "agents" ? "agents-win" : "spies-win") : "vote";
@@ -293,6 +309,20 @@ document.addEventListener("click", async e => {
   if (a === "new") return newGame(null);
   if (!isHost()) return;
   if (a === "mins") return upd({ [`mins.${b.dataset.k}`]: +b.dataset.v });
+  // Arranging the seats in the lobby: move one along, or swap two picked on the map
+  if (a === "seat-move" || a === "seat-pick") {
+    if (G.status !== "lobby") return;
+    const seats = G.seats.slice();
+    if (a === "seat-move") { const i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= seats.length) return; [seats[i], seats[j]] = [seats[j], seats[i]]; }
+    else {
+      const id = b.dataset.pid;
+      if (!S.swap || S.swap === id) { S.swap = S.swap === id ? "" : id; return render(); }
+      const i = seats.findIndex(x => x.id === S.swap), j = seats.findIndex(x => x.id === id); S.swap = "";
+      if (i < 0 || j < 0) return render();
+      [seats[i], seats[j]] = [seats[j], seats[i]];
+    }
+    return upd({ seats });
+  }
   if (a === "kick") { if (!confirm(`Remove ${nameOf(G, b.dataset.pid)}?`)) return;
     const uids = { ...G.uids }; delete uids[b.dataset.pid]; return upd({ seats: G.seats.filter(s => s.id !== b.dataset.pid), uids }); }
   if (a === "deal") return upd({ status: "deal", err: null });
