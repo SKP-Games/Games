@@ -255,6 +255,14 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['by', 'tok', 'act', 'pick', 'at']) && str(request.resource.data.tok, 60) && str(request.resource.data.act, 12)
           && (!('pick' in request.resource.data) || str(request.resource.data.pick, 6));
       }
+      // The Black Hat's attack, chosen privately during the mingle (anyone may write their own; the server only
+      // uses the Black Hat's). Only they (and the server) can read it.
+      match /attacks/{pid} {
+        allow get: if me(pid);
+        allow create, update: if me(pid) && live(pid) && E().status == 'running' && E().phase == 'mingle'
+          && request.resource.data.keys().hasOnly(['t', 'r', 'at']) && request.resource.data.r == E().round
+          && request.resource.data.t is string && request.resource.data.t != pid && (request.resource.data.t == 'none' || live(request.resource.data.t));
+      }
       // The vote: one each, changeable while voting is open. The TV counts them, and the server reveals them.
       match /votes/{pid} {
         allow get: if me(pid) || isHost();
