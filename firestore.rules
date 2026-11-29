@@ -272,5 +272,41 @@ service cloud.firestore {
           && request.resource.data.of is string && request.resource.data.of != pid && (request.resource.data.of == 'skip' || live(request.resource.data.of));
       }
     }
+
+    // The Imposter: the TV is the host. It moves the game on; the server deals each round's words and scores the votes.
+    // Nobody's device, the TV's included, can see who the imposter is until the reveal (imp/{gid}/srv is the server's alone).
+    match /imp/{gid} {
+      function I() { return get(/databases/$(db)/documents/imp/$(gid)).data; }
+      function mine(pid) { return signedIn() && I().uids.get(pid, '') == request.auth.uid; }
+      function impHost() { return signedIn() && I().host == request.auth.uid; }
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid && request.resource.data.code == gid
+        && request.resource.data.status == 'lobby' && request.resource.data.seats.size() == 0 && request.resource.data.uids.size() == 0;
+      allow update: if signedIn() && resource.data.host == request.auth.uid && request.resource.data.host == resource.data.host
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase', 'turn', 'ends', 'paused', 'mins', 'deleteReq', 'status', 'seats', 'uids', 'err', 'next'])
+        // In the lobby the host may only take people out, or reorder the seats
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['seats', 'uids'])
+          || (resource.data.status == 'lobby' && request.resource.data.seats.size() <= resource.data.seats.size() && request.resource.data.uids.size() <= resource.data.uids.size()))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) || (resource.data.status == 'lobby' && request.resource.data.status == 'deal'))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phase', 'turn']) || resource.data.status == 'running');
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+      match /joins/{uid} {
+        allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['name', 'at']) && str(request.resource.data.name, 20);
+        allow get: if signedIn() && (request.auth.uid == uid || impHost());
+      }
+      // A player's word for this round: only them
+      match /secret/{pid} {
+        allow get: if mine(pid);
+      }
+      // A player's vote: who they think the imposter(s) are. The TV counts them; the server scores them.
+      match /votes/{pid} {
+        allow get: if mine(pid) || impHost();
+        allow list: if impHost();
+        allow create, update: if mine(pid) && I().status == 'running' && I().phase == 'vote'
+          && request.resource.data.keys().hasOnly(['picks', 'r', 'at']) && request.resource.data.r == I().round
+          && request.resource.data.picks is list && request.resource.data.picks.size() >= 1 && request.resource.data.picks.size() <= I().imposters
+          && !(pid in request.resource.data.picks);
+      }
+    }
   }
 }

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<link rel="icon" type="image/png" href="img/imposter-icon-64.png">
+<link rel="apple-touch-icon" href="img/imposter-icon-180.png">
+<title>The Imposter</title>
+<script>window.APP_V = 169;</script>
+<script src="update.js?v=169"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="imposter.css?v=169">
+<style>
+/* The phone: your secret word, your turn to ask, your vote, and the scores */
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { flex: 1; line-height: 0; }
+.phase { display: flex; align-items: center; gap: 10px; }
+.phase .name { flex: 1; font-family: "Oswald", sans-serif; font-weight: 700; font-size: 1.25rem; text-transform: uppercase; letter-spacing: .04em; }
+.word { text-align: center; padding: 22px 16px; }
+.word .cat { color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .08em; }
+.word .w { font-family: "Oswald", sans-serif; font-weight: 700; font-size: clamp(2.2rem, 11vw, 3.4rem); line-height: 1.05; text-transform: uppercase; }
+.myturn { text-align: center; font-family: "Oswald", sans-serif; font-weight: 700; font-size: 1.6rem; text-transform: uppercase; color: var(--red); }
+.scores { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.scores li { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 10px; background: #0d0d0d; border: 1px solid var(--line); font-weight: 700; }
+.scores li.me { border-color: var(--grey); }
+#cover { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; place-items: center; text-align: center; padding: 24px; }
+#cover[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="hint">Loading…</p></div>
+<div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
+<script src="vendor/firebase.js?v=169"></script>
+<script src="imposter.js?v=169"></script>
+<script>
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, join: null, sec: null, vote: null, pid: null, showWord: false, err: "", subs: [] };
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const round = () => (S.G && S.G.round) || 0;
+
+/* ---------- Joining ---------- */
+async function start() {
+  try { await fbStart(); } catch (e) { $("app").innerHTML = `<section class="card"><p class="bad">Couldn't connect. Check your internet and reload.</p></section>`; return; }
+  if (!S.gid) return render();
+  watchGame();
+  if (Q.has("auto") && LS.get("imp-name")) { history.replaceState(null, "", `?g=${S.gid}${EMU ? "&emu=1" : ""}`); join(LS.get("imp-name")); }
+}
+function watchGame() {
+  S.subs.forEach(f => f()); S.subs = [];
+  S.subs.push(FB.onSnapshot(iref(S.gid), s => { S.G = s.exists() ? s.data() : null; if (!S.G) S.err = "There's no game with that code."; seated(); render(); }, () => { S.err = "Couldn't open the game."; render(); }));
+  S.subs.push(FB.onSnapshot(iref(S.gid, "joins", myUid), s => { S.join = s.exists() ? s.data() : null; render(); }, () => {}));
+}
+let mySubs = [];
+function seated() {
+  const G = S.G; if (!G) return;
+  const pid = Object.keys(G.uids || {}).find(p => G.uids[p] === myUid) || null;
+  if (pid === S.pid) return;
+  S.pid = pid; mySubs.forEach(f => f()); mySubs = [];
+  if (!pid) return;
+  mySubs.push(FB.onSnapshot(iref(S.gid, "secret", pid), s => { const was = S.sec && S.sec.r; S.sec = s.exists() ? s.data() : null; if (S.sec && S.sec.r !== was) S.showWord = false; render(); }, () => {}));
+  mySubs.push(FB.onSnapshot(iref(S.gid, "votes", pid), s => { S.vote = s.exists() ? s.data() : null; render(); }, () => {}));
+}
+async function join(name) {
+  name = String(name || "").trim().slice(0, 20);
+  if (!name) { S.err = "Type your name."; return render(); }
+  LS.set("imp-name", name); S.err = "";
+  try { await FB.setDoc(iref(S.gid, "joins", myUid), { name, at: Date.now() }); } catch (e) { S.err = "Couldn't join. Is the code right?"; }
+  render();
+}
+
+/* ---------- The screens ---------- */
+function render() {
+  const f = document.activeElement, keep = f && f.id && f.tagName === "INPUT" ? [f.id, f.value] : null;
+  draw();
+  if (keep && $(keep[0])) { $(keep[0]).value = keep[1]; $(keep[0]).focus(); }
+}
+const head = () => `<div class="brand"><h1><img class="wordmark" src="img/imposter-wordmark.webp?v=169" alt="The Imposter" width="930" height="370" style="width:min(210px,58vw)"></h1>
+  ${S.pid && S.G && S.G.status === "running" ? `<button class="btn small" data-act="cover" aria-label="Cover the screen">🙈 Cover</button>` : ""}</div>`;
+function draw() {
+  const app = $("app"), G = S.G;
+  if (!S.gid) return app.innerHTML = head() + joinForm(true);
+  if (!G) return app.innerHTML = head() + `<section class="card"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p>${S.err ? `<a class="btn" href="imposter.html">Try another code</a>` : ""}</section>`;
+  if (!S.pid) {
+    if (S.join && S.join.refused) return app.innerHTML = head() + `<section class="card"><p class="bad">${S.join.refused === "full" ? "The game is full." : "This game has already started."}</p></section>`;
+    if (G.status !== "lobby") return app.innerHTML = head() + `<section class="card"><p class="bad">This game has already started.</p></section>`;
+    if (S.join) return app.innerHTML = head() + `<section class="card"><p>Joining as <b>${esc(S.join.name)}</b>…</p></section>`;
+    return app.innerHTML = head() + joinForm(false);
+  }
+  let h = head() + phaseBar();
+  if (G.status === "lobby" || G.status === "deal") h += lobby();
+  else if (G.status === "over") h += revealCard(true) + over();
+  else h += game();
+  app.innerHTML = h + `<footer>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>`;
+}
+function joinForm(withCode) {
+  return `<img src="img/imposter-emblem.webp?v=169" alt="" width="552" height="356" style="width:200px;height:auto;margin:0 auto;display:block">
+    <section class="card"><h2>Join a game</h2>
+    ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b>${esc(S.gid)}</b></p>`}
+    <input id="name" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${esc(LS.get("imp-name"))}">
+    <button class="btn primary" data-act="join">Join</button>
+    ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>`;
+}
+function phaseBar() {
+  const G = S.G, p = PHASES[G.status === "over" ? "over" : G.phase] || PHASES.lobby, timed = ["ask", "vote"].includes(G.phase) && (G.ends || G.paused != null);
+  return `<section class="card phase"><span style="font-size:1.5rem">${p[0]}</span><span class="name">${esc(p[1])}${G.round ? ` <span class="hint">· round ${G.round} of ${ROUNDS}</span>` : ""}</span>
+    ${timed ? `<span class="timer" id="timer"></span>` : ""}</section>`;
+}
+function lobby() {
+  const G = S.G, n = (G.seats || []).length;
+  return `<section class="card"><p>You're in as <b>${esc(nameOf(G, S.pid))}</b>.</p>
+    <p class="hint">${G.status === "deal" ? "Dealing the words…" : `Waiting for the host to start. ${n} player${n === 1 ? "" : "s"} so far (${MIN_P} or more).`}</p>
+    <div class="row"><input id="name" maxlength="20" class="grow" style="width:auto" value="${esc(nameOf(G, S.pid))}" aria-label="Your name"><button class="btn small" data-act="rename">Change name</button></div></section>`;
+}
+// Your word: hidden until you tap, so nobody reads it over your shoulder
+function wordCard() {
+  const s = S.sec, G = S.G;
+  if (!s || s.r !== round()) return `<section class="card"><p class="hint">Dealing your word…</p></section>`;
+  if (!S.showWord) return `<button class="btn block" data-act="word" style="min-height:64px">👁️ Show my word <span class="hint">(${esc(G.category || "")})</span></button>`;
+  return `<section class="card word"><div class="cat">${esc(G.category || "")}</div><div class="w">${esc(s.word)}</div>
+    <p class="hint">Keep it secret. Someone has a slightly different word, and it could be you.</p><button class="btn small" data-act="word">Hide</button></section>`;
+}
+function game() {
+  const G = S.G, ph = G.phase, order = G.order || [], asker = order[G.turn || 0];
+  let h = "";
+  if (ph === "word") h += `<section class="card"><p>Look at your word, then hide it. The questions start soon.</p></section>` + wordCard();
+  else if (ph === "ask") {
+    h += asker === S.pid ? `<section class="card alert"><div class="myturn">🎤 Your turn</div><p style="text-align:center">Ask someone one question about their word.</p></section>`
+      : asker ? `<section class="card"><p>🎤 <b>${esc(nameOf(G, asker))}</b> is asking a question.</p></section>` : `<section class="card"><p>Everyone's asked. Talk it over before the vote.</p></section>`;
+    h += wordCard() + `<section class="card"><h2>Who asks</h2>${tableHtml(false)}</section>`;
+  }
+  else if (ph === "vote") h += voteCard() + wordCard();
+  else if (ph === "reveal" || ph === "next") h += revealCard();
+  return h;
+}
+function tableHtml(vote) {
+  const G = S.G, ids = seatIds(G), n = ids.length, picks = (S.vote && S.vote.r === round() && S.vote.picks) || [], k = G.imposters || 1;
+  const order = G.order || [], asker = !vote && G.phase === "ask" ? order[G.turn || 0] : "";
+  const seats = ids.map((p, i) => {
+    const [x, y] = seatXY(i, n, n > 9 ? 40 : 38), me = p === S.pid, cls = `seat ${me ? "me" : ""} ${p === asker ? "now" : ""}`;
+    const inner = `${esc(nameOf(G, p))}${me ? "<small>you</small>" : p === asker ? "<small>asking</small>" : ""}`;
+    return vote && !me ? `<button class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" data-act="vote" data-pid="${p}" aria-pressed="${picks.includes(p)}" aria-label="Vote for ${esc(nameOf(G, p))}">${inner}</button>`
+      : `<div class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${inner}</div>`;
+  }).join("");
+  const mid = vote ? `<span class="hint">${picks.length ? `You picked ${esc(listJoin(picks.map(p => nameOf(G, p))))}.` : k > 1 ? "Tap the 2 players you suspect." : "Tap who you think it is."}</span>` : "";
+  return `<div class="table" role="group" aria-label="${vote ? "Vote" : "The table"}">${seats}<div class="mid">${mid}</div></div>`;
+}
+function voteCard() {
+  const k = S.G.imposters || 1;
+  return `<section class="card"><h2>🗳️ Who's the <span class="r">imposter</span>?</h2>${tableHtml(true)}
+    <p class="hint">${k > 1 ? "There are 2 imposters this game: pick 2. " : ""}You can change your mind until the vote closes. (You might be the imposter yourself!)</p></section>`;
+}
+function revealCard(noScores) {
+  const G = S.G, R = (G.result || {})[round()];
+  if (!R) return `<section class="card"><p>📺 Look at the screen…</p></section>`;
+  const me = R.imps.includes(S.pid), pts = (R.pts || {})[S.pid] || 0;
+  return `<section class="card ${me ? "alert" : ""}" style="text-align:center"><p style="font-size:1.2rem">📺 The reveal is on the screen.</p>
+    ${me ? `<p class="bad" style="font-size:1.3rem">You were the imposter!</p>` : ""}
+    <p class="fun" style="font-size:1.6rem">${pts ? `+${pts} point${pts === 1 ? "" : "s"}` : "No points this round"}</p></section>${noScores ? "" : scoresCard()}`;
+}
+function scoresCard() {
+  const G = S.G, sc = G.scores || {}, ids = seatIds(G).slice().sort((a, b) => (sc[b] || 0) - (sc[a] || 0));
+  return `<section class="card"><h2>Scores</h2><ul class="scores">${ids.map(p => `<li class="${p === S.pid ? "me" : ""}"><span>${esc(nameOf(G, p))}${p === S.pid ? " (you)" : ""}</span><span>${sc[p] || 0}</span></li>`).join("")}</ul></section>`;
+}
+function over() {
+  const G = S.G, sc = G.scores || {}, top = Math.max(...seatIds(G).map(p => sc[p] || 0)), win = seatIds(G).filter(p => (sc[p] || 0) === top);
+  return `<section class="card" style="text-align:center"><h1>🏆 ${esc(listJoin(win.map(p => nameOf(G, p))))} win${win.length === 1 ? "s" : ""}!</h1>
+      <p class="${win.includes(S.pid) ? "good" : "hint"}">${win.includes(S.pid) ? "Well done!" : "Thanks for playing."}</p>
+      ${G.next ? `<a class="btn primary" href="imposter.html?g=${esc(G.next)}&auto=1${EMU ? "&emu=1" : ""}">🔁 Join the next game</a>` : ""}</section>${scoresCard()}`;
+}
+
+/* ---------- Taps ---------- */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (a === "join") { const c = $("code"); if (c) { const v = c.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (v.length !== 6) { S.err = "The code has 6 letters and numbers."; return render(); }
+      S.gid = v; history.replaceState(null, "", `?g=${v}${EMU ? "&emu=1" : ""}`); watchGame(); } return join($("name").value); }
+  if (a === "rename") return join($("name").value);
+  if (a === "word") { S.showWord = !S.showWord; return render(); }
+  if (a === "cover") { $("cover").hidden = false; S.showWord = false; return render(); }
+  if (a === "vote") {
+    const k = S.G.imposters || 1, cur = (S.vote && S.vote.r === round() && S.vote.picks) || [], p = b.dataset.pid;
+    const picks = cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p].slice(-k);
+    if (!picks.length) return;
+    try { await FB.setDoc(iref(S.gid, "votes", S.pid), { picks, r: round(), at: Date.now() }); } catch (err) { S.err = "Voting has closed."; render(); }
+  }
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "name" || e.target.id === "code")) { const j = document.querySelector('[data-act="join"],[data-act="rename"]'); if (j) j.click(); } });
+$("cover").addEventListener("click", () => { $("cover").hidden = true; });
+setInterval(() => { const G = S.G, t = $("timer"); if (G && t) { const ms = leftMs(G); t.textContent = (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", ms < 30000); } }, 500);
+start();
+</script>
+</body>
+</html>
