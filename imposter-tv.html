@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070707">
+<link rel="icon" type="image/png" href="img/imposter-icon-64.png">
+<link rel="apple-touch-icon" href="img/imposter-icon-180.png">
+<title>The Imposter: the screen</title>
+<script>window.APP_V = 169;</script>
+<script src="update.js?v=169"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="imposter.css?v=169">
+<style>
+/* The TV: the host's screen. It never knows who the imposter is until the reveal. */
+html { font-size: clamp(16px, 1.15vw, 28px); }
+body { font-size: 1.05rem; overflow-x: hidden; }
+.tv { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 1.2vw; padding: 1.4vw 2vw; }
+.top { display: flex; align-items: center; gap: 2vw; }
+.top .wordmark { width: clamp(180px, 16vw, 380px); }
+.top .code { font-family: "Oswald", monospace; font-size: 1.6em; letter-spacing: .2em; color: var(--red); }
+.top .ph { margin-left: auto; text-align: right; }
+.top .ph .n { font-family: "Oswald", sans-serif; font-weight: 700; font-size: 1.5em; text-transform: uppercase; letter-spacing: .06em; }
+.main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2vw; align-items: center; min-height: 0; }
+.stage { display: grid; gap: 1.1vw; justify-items: center; text-align: center; }
+.big { font-family: "Oswald", sans-serif; font-weight: 700; font-size: 2.6em; line-height: 1.1; text-transform: uppercase; }
+.huge { font-family: "Oswald", monospace; font-size: clamp(64px, 11vw, 250px); font-weight: 700; line-height: 1; }
+.huge.low { color: var(--red); }
+.lead { font-size: 1.4em; max-width: 34em; }
+.cat { font-family: "Oswald", sans-serif; font-size: 2.4em; color: var(--red); text-transform: uppercase; letter-spacing: .04em; }
+.qr { background: #fff; border-radius: 1vw; padding: 1vw; line-height: 0; }
+.qr svg { width: clamp(180px, 20vw, 400px); height: auto; }
+.lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2vw; align-items: center; text-align: left; }
+.ctl { display: flex; gap: .8em; flex-wrap: wrap; justify-content: center; align-items: center; }
+.mins { display: flex; gap: 1em; flex-wrap: wrap; justify-content: center; }
+.mins label { display: grid; gap: .2em; font-size: .9em; color: var(--muted); text-align: center; }
+.tv .hint { font-size: 1.05rem; }
+.seat-row { justify-content: center; gap: .4em; }
+.seat-chip { display: inline-flex; align-items: center; gap: .2em; padding: .1em .2em; border-radius: 99px; border: 1px solid var(--line); background: #111; }
+.seat-chip .tb { background: none; border: 0; color: var(--red); font: inherit; cursor: pointer; padding: .2em .4em; }
+.seat-chip .tb:disabled { opacity: .25; cursor: default; }
+.tv .table { width: min(100%, 72vh); }
+.tv .table .seat { font-size: 1.05rem; }
+.tv .table .seat.voted { border-color: #7ee2a8; }
+.tv .table .seat.imp { border-color: var(--red); background: #4a0a12; box-shadow: 0 0 24px rgba(227, 32, 46, .7); }
+.tv .table .seat small { font-size: .8rem; }
+.list { display: grid; gap: .5em; width: min(100%, 30em); text-align: left; }
+.list .it { display: flex; justify-content: space-between; gap: .6em; padding: .45em .9em; border-radius: .6em; background: #111; border: 1px solid var(--line); font-size: 1.2em; }
+.list .it.win { border-color: var(--red); }
+.pop { animation: pop .5s ease-out both; }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+.words { display: flex; gap: 2vw; justify-content: center; flex-wrap: wrap; }
+.words .w { padding: .6em 1.2em; border-radius: .6em; border: 2px solid var(--line); background: #111; }
+.words .w b { display: block; font-family: "Oswald", sans-serif; font-size: 2em; text-transform: uppercase; }
+.words .w.odd { border-color: var(--red); }
+.back { position: fixed; top: 10px; left: 10px; z-index: 5; opacity: 0; transition: opacity .3s; }
+body.moving .back { opacity: 1; }
+@media (max-width: 800px) { .main { grid-template-columns: 1fr; } .lobby-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+</style>
+</head>
+<body>
+<a class="btn small back" href="imposter-home.html">← Back</a>
+<div class="tv" id="app"><p class="hint">Loading…</p></div>
+<script src="vendor/firebase.js?v=169"></script>
+<script src="vendor/qrcode.js?v=169"></script>
+<script src="imposter.js?v=169"></script>
+<script>
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, votes: {}, err: "", busy: false, final: false };
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const isHost = () => S.G && S.G.host === myUid;
+const joinUrl = gid => new URL(`imposter.html?g=${gid}${EMU ? "&emu=1" : ""}`, location.href).href;
+const qrSvg = (url, cell) => { try { const q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({ cellSize: cell, margin: 1, scalable: true }); } catch (e) { return ""; } };
+const upd = patch => FB.updateDoc(iref(S.gid), patch);
+
+/* ---------- Starting ---------- */
+async function start() {
+  try { await fbStart(); } catch (e) { $("app").innerHTML = `<p class="bad">Couldn't connect. Check the internet and reload.</p>`; return; }
+  if (!S.gid) return render();
+  FB.onSnapshot(iref(S.gid), s => { S.G = s.exists() ? s.data() : null; if (!S.G) S.err = "There's no game with that code."; voteWatch(); render(); }, () => { S.err = "Couldn't open the game."; render(); });
+}
+async function newGame(from) {
+  for (let i = 0; i < 5; i++) {
+    const gid = newCode();
+    try {
+      await FB.setDoc(iref(gid), { host: myUid, code: gid, status: "lobby", phase: "lobby", seats: [], uids: {}, created: Date.now(), mins: from ? minsOf(from) : DEFAULT_MINS });
+      LS.set("imp-host", gid);
+      if (from && isHost()) await upd({ next: gid }).catch(() => {});
+      location.href = `imposter-tv.html?g=${gid}${EMU ? "&emu=1" : ""}`; return;
+    } catch (e) {}
+  }
+  S.err = "Couldn't create a game. Check the internet."; render();
+}
+// The host's screen counts the votes as they come in (not who for, until the reveal)
+let voteSub = null;
+function voteWatch() { if (!isHost() || voteSub) return; voteSub = FB.onSnapshot(icol(S.gid, "votes"), q => { S.votes = {}; q.forEach(d => S.votes[d.id] = d.data()); render(); }, () => {}); }
+const votedNow = () => seatIds(S.G).filter(p => S.votes[p] && S.votes[p].r === S.G.round);
+
+/* ---------- Moving the game on ---------- */
+async function go(patch) { if (S.busy) return; S.busy = true; try { await upd(patch); } catch (e) { S.err = e.message; } S.busy = false; }
+const startAsk = () => go({ phase: "ask", turn: 0, paused: null, ends: Date.now() + minsOf(S.G).ask * 60000 });
+const startVote = () => go({ phase: "vote", paused: null, ends: Date.now() + minsOf(S.G).vote * 60000 });
+const doReveal = () => go({ phase: "reveal", paused: null, ends: null });
+async function pause() { const G = S.G; if (G.paused != null) await upd({ paused: null, ends: Date.now() + G.paused }); else await upd({ paused: Math.max(0, G.ends - Date.now()), ends: null }); }
+const addMin = () => S.G.paused != null ? upd({ paused: S.G.paused + 60000 }) : upd({ ends: Math.max(Date.now(), S.G.ends) + 60000 });
+
+/* ---------- The screen ---------- */
+function render() {
+  const app = $("app"), G = S.G;
+  if (!S.gid) return app.innerHTML = startScreen();
+  if (!G) return app.innerHTML = `<div></div><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="imposter-tv.html">Start a new game</a></div><div></div>`;
+  const key = G.status === "over" && S.final ? "over" : G.status === "lobby" || G.status === "deal" ? "lobby" : G.phase, p = PHASES[key] || PHASES.lobby;
+  app.innerHTML = `<div class="top"><img class="wordmark" src="img/imposter-wordmark.webp?v=169" alt="The Imposter" width="930" height="370">
+      <span class="code" title="Game code">${esc(G.code)}</span>
+      <div class="ph"><div class="n">${p[0]} ${esc(p[1])}</div>${G.round ? `<div class="hint">Round ${G.round} of ${ROUNDS}</div>` : ""}</div></div>
+    <div class="main">${stage()}${side()}</div>
+    <div class="ctl">${isHost() ? controls() : `<span class="hint">Viewing only: the host's screen runs the game.</span>`}</div>`;
+  tick();
+}
+function startScreen() {
+  const mine = LS.get("imp-host");
+  return `<div class="top"></div><div class="stage"><img src="img/imposter-logo.webp?v=169" alt="The Imposter" width="760" height="668" style="width:clamp(240px,30vw,520px);height:auto">
+    <p class="lead">Put this screen where everyone can see it. Players join on their phones by scanning the code.</p>
+    <div class="ctl"><button class="btn primary" data-act="new">🎭 Start a new game</button>${mine ? `<a class="btn" href="imposter-tv.html?g=${esc(mine)}${EMU ? "&emu=1" : ""}">Back to game ${esc(mine)}</a>` : ""}</div>
+    ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</div><div></div>`;
+}
+function stage() {
+  const G = S.G, ph = G.phase, order = G.order || [];
+  if (G.status === "lobby" || G.status === "deal") {
+    const n = (G.seats || []).length;
+    return `<div class="stage"><div class="lobby-grid"><div class="qr">${qrSvg(joinUrl(G.code), 8)}</div>
+      <div style="display:grid;gap:.6em"><div class="big">Scan to join</div><p class="lead">or open <b>${esc(joinUrl(G.code).replace(/^https?:\/\//, "").replace(/\?.*$/, ""))}</b> and type <b class="r">${esc(G.code)}</b></p>
+        <p class="lead">${n} player${n === 1 ? "" : "s"}.${n < MIN_P ? ` ${MIN_P - n} more to start.` : ""}${n >= 8 ? " With 8 or more, there are <b class='r'>2 imposters</b>." : ""}</p>${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>${seatsCard()}</div>`;
+  }
+  if (G.status === "over" && S.final) return finalStage();
+  if (ph === "word") return `<div class="stage"><div class="lead">Round ${G.round} · the category is</div><div class="cat">${esc(G.category)}</div>
+    <div class="big">🤫 Check your word</div><p class="lead">Look at your word on your phone, then hide it. Everyone has the same word, except ${G.imposters > 1 ? "two imposters, who have" : "the imposter, who has"} a slightly different one, and doesn't know it.</p></div>`;
+  if (ph === "ask") {
+    const asker = order[G.turn || 0];
+    return `<div class="stage"><div class="cat">${esc(G.category)}</div><div class="huge" id="timer"></div>
+      ${asker ? `<div class="big">🎤 ${esc(nameOf(G, asker))}</div><p class="lead">Ask someone one question about their word. Answer truthfully, but don't give it away.</p>`
+        : `<div class="big">Everyone's asked</div><p class="lead">Talk it over. Who seems to have a different word?</p>`}</div>`;
+  }
+  if (ph === "vote") {
+    const v = isHost() ? votedNow().length : null;
+    return `<div class="stage"><div class="huge" id="timer"></div><div class="big">🗳️ Who's the <span class="r">imposter</span>?</div>
+      <p class="lead">Vote on your phone${G.imposters > 1 ? ": pick 2" : ""}.</p>${v != null ? `<p class="lead"><b>${v}</b> of ${seatIds(G).length} have voted.</p>` : ""}</div>`;
+  }
+  if (ph === "reveal" || ph === "next") return revealStage();
+  return `<div class="stage"></div>`;
+}
+// The reveal: who it was, both words, who spotted them, and the points
+function revealStage() {
+  const G = S.G, R = (G.result || {})[G.round];
+  if (!R) return `<div class="stage"><div class="big">🥁 Counting the votes…</div></div>`;
+  const names = ps => listJoin(ps.map(p => nameOf(G, p))), spotters = Object.keys(R.votes || {}).filter(v => (R.votes[v] || []).some(t => R.imps.includes(t)) && !R.imps.includes(v));
+  return `<div class="stage"><div class="lead pop">The imposter${R.imps.length > 1 ? "s were" : " was"}</div>
+    <div class="cat pop" style="font-size:3.4em;animation-delay:.6s">${esc(names(R.imps))}!</div>
+    <div class="words pop" style="animation-delay:1.4s"><div class="w"><span class="hint">Everyone else had</span><b>${esc(R.main)}</b></div><div class="w odd"><span class="hint">${R.imps.length > 1 ? "The imposters" : esc(nameOf(G, R.imps[0]))} had</span><b>${esc(R.odd)}</b></div></div>
+    <p class="lead pop" style="animation-delay:2.2s">${R.escaped.length ? `🕶️ ${esc(names(R.escaped))} got away with it: <b class="r">+${seatIds(G).length - R.imps.length} points</b>${spotters.length ? `, and ${esc(names(spotters))} spotted ${R.imps.length > 1 ? "one" : "them"}` : ""}.`
+      : `🎯 Spotted by ${esc(names(spotters))}: <b class="r">+1 point</b> each.`}</p></div>`;
+}
+function finalStage() {
+  const G = S.G, sc = G.scores || {}, ids = seatIds(G).slice().sort((a, b) => (sc[b] || 0) - (sc[a] || 0)), top = sc[ids[0]] || 0, win = ids.filter(p => (sc[p] || 0) === top);
+  return `<div class="stage"><div class="big">🏆 ${esc(listJoin(win.map(p => nameOf(G, p))))} win${win.length === 1 ? "s" : ""}!</div>
+    <div class="list">${ids.map((p, i) => `<div class="it pop ${win.includes(p) ? "win" : ""}" style="animation-delay:${i * .15}s"><span>${i + 1}. ${esc(nameOf(G, p))}</span><b>${sc[p] || 0}</b></div>`).join("")}</div></div>`;
+}
+// The table on the right: who's asking, who's voted, and at the reveal, the imposter(s)
+function side() {
+  const G = S.G, ids = seatIds(G), n = ids.length;
+  if (G.status === "over" && S.final) return `<div></div>`;
+  const R = (G.phase === "reveal" || G.phase === "next") && (G.result || {})[G.round];
+  const asker = G.phase === "ask" ? (G.order || [])[G.turn || 0] : "", voted = G.phase === "vote" && isHost() ? new Set(votedNow()) : new Set(), sc = G.scores || {};
+  const seats = ids.map((p, i) => { const [x, y] = seatXY(i, n, n > 9 ? 40 : 38), imp = R && R.imps.includes(p);
+    const sub = G.status === "lobby" || G.status === "deal" ? "" : R ? `${imp ? "🎭 " : ""}+${(R.pts || {})[p] || 0}` : voted.has(p) ? "✔ voted" : p === asker ? "asking" : `${sc[p] || 0} pts`;
+    return `<div class="seat ${p === asker ? "now" : ""} ${voted.has(p) ? "voted" : ""} ${imp ? "imp" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${esc(nameOf(G, p))}${sub ? `<small>${sub}</small>` : ""}</div>`; }).join("");
+  return `<div class="table">${seats}<div class="mid"><img src="img/imposter-emblem.webp?v=169" alt="" width="552" height="356" style="width:100%;height:auto;mix-blend-mode:lighten"></div></div>`;
+}
+// The host arranges the seats to match the room (clockwise from the top), before starting
+function seatsCard() {
+  const G = S.G;
+  if (!isHost() || G.status !== "lobby" || (G.seats || []).length < 2) return "";
+  return `<div style="display:grid;gap:.4em;justify-items:center;width:100%"><span class="hint">🪑 <b>Seats, clockwise from the top</b>: match them to the room with ◀ ▶.</span>
+    <div class="row seat-row">${G.seats.map((x, i) => `<span class="seat-chip"><button class="tb" data-act="seat-move" data-i="${i}" data-d="-1" aria-label="Move ${esc(x.name)} back" ${i ? "" : "disabled"}>◀</button><b>${i + 1}. ${esc(x.name)}</b><button class="tb" data-act="seat-move" data-i="${i}" data-d="1" aria-label="Move ${esc(x.name)} on" ${i < G.seats.length - 1 ? "" : "disabled"}>▶</button></span>`).join("")}</div></div>`;
+}
+function controls() {
+  const G = S.G, ph = G.phase, n = (G.seats || []).length, m = minsOf(G);
+  if (G.status === "lobby" || G.status === "deal") {
+    const opt = (k, xs, label) => `<label>${label}<span class="row">${xs.map(x => `<button class="btn small" data-act="mins" data-k="${k}" data-v="${x}" aria-pressed="${m[k] === x}">${x}</button>`).join("")}</span></label>`;
+    return `<div class="mins">${opt("ask", [3, 5, 7], "🎤 Questions")}${opt("vote", [1, 2], "🗳️ Vote")}</div><span class="hint">minutes</span>
+      ${n ? `<details><summary class="hint">Remove a player</summary><div class="row">${G.seats.map(s => `<button class="btn small" data-act="kick" data-pid="${s.id}">✕ ${esc(s.name)}</button>`).join("")}</div></details>` : ""}
+      <button class="btn primary" data-act="deal" ${n < MIN_P || n > MAX_P || G.status === "deal" ? "disabled" : ""}>🃏 Start the game (${n} players)</button>`;
+  }
+  if (G.status === "over") return S.final ? `<button class="btn primary" data-act="again">🔁 New game${G.next ? " (players have been invited)" : ""}</button><a class="btn" href="imposter-home.html">Done</a>`
+    : `<button class="btn primary" data-act="final">🏆 Final scores</button>`;
+  const timed = ["ask", "vote"].includes(ph), order = G.order || [];
+  return `${timed ? `<button class="btn" data-act="pause">${G.paused != null ? "▶️ Resume" : "⏸ Pause"}</button><button class="btn" data-act="plus">+1 min</button>` : ""}
+    ${ph === "word" ? `<button class="btn primary" data-act="ask">🎤 Start the questions</button>` : ""}
+    ${ph === "ask" && (G.turn || 0) < order.length ? `<button class="btn primary" data-act="next-asker">Next: ${(G.turn || 0) + 1 < order.length ? esc(nameOf(G, order[(G.turn || 0) + 1])) : "everyone's asked"} ▶</button>` : ""}
+    ${ph === "ask" ? `<button class="btn ${(G.turn || 0) >= order.length ? "primary" : ""}" data-act="vote">🗳️ Go to the vote</button>` : ""}
+    ${ph === "vote" ? `<button class="btn primary" data-act="reveal">🎭 Reveal the imposter</button>` : ""}
+    ${ph === "reveal" && (G.result || {})[G.round] ? `<button class="btn primary" data-act="next-round">🃏 Round ${G.round + 1}</button>` : ""}
+    ${timed ? `<span class="hint">${ph === "ask" ? "When the time's up, it moves on to the vote." : "It reveals when everyone's voted, or the time's up."}</span>` : ""}`;
+}
+
+/* ---------- The clock: the timer, and moving on when it runs out ---------- */
+function tick() {
+  const G = S.G; if (!G) return;
+  const t = $("timer"); if (t) { const ms = leftMs(G); t.textContent = (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", ms < 30000); }
+  if (!isHost() || G.status !== "running" || G.paused != null || S.busy) return;
+  const all = G.phase === "vote" && votedNow().length >= seatIds(G).length;
+  if (all && G.ends - Date.now() > 4000) { upd({ ends: Date.now() + 3000 }); return; }
+  if (G.ends && Date.now() >= G.ends) { if (G.phase === "ask") startVote(); else if (G.phase === "vote") doReveal(); }
+}
+setInterval(tick, 250);
+
+/* ---------- Taps (and the space bar for the next question) ---------- */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, G = S.G;
+  if (a === "new") return newGame(null);
+  if (a === "final") { S.final = true; return render(); }
+  if (!isHost()) return;
+  if (a === "mins") return upd({ [`mins.${b.dataset.k}`]: +b.dataset.v });
+  if (a === "kick") { if (!confirm(`Remove ${nameOf(G, b.dataset.pid)}?`)) return; const uids = { ...G.uids }; delete uids[b.dataset.pid]; return upd({ seats: G.seats.filter(s => s.id !== b.dataset.pid), uids }); }
+  if (a === "seat-move") { const seats = G.seats.slice(), i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= seats.length) return; [seats[i], seats[j]] = [seats[j], seats[i]]; return upd({ seats }); }
+  if (a === "deal") return upd({ status: "deal", err: null });
+  if (a === "ask") return startAsk();
+  if (a === "next-asker") return go({ turn: (G.turn || 0) + 1 });
+  if (a === "vote") return startVote();
+  if (a === "reveal") return doReveal();
+  if (a === "next-round") return go({ phase: "next" });
+  if (a === "pause") return pause();
+  if (a === "plus") return addMin();
+  if (a === "again") return newGame(G);
+});
+document.addEventListener("keydown", e => { if (e.key === " " && S.G && S.G.phase === "ask" && isHost()) { e.preventDefault(); const b = document.querySelector('[data-act="next-asker"]'); if (b) b.click(); } });
+let still; document.addEventListener("mousemove", () => { document.body.classList.add("moving"); clearTimeout(still); still = setTimeout(() => document.body.classList.remove("moving"), 2500); });
+start();
+</script>
+</body>
+</html>

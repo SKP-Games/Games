@@ -1,0 +1,46 @@
+/* The Imposter: black, white and grey with a red accent (from the artwork), shared by the phones and the TV */
+:root { --bg: #070707; --panel: #141414; --line: #2c2c2c; --fg: #f4f4f4; --muted: #a9a9a9; --red: #e3202e; --red-d: #7a0d16; --grey: #d9d9d9; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; background: radial-gradient(ellipse at 50% -10%, #2a0a0e 0%, var(--bg) 55%) fixed; background-color: var(--bg); color: var(--fg);
+  font-family: "Barlow", "Segoe UI", system-ui, sans-serif; font-size: 18px; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, .fun { font-family: "Oswald", "Barlow", sans-serif; font-weight: 700; margin: 0; text-transform: uppercase; letter-spacing: .03em; }
+h1 { font-size: 2.2rem; color: var(--fg); }
+h2 { font-size: 1.25rem; color: var(--fg); }
+h2 .r, .r { color: var(--red); }
+p { margin: 0; }
+a { color: var(--red); }
+.wrap { width: min(560px, 100%); margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+.wordmark { display: block; height: auto; mix-blend-mode: lighten; }
+.card { background: linear-gradient(180deg, #181818, #101010); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+.card.alert { border-color: var(--red); box-shadow: 0 0 0 1px var(--red-d) inset; }
+.hint { color: var(--muted); font-size: .95rem; }
+.bad { color: var(--red); font-weight: 700; }
+.good { color: #7ee2a8; font-weight: 700; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.btn { font: inherit; font-weight: 800; font-size: 1.05rem; color: var(--fg); background: #1d1d1d; border: 1px solid #3a3a3a; border-radius: 10px; padding: 12px 16px; cursor: pointer; min-height: 48px; }
+.btn:hover { border-color: var(--grey); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: linear-gradient(180deg, #f0303e, #b5141f); border-color: #f0303e; color: #fff; }
+.btn.small { min-height: 36px; padding: 6px 12px; font-size: .95rem; }
+.btn.block { width: 100%; }
+.btn[aria-pressed="true"] { border-color: var(--red); background: #3a0a10; }
+input { font: inherit; font-size: 1.1rem; color: var(--fg); background: #0d0d0d; border: 1px solid #3a3a3a; border-radius: 10px; padding: 12px 14px; min-height: 48px; width: 100%; }
+input:focus { outline: none; border-color: var(--red); }
+.timer { font-family: "Oswald", monospace; font-size: 1.6rem; font-weight: 700; color: var(--fg); }
+.timer.low { color: var(--red); }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); font-size: .9rem; color: var(--muted); }
+footer { color: var(--muted); font-size: .8rem; text-align: center; }
+footer a { color: var(--muted); }
+/* Seats round a table */
+.table { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #1c1c1c 0%, #121212 60%, transparent 61%), radial-gradient(circle, transparent 59%, rgba(227, 32, 46, .3) 60%, transparent 63%); }
+.table .seat { position: absolute; transform: translate(-50%, -50%); width: 24%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; text-align: center; padding: 4px;
+  background: #1d1d1d; border: 3px solid #4a4a4a; color: var(--fg); font: 800 .88rem/1.05 "Barlow", sans-serif; overflow: hidden; word-break: break-word; }
+.table button.seat { cursor: pointer; }
+.table .seat small { display: block; font-size: .7rem; font-weight: 600; color: var(--muted); }
+.table .seat.me { border-style: dashed; border-color: var(--grey); }
+.table .seat[aria-pressed="true"] { border-color: var(--red); background: #4a0a12; box-shadow: 0 0 16px rgba(227, 32, 46, .6); }
+.table .seat.now { border-color: var(--fg); background: #2e2e2e; box-shadow: 0 0 18px rgba(255, 255, 255, .35); }
+.table .mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 44%; display: grid; gap: 6px; justify-items: center; text-align: center; }
