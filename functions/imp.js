@@ -66,7 +66,10 @@ async function deal(gid, G) {
   const pairs = shuffle(PAIRS[cat].filter(p => !(grim.used || []).includes(p[0])));
   let [main, odd] = pairs[0] || PAIRS[cat][0];
   if (crypto.randomInt(2)) [main, odd] = [odd, main];   // either word can be the imposter's
-  const imps = shuffle(seats).slice(0, impostersFor(n));
+  // The imposter(s): nobody twice until everyone else has had a turn (random among those who've had it least)
+  const times = Object.fromEntries(seats.map(p => [p, 0]));
+  for (const R of Object.values(grim.rounds || {})) for (const p of R.imps || []) if (p in times) times[p]++;
+  const imps = shuffle(seats).sort((a, b) => times[a] - times[b]).slice(0, impostersFor(n));
   const b = db.batch();
   b.set(grimRef(gid), { used: [...(grim.used || []), pairs[0] ? pairs[0][0] : main], rounds: { ...(grim.rounds || {}), [r]: { category: cat, main, odd, imps } } }, { merge: true });
   for (const p of seats) b.set(secretRef(gid, p), { r, word: imps.includes(p) ? odd : main });
