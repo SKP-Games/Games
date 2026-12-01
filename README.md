@@ -1,6 +1,6 @@
 # Games
 
-Open `index.html` to choose between the *Blood on the Clocktower* apps: the **Storyteller**, the **Town Square**, the **Player**, **Online Notes**, **Table Notes** and **Clocktower Daily** (a game over several days). They share their character list (`characters.js`).
+Open `index.html` (Game Night) to choose a game. The *Blood on the Clocktower* apps (`botc.html`): the **Storyteller**, the **Town Square**, the **Player**, **Online Notes** and **Table Notes**. Also The Shadows, Espionage and The Imposter. They share their character list (`characters.js`).
 
 **Look**: every app uses a deep purple and gold palette (pale lavender in light mode), with titles in the style of the Blood on the Clocktower logo: each app's name is an image (`img/title-*.webp`) in the free blackletter font UnifrakturMaguntia, filled with the logo's own gold and given its heavy dark shadow; titles that change (Day 2, Night 1, the TV's headings) use the same font with `img/gold.webp` as the fill (the `.goldtext` style). In Clocktower Daily, the town is a circle of parchment tokens, clockwise from the top: a gold ring for you, blue for your neighbours, grey for the dead; tap a player to message them.
 
@@ -115,7 +115,7 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
    - Notes for each player, and **Deaths** in order.
    - **New game** keeps the players.
 
-### Phone notifications (Clocktower Daily)
+### Phone notifications (The Shadows)
 
 Players and the Storyteller can tap **🔔 Turn on notifications** (on the Today tab, under 🎭 Me, or in the Storyteller's Settings) to get phone notifications even when the app is closed:
 
@@ -146,32 +146,9 @@ The same notepad as Online Notes, for a player at a face-to-face game. Open `tab
 - Players in seat order, your character, your night info, soft and hard claims, and who died and how, just as in Online Notes.
 - **👋 Signal** at the top fills the screen with a big, bright card saying "Can we talk?", to hold up when you want a word, with no names on it. Switch the message (Later?, After this vote?, Come and find me, Yes!, No) and the colour, then **Done**.
 
-## Clocktower Daily
+## Retired: Clocktower Daily and Pen Notes
 
-A game of Trouble Brewing that runs over several days, with everyone on their own phone, playing in their own time. The Storyteller uses `daily-st.html` (**Clocktower Daily: Storyteller** on the cover page); players use `daily.html` (**Clocktower Daily**). The game is kept in Firebase (project *clocktower-daily*), so it carries on while phones are asleep.
-
-**Each day** runs on a timetable the Storyteller sets (changes start from the next day):
-
-| Default | What happens |
-|---|---|
-| 07:30 | 🌅 Dawn: the night's deaths are revealed, and night information arrives |
-| 07:30 | 🤫 Private chats: message anyone, one to one |
-| 17:30 | ⚖️ Nominations open: players may nominate, and nominees may defend themselves; private chats with neighbours only |
-| 19:30 | 🗳️ Voting opens: votes may be cast on all valid nominations (new nominations stop) |
-| 20:00 | 🔒 Voting closes: no further votes accepted |
-| 20:30 | 🪓 The execution is revealed |
-| 20:30 | 🌙 Night falls: night actions may be submitted; chats with neighbours only |
-| 22:00 | 🕯️ Night actions close, and the Storyteller resolves them |
-
-Two steps can share a time. Games started before "Voting opens" was added carry on as before: voting on each nomination opens after its defence, until voting closes.
-
-**Players** join with the 6-letter code and their name (the QR code and link fill in the code); the Storyteller seats them. A QR code or link always opens Safari on iPhone and iPad (Apple doesn't let it open a Home Screen app), so there the join screen shows the game code with a copy button for players who already have the app: they open it, tap **🎲 Join a different game** (under 🎭 Me, at the end of a game, or on the waiting screen) and enter the code. A Home Screen app always reopens the game it last joined, not the old address it was saved with. On an iPhone or iPad in Safari, the join screen also suggests adding the app to the Home Screen and joining from there, because a Home Screen app keeps its own storage; it's hidden once opened from the Home Screen, and on other phones. Then: **🏠 Today** (the dawn news, the execution, your night action, your new info, the town and the timetable), **🗣️ Square** (public messages, and a once-only 🏹 Slayer shot anyone can claim), **✉️ Chats** (private chats: anyone during private chats, otherwise your neighbours; plus a private chat with **📜 the Storyteller**, open any time of day or night), **⚖️ Votes** (with **📜 Earlier days** underneath: each past day's deaths, nominations with their reasons and defences, and who voted for whom; nominate once a day, giving a reason; the nominee is told and has time to give a defence (30 minutes by default), and voting on that nomination opens when they do or when the time is up; nominations are listed in the order they were made; vote yes on as many as you like, secretly, and change your mind until voting closes; the dead have one ghost vote) and **🎭 Me** (your character and everything you've learnt). **📅** adds the next week's timetable to your calendar, with reminders before voting and night actions close. Light and dark mode, and the character sheet, are at the top.
-
-**The Storyteller**: invite (code, link, QR) and seat the players in order, deal characters (🎲 random or chosen; the Drunk, red herring and Demon bluffs are filled in), set the timetable and start Night 1. Each night, **📝 Write up** shows the Grimoire, everyone's night choices, and who wakes in night order (with Minion and Demon info on the first night), flagging the Drunk and anyone poisoned. You choose who dies and type what each player learns (📋 copies the Grimoire in for the Spy; anyone else can get a message too), then **🌅 Release** the day (at the next dawn, or right now). In the day you see nominations (with their reasons and defences) and votes live, and set how long a nominee has for their defence, decide Virgin nominations and Slayer shots, and after voting closes **confirm the execution** (votes are counted with ghost votes and the Butler; it suggests whether the game ends, including the Saint, the Mayor and the Scarlet Woman). When a game ends, **🔄 New game with the same players** (in the game-over notice and in Settings) starts again under a new code with everyone in the same seats and the same timetable, but a clean Grimoire: new characters, and no old votes, chats or messages. Every phone, and anyone opening the old link, moves to the new game by itself. **👁 Last seen** shows when each player last had the app open (on the Grimoire, the night and the day). **👥 Who's been around** on the day lists who hasn't been in since nominations opened, and **🔔 Nudge** sends them a reminder in their chat with you (also for anyone who hasn't made their night action). **More time** (+30 min, +1 h or +2 h for voting; +1, +2 or +4 h for the night) pushes a deadline back, or reopens it until you've confirmed the result, moves anything after it back too, and tells the town in the square. **✉️ Messages** holds each player's private chat with you, with a dot and a notice for anything unread; ✉️ on the Grimoire opens the chat with that player. The Grimoire also lets you change a player's character, or kill them; Settings has the timetable and ending the game. Run each game from one device.
-
-**Privacy** is enforced by the database rules (`firestore.rules`): each player can read only their own character and info and their own chats; votes stay secret until voting closes; the dawn news and the execution can't be read before their time; only the Storyteller sees the Grimoire. **When `firestore.rules` changes, paste it into the Firebase console (Firestore Database → Rules) and press Publish.**
-
-**For developers**: `daily.js` holds the Firebase setup, the timetable maths, the Trouble Brewing night actions and the vote count; `daily.css` the shared look; `vendor/firebase.js` is the Firebase SDK (app, auth, Firestore) bundled with esbuild. Add `?emu=1` to either page to use the local Firebase emulator (`firebase emulators:start --only firestore,auth --project demo-ct`, Firestore on port 8085).
+Clocktower Daily (a game of Trouble Brewing over several days) and Pen Notes (handwritten notes with an Apple Pencil) have been removed. Clocktower Daily's engine lives on in The Shadows: `daily.js` and `daily.css` (the Firebase setup, the timetable and the phases), `sw.js` (phone notifications) and `functions/` (the notification server), which now only serves The Shadows.
 
 ## Town Square
 
