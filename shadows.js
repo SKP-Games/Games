@@ -1,5 +1,5 @@
 // The Shadows: shared by the host (shadows-host.html) and the players (shadows.html).
-// It runs on Clocktower Daily's engine (daily.js): the same Firebase project, sign-in, timetable, phases and notifications.
+// It runs on the engine first written for Clocktower Daily (daily.js, now retired): the same Firebase project, sign-in, timetable, phases and notifications.
 // Two sides: the Guests, and the Shadows hidden amongst them. Each night the Shadows murder a Guest;
 // each evening everyone votes at the round table to banish someone, and learns which side they were on.
 const KIND = "shadows";
@@ -33,8 +33,8 @@ for (const k of Object.keys(PUSH_TEXT)) PUSH_TEXT[k] = PUSH_TEXT[k].replace(/Clo
 
 /* ---------- The two sides ---------- */
 const SIDE = {
-  guest: { ic: "🕯️", one: "Guest", many: "Guests", cls: "t-townsfolk", emblem: "img/emblem-guest.webp?v=170" },
-  shadow: { ic: "🗡️", one: "Shadow", many: "Shadows", cls: "t-demon", emblem: "img/emblem-shadow.webp?v=170" }
+  guest: { ic: "🕯️", one: "Guest", many: "Guests", cls: "t-townsfolk", emblem: "img/emblem-guest.webp?v=171" },
+  shadow: { ic: "🗡️", one: "Shadow", many: "Shadows", cls: "t-demon", emblem: "img/emblem-shadow.webp?v=171" }
 };
 const sideChip = s => s && SIDE[s] ? `<span class="${SIDE[s].cls}">${SIDE[s].ic} ${SIDE[s].one}</span>` : `<span class="hint">no side yet</span>`;
 // How many Shadows to start with
@@ -168,8 +168,8 @@ function banishVerdict(rows) {
 }
 
 /* ---------- Pages ---------- */
-// The Shadows and Clocktower Daily share game codes: send a code to the right app
+// A code for a game that isn't The Shadows (an old Clocktower Daily game): back to the BoTC menu
 function wrongApp(G, host) {
   if (!G || G.kind === KIND) return "";
-  return host ? "daily-st.html" : "daily.html";
+  return "botc.html";
 }

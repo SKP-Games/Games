@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=170">
+<link rel="stylesheet" href="daily.css?v=171">
 <style>
 .notice h2 { margin-top: 0; }
 .notice h3 { margin: 18px 0 6px; font-size: 1.05rem; }
@@ -35,8 +35,8 @@
 </section>
 
 <section class="card notice">
-  <h2>🕰️ Clocktower Daily and 🗝️ The Shadows</h2>
-  <p>Clocktower Daily and The Shadows store each game online, so that everyone can play on their own phone over several days. Everything below applies to both. (In The Shadows, your "character" is your side, Guest or Shadow; the Shadows' own chat is seen only by the Shadows and the host; your vote at the round table is secret until voting closes; and wherever this notice says "the Storyteller", read "the host".)</p>
+  <h2>🗝️ The Shadows</h2>
+  <p>The Shadows stores each game online, so that everyone can play on their own phone over several days. (In The Shadows, your "character" is your side, Guest or Shadow; the Shadows' own chat is seen only by the Shadows and the host; your vote at the round table is secret until voting closes; and wherever this notice says "the Storyteller", read "the host".)</p>
 
   <h3>What is kept</h3>
   <table>
@@ -89,7 +89,7 @@
 
 <section class="card notice">
   <h2>📱 On your phone</h2>
-  <p>The apps remember a few things on your own device, using your browser's storage: which game you're in, your sign-in ID, light or dark mode, which messages you've read, and your notes (including your handwritten Pen Notes, which never leave your device). None of it is used for tracking. Clearing your browser's data for this website removes it.</p>
+  <p>The apps remember a few things on your own device, using your browser's storage: which game you're in, your sign-in ID, light or dark mode, which messages you've read, and your notes. None of it is used for tracking. Clearing your browser's data for this website removes it.</p>
 </section>
 
 <section class="card notice">
@@ -102,7 +102,7 @@
 
 <section class="card notice">
   <h2>⚖️ Your rights</h2>
-  <p>You can ask to see what's kept about you, have it corrected, or have it deleted, and you can object to it being used. The quickest way is to ask your <b>Storyteller</b>: they can remove you from a game, or delete the whole game. In Clocktower Daily you can message them under Chats.</p>
+  <p>You can ask to see what's kept about you, have it corrected, or have it deleted, and you can object to it being used. The quickest way is to ask your <b>Storyteller</b>: they can remove you from a game, or delete the whole game.</p>
   <p>You can also contact the person who made these apps through the project's GitHub page, <a href="https://github.com/SirLegend123/Games/issues" rel="noopener">github.com/SirLegend123/Games</a>. Messages there are public, so don't put personal details in them: just ask for a private way to get in touch.</p>
   <p>If you're unhappy with how your information has been handled, you can complain to the Information Commissioner's Office: <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">ico.org.uk</a>.</p>
 
@@ -119,7 +119,7 @@
 // Back to wherever you came from (players never go to the cover page)
 document.getElementById("back").addEventListener("click", () => {
   if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) history.back();
-  else location.href = "daily.html";
+  else location.href = "index.html";
 });
 </script>
 </body>

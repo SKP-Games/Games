@@ -1,4 +1,4 @@
-// Clocktower Daily: phone notifications.
+// The Shadows (first written for Clocktower Daily, now retired): phone notifications.
 // A scheduled check every few minutes sends the timetable notifications (dawn, nominations, voting closing,
 // the execution, night actions); Firestore triggers send the instant ones (nominations, defences, messages).
 // Notifications go by standard web push. The server makes its own keys the first time it runs:
@@ -67,7 +67,7 @@ async function notify(gid, G, targets, msg) {
 
 // Each game opens in its own app: Clocktower Daily, or The Shadows
 const isShd = G => G.kind === "shadows";
-const pageUrl = (G, gid, host) => `${BASE}${isShd(G) ? (host ? "shadows-host.html" : "shadows.html") : host ? "daily-st.html" : "daily.html"}?g=${gid}`;
+const pageUrl = (G, gid, host) => `${BASE}${isShd(G) ? (host ? "shadows-host.html" : "shadows.html") : "botc.html"}?g=${gid}`;
 
 /* ---------- Instant notifications ---------- */
 // A device has just turned notifications on: send it a welcome, so people know straight away that it works
@@ -349,7 +349,7 @@ async function tick(now = Date.now()) {
   let total = 0;
   for (const g of q.docs) {
     const G = g.data();
-    if (G.pushDone) continue;
+    if (G.pushDone || !isShd(G)) continue;   // Clocktower Daily has been retired: only The Shadows
     try { total += await tickGame(g.id, G, now); } catch (e) { console.error("tick", g.id, e); }
   }
   return total;
