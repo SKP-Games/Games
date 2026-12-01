@@ -5,7 +5,7 @@
 // the private key stays in config/vapid (no app can read it), the public one goes in pub/vapid.
 const webpush = require("web-push");
 
-const BASE = "https://sirlegend123.github.io/Games/";
+const BASE = "https://skp-games.github.io/Games/";
 const H = 3600000, MIN = 60000;
 let db, sender;
 
