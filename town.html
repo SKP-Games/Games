@@ -49,7 +49,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 @media (orientation: portrait) { .game { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; overflow: auto; } body { overflow: auto; } }
 .circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=183) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=184) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
 .disc .nm { font-family: var(--font-display); font-size: calc(var(--tok) * var(--fs)); overflow-wrap: anywhere; }
 .disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; }
 .disc .rl { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
@@ -104,7 +104,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .spot { background: radial-gradient(circle at 50% 35%, #2a3f73 0%, #12203f 60%, #070b17 100%); }
 .spot.evil { background: radial-gradient(circle at 50% 35%, #8a1a2c 0%, #4a0c17 55%, #24050b 100%); }
 .spot p { font-size: clamp(1.6rem, 4vw, 3rem); margin: 0; }
-.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=183) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
+.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=184) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
@@ -155,12 +155,12 @@ header h1 { line-height: 0; }
 <a class="back-btn on" id="backBtn" href="botc.html">← BoTC apps</a>
 <div id="app"></div>
 <div class="corner" id="corner" hidden><span class="dot" id="dot"></span><span id="cstat"></span><button id="sheetBtn">Characters</button><button id="fsBtn">Full screen</button><button id="leaveBtn">Change code</button></div>
-<script>window.APP_V = 183;</script>
-<script src="update.js?v=183"></script>
-<script src="characters.js?v=183"></script>
-<script src="music.js?v=183"></script>
+<script>window.APP_V = 184;</script>
+<script src="update.js?v=184"></script>
+<script src="characters.js?v=184"></script>
+<script src="music.js?v=184"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=183"></script>
+<script src="net.js?v=184"></script>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -299,12 +299,14 @@ function lobbyHtml() {
 // a lament for the dawn's deaths, drums for a vote, and a fanfare (or a dirge) at the end.
 const TOWN_TRACKS = { lobby: ["lobby", "The Old Tower Inn"], day: ["day", "Market Day"], dawn: ["dawn", "Lament for a Warrior's Soul"], night: ["night", "Dark Forest"],
   vote: ["vote", "Medieval Battle"], "good-wins": ["good-wins", "Victory"], "evil-wins": ["evil-wins", "Defeat"] };
-let music = null;
+let music = null, musicAt = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, once: ["good-wins", "evil-wins"], v: 183 });
+  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 184 });
   if (!G) return music.set("lobby");   // the inn, while the TV waits for the Storyteller
+  // The Storyteller's 🎵 switch and volume: followed whenever they change it (someone at the TV can still change it here)
+  if (G.music && G.music.at !== musicAt) { if (musicAt !== null || G.music.at) music.control(G.music.on, G.music.vol); musicAt = G.music.at; }
   const m = G.mode;
-  music.set(m === "over" ? (G.winner === "good" ? "good-wins" : G.winner === "evil" ? "evil-wins" : "day") : G.vote ? "vote" : G.announce ? "dawn" : m === "night" ? "night" : m === "day" ? "day" : "lobby");
+  music.set(m === "over" ? (G.winner === "good" ? "good-wins" : G.winner === "evil" ? "evil-wins" : "dawn") : G.vote ? "vote" : G.announce ? "dawn" : m === "night" ? "night" : m === "day" ? "day" : "lobby");
 }
 // The back button: hidden in a game until the mouse moves or someone taps the screen
 let backTimer = 0;
@@ -340,8 +342,11 @@ function render() {
       <div class="spot-tok ${r.side}"><span class="ico">${c.icon || ""}</span><span>${esc(r.role)}</span></div><p class="big">${r.side === "evil" ? "Evil!" : "Good"}</p></div></div>`;
   } else if (m === "over") {
     const evil = G.roles.filter(r => r.side === "evil"), left = G.players.length - G.roles.length;
-    app.innerHTML = `<div class="screen game"><div>${circle({ roles: true, center: `<span class="ph">${G.winner === "good" ? "Good" : "Evil"} wins</span>` })}</div>
-      <div class="panel"><div class="card over ${G.winner}"><h1>${G.winner === "good" ? "Good wins!" : "Evil wins!"}</h1>${G.reason ? `<p class="big">${esc(G.reason)}</p>` : `<p class="big">The Storyteller is revealing the Grimoire…</p>`}</div>
+    // Until the Storyteller announces the winner, the TV only says the game is over
+    const W = G.winner, head = W ? `<h1>${W === "good" ? "Good wins!" : "Evil wins!"}</h1>${G.reason ? `<p class="big">${esc(G.reason)}</p>` : `<p class="big">The Storyteller is revealing the Grimoire…</p>`}`
+      : `<h1>The game is over</h1><p class="big">Who won? The Storyteller will tell you…</p>`;
+    app.innerHTML = `<div class="screen game"><div>${circle({ roles: true, center: `<span class="ph">${W ? (W === "good" ? "Good wins" : "Evil wins") : "Game over"}</span>` })}</div>
+      <div class="panel"><div class="card over ${W || ""}">${head}</div>
       ${evil.length ? `<div class="card"><h2>The evil team</h2><p class="big">${esc(listJoin(evil.map(r => `${nameOf(r.id)} the ${r.role}`)))}</p></div>` : ""}
       ${left ? `<div class="card"><p class="big">${plural(left, "player")} still to reveal.</p></div>` : ""}</div></div>`;
   } else if (G.announce) {

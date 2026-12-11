@@ -1,12 +1,14 @@
 // Background music for the shared screens (Espionage's TV, The Shadows' show screen, BoTC's Town Square).
 // Public-domain (CC0) tracks; each screen picks one for each part of the game, and they fade into each other.
-// Music starts off; the 🎵 button and the volume are remembered on that screen.
+// Music starts off (or on, with defaultOn); the 🎵 button and the volume are remembered on that screen.
+//   music.control(on, volume 0-100)   (switch it from elsewhere, e.g. the Storyteller's 📺 card)
 //   const music = gameMusic({ dir: "audio/esp/", tracks: { lobby: ["lobby", "Electric City"], ... }, store: "esp", side: "right", v: 158 });
 //   music.set("lobby", paused)   (call it whenever the game changes; the same track keeps playing)
 // The volume goes through the Web Audio mixer (a gain node), because iPads and iPhones ignore an audio element's own volume.
 function gameMusic(o) {
   const ls = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const M = { on: ls.get(o.store + "-music") === "on", vol: +(ls.get(o.store + "-vol") || 60) / 100, key: null, want: null, paused: false, cur: null, blocked: false, ctx: null };
+  const saved = ls.get(o.store + "-music");
+  const M = { on: saved ? saved === "on" : !!o.defaultOn, vol: +(ls.get(o.store + "-vol") || 60) / 100, key: null, want: null, paused: false, cur: null, blocked: false, ctx: null };
   const css = document.createElement("style");
   css.textContent = `.gm { position: fixed; ${o.side === "left" ? "left" : "right"}: 12px; bottom: 10px; z-index: 50; display: flex; align-items: center; gap: 8px; padding: 5px 10px;
       border-radius: 99px; background: rgba(8, 10, 18, .82); border: 1px solid rgba(255, 255, 255, .14); color: #e9e6f2; font: 600 14px/1.2 system-ui, sans-serif; }
@@ -82,6 +84,10 @@ function gameMusic(o) {
   ui();
   return {
     set(key, paused) { M.want = key; M.paused = !!paused; apply(); },
+    control(on, v) {
+      if (v != null) { M.vol = Math.max(0, Math.min(100, v)) / 100; vol.value = Math.round(M.vol * 100); ls.set(o.store + "-vol", vol.value); if (M.cur && !M.cur.el.paused) fade(M.cur, M.vol, 300); }
+      if (on != null && !!on !== M.on) { M.on = !!on; M.blocked = false; ls.set(o.store + "-music", M.on ? "on" : "off"); if (M.on) mixer(); apply(); }
+    },
     state: () => ({ on: M.on, key: M.key, playing: !!(M.cur && !M.cur.el.paused), vol: M.cur ? level(M.cur) : 0, t: M.cur ? M.cur.el.currentTime : 0, blocked: M.blocked, label: btn.textContent, now: now.textContent, mixer: !!(M.cur && M.cur.g) })
   };
 }
