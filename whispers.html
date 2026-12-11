@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Whisper Notes</title>
-<script>window.APP_V = 174;</script>
-<script src="update.js?v=174"></script>
+<script>window.APP_V = 175;</script>
+<script src="update.js?v=175"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -90,7 +90,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="talk"><span>🗣️</span>Talk</button><button data-act="tab" data-v="sum"><span>📋</span>Summary</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=174"></script>
+<script src="characters.js?v=175"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -102,7 +102,50 @@ const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch 
 const ui = { tab: S.players.length ? "talk" : "setup", sumBy: "player", draft: null };
 const P = id => S.players.find(p => p.id === id) || { name: "?" };
 const nm = id => P(id).name;
-const chip = r => { const c = CHAR[r] || {}; return `<span class="chip t-${c.team || "townsfolk"}"><span class="ico">${c.icon || ""}</span>${esc(r)}</span>`; };
+/* ---------- Scripts: the built-in ones, and any you add from a script's JSON ---------- */
+// Every official character's name and team (names only: enough to recognise a script's character IDs)
+const OFFICIAL = {
+  townsfolk: "Acrobat, Alchemist, Alsaahir, Amnesiac, Artist, Atheist, Balloonist, Banshee, Bounty Hunter, Cannibal, Chambermaid, Chef, Choirboy, Clockmaker, Courtier, Cult Leader, Dreamer, Empath, Engineer, Exorcist, Farmer, Fisherman, Flowergirl, Fool, Fortune Teller, Gambler, General, Gossip, Grandmother, High Priestess, Huntsman, Innkeeper, Investigator, Juggler, King, Knight, Librarian, Lycanthrope, Magician, Mathematician, Mayor, Minstrel, Monk, Nightwatchman, Noble, Oracle, Pacifist, Philosopher, Pixie, Poppy Grower, Preacher, Princess, Professor, Ravenkeeper, Sage, Sailor, Savant, Seamstress, Shugenja, Slayer, Snake Charmer, Soldier, Steward, Tea Lady, Town Crier, Undertaker, Village Idiot, Virgin, Washerwoman",
+  outsider: "Barber, Butler, Damsel, Drunk, Golem, Goon, Hatter, Heretic, Hermit, Klutz, Lunatic, Moonchild, Mutant, Ogre, Plague Doctor, Politician, Puzzlemaster, Recluse, Saint, Snitch, Sweetheart, Tinker, Zealot",
+  minion: "Assassin, Baron, Boffin, Boomdandy, Cerenovus, Devil's Advocate, Evil Twin, Fearmonger, Goblin, Godfather, Harpy, Marionette, Mastermind, Mezepheles, Organ Grinder, Pit-Hag, Poisoner, Psychopath, Scarlet Woman, Spy, Summoner, Vizier, Widow, Witch, Wizard, Wraith, Xaan",
+  demon: "Al-Hadikhia, Fang Gu, Imp, Kazali, Legion, Leviathan, Lil' Monsta, Lleech, Lord of Typhon, No Dashii, Ojo, Po, Pukka, Riot, Shabaloth, Vigormortis, Vortox, Yaggababble, Zombuul",
+  traveller: "Apprentice, Barista, Beggar, Bishop, Bone Collector, Bureaucrat, Butcher, Cacklejack, Deviant, Gangster, Gnome, Gunslinger, Harlot, Judge, Matron, Scapegoat, Thief, Voudon"
+};
+// Fabled and Loric: not characters a player can claim
+const SKIP = new Set("angel buddhist doomsayer djinn duchess fibbin fiddler hellslibrarian revolutionary sentinel spiritofivory stormcatcher toymaker deusexfiasco ferryman gardener bootlegger bigwig hindu pope tor zenomancer".split(" "));
+const idOf = s => String(s || "").toLowerCase().replace(/[^a-z]/g, "");   // "fortune_teller", "Fortune Teller" → "fortuneteller"
+const BY_ID = {};
+for (const [team, list] of Object.entries(OFFICIAL)) for (const name of list.split(", ")) BY_ID[idOf(name)] = { name, team };
+const TEAM_OF_JSON = { townsfolk: "townsfolk", outsider: "outsider", outsiders: "outsider", minion: "minion", minions: "minion", demon: "demon", demons: "demon", traveller: "traveller", traveler: "traveller", travellers: "traveller" };
+// A script's JSON (the official Script Tool format): ["_meta" object, then character IDs or homebrew character objects]
+function parseScript(json) {
+  let data = typeof json === "string" ? JSON.parse(json) : json;
+  if (data && !Array.isArray(data) && Array.isArray(data.characters)) data = data.characters;
+  if (!Array.isArray(data)) throw new Error("not a script");
+  const meta = data.find(x => x && typeof x === "object" && x.id === "_meta") || {};
+  const roles = { townsfolk: [], outsider: [], minion: [], demon: [], other: [] }, travellers = [], seen = new Set();
+  for (const x of data) {
+    if (x && typeof x === "object" && x.id === "_meta") continue;
+    const id = typeof x === "string" ? x : x && x.id, known = BY_ID[idOf(id)];
+    const name = known ? known.name : (x && x.name) || String(id || "").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    const team = known ? known.team : TEAM_OF_JSON[String((x && x.team) || "").toLowerCase()] || "other";
+    if (!name || seen.has(name) || SKIP.has(idOf(id)) || /fabled|loric/i.test(String((x && x.team) || ""))) continue;
+    seen.add(name);
+    const entry = [name, (CHAR[name] || {}).icon || "", (x && x.ability) || (CHAR[name] || {}).text || ""];
+    if (team === "traveller") travellers.push(entry); else roles[team].push(entry);
+  }
+  if (!Object.values(roles).some(l => l.length)) throw new Error("no characters");
+  return { name: String(meta.name || "My script").slice(0, 60), author: String(meta.author || "").slice(0, 60), roles, travellers };
+}
+const scriptOf = key => (S.custom || {})[key] || SCRIPTS[key] || SCRIPTS.tb;
+const allScripts = () => [...Object.entries(SCRIPTS), ...Object.entries(S.custom || {})];
+// A character's team and icon, from the built-in list or an added script
+function charInfo(r) {
+  if (CHAR[r]) return CHAR[r];
+  for (const sc of Object.values(S.custom || {})) { for (const t of [...TEAMS, "other"]) if ((sc.roles[t] || []).some(x => x[0] === r)) return { team: t, icon: "" }; if ((sc.travellers || []).some(x => x[0] === r)) return { team: "traveller", icon: "" }; }
+  return { team: "townsfolk", icon: "" };
+}
+const chip = r => { const c = charInfo(r); return `<span class="chip t-${c.team || "townsfolk"}"><span class="ico">${c.icon || ""}</span>${esc(r)}</span>`; };
 const notesOf = pid => S.notes.filter(n => n.pid === pid).sort((a, b) => a.day - b.day || a.at - b.at);
 const aboutOf = pid => S.notes.filter(n => (n.about || []).includes(pid)).sort((a, b) => a.day - b.day || a.at - b.at);
 // The characters a player has claimed, in the order they said them (each once, with the day it was first said)
@@ -144,10 +187,17 @@ function sumHtml() {
 function setupHtml() {
   const imp = importable();
   return `<section class="card"><h2>The game</h2>
-      <label><h3>Script</h3><select data-act="script">${Object.entries(SCRIPTS).map(([k, v]) => `<option value="${k}" ${S.script === k ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
+      <label><h3>Script</h3><select data-act="script">${allScripts().map(([k, v]) => `<option value="${k}" ${S.script === k ? "selected" : ""}>${esc(v.name)}${v.author ? ` (by ${esc(v.author)})` : ""}</option>`).join("")}</select></label>
       <label><h3>Players (one per line, in seat order)</h3><textarea id="names" placeholder="Sophie&#10;Coll&#10;Dom">${esc(S.players.map(p => p.name).join("\n"))}</textarea></label>
       <div class="row"><button class="btn primary" data-act="save-players">Save players</button>${imp.map((x, i) => `<button class="btn small" data-act="import" data-i="${i}">Use ${x.label}'s players (${x.names.length})</button>`).join("")}</div>
       <p class="hint">Renaming keeps your notes; removing a player removes their notes.</p></section>
+    <section class="card"><h2>Add a script</h2>
+      <p class="hint">Paste the link to a script's JSON (from the Script Tool, botc-scripts and so on), or its text, or pick the downloaded file.</p>
+      <input id="scriptUrl" type="url" placeholder="https://…/script.json" inputmode="url" autocomplete="off">
+      <div class="row"><button class="btn" data-act="add-url">🔗 Add from link</button><label class="btn small" style="display:inline-flex;align-items:center">📄 Pick a file<input type="file" id="scriptFile" accept=".json,application/json,text/plain" hidden></label></div>
+      <details><summary class="hint">Or paste the JSON text</summary><textarea id="scriptText" placeholder='[{"id":"_meta","name":"My script"},"washerwoman","imp"]' style="margin-top:6px"></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn small" data-act="add-text">Add</button></div></details>
+      ${Object.keys(S.custom || {}).length ? `<h3>Your added scripts</h3>${Object.entries(S.custom).map(([k, v]) => `<div class="row"><span style="flex:1">${esc(v.name)}${v.author ? ` <span class="hint">by ${esc(v.author)}</span>` : ""}</span><button class="btn small danger" data-act="del-script" data-k="${k}">Remove</button></div>`).join("")}` : ""}</section>
     <section class="card"><h2>New game</h2><p class="hint">Clears all your notes, and goes back to Day 1. The players and script are kept.</p>
       <div class="row"><button class="btn danger" data-act="new-game">🗑️ Clear my notes</button></div></section>
     <footer>Whisper Notes only records what people tell you, and gathers it in 📋 Summary. Working out who's lying is up to you. Your notes stay on this phone. <a href="privacy.html">Privacy notice</a></footer>`;
@@ -168,13 +218,13 @@ function openSheet(pid, noteId) {
   drawSheet(); $("sheet").hidden = false; $("sheet").scrollTop = 0;
 }
 function drawSheet() {
-  const D = ui.draft, p = P(D.pid), sc = SCRIPTS[S.script], prev = notesOf(D.pid).filter(n => n.id !== D.id);
+  const D = ui.draft, p = P(D.pid), sc = scriptOf(S.script), prev = notesOf(D.pid).filter(n => n.id !== D.id);
   const keep = $("noteText") ? $("noteText").value : D.text; D.text = keep;
   $("sheet").innerHTML = `<div class="wrap">
     <div class="row"><button class="btn small" data-act="close">✕ Close</button><span class="spacer"></span><b style="font-size:1.2rem">${esc(p.name)}</b><span class="spacer"></span><button class="btn small" data-act="dead" aria-pressed="${!!p.dead}">☠️ ${p.dead ? "Dead" : "Alive"}</button></div>
     <div class="day"><button class="btn small" data-act="dday" data-v="-1" ${D.day > 1 ? "" : "disabled"} aria-label="Earlier day">◀</button><b>${dayName(D.day)}</b><button class="btn small" data-act="dday" data-v="1" aria-label="Later day">▶</button></div>
     <section class="card"><h2>They say they're…</h2><p class="hint">Tap one, or more if they gave you a choice. Leave it if they didn't say.</p>
-      ${TEAMS.map(t => `<h3 class="t-${t}">${TEAM_LABEL[t]}</h3><div class="chars">${sc.roles[t].map(([r, ic]) => `<button class="ch" data-act="claim" data-r="${esc(r)}" aria-pressed="${D.claims.includes(r)}"><span class="ico">${ic}</span>${esc(r)}</button>`).join("")}</div>`).join("")}
+      ${[...TEAMS, "other"].filter(t => (sc.roles[t] || []).length).map(t => `<h3 class="t-${t}">${TEAM_LABEL[t] || "Other"}</h3><div class="chars">${sc.roles[t].map(([r, ic]) => `<button class="ch" data-act="claim" data-r="${esc(r)}" aria-pressed="${D.claims.includes(r)}"><span class="ico">${ic}</span>${esc(r)}</button>`).join("")}</div>`).join("")}
       ${(sc.travellers || []).length ? `<details ${D.claims.some(r => (CHAR[r] || {}).team === "traveller") ? "open" : ""}><summary class="hint t-traveller">Travellers</summary><div class="chars" style="margin-top:6px">${sc.travellers.map(([r, ic]) => `<button class="ch" data-act="claim" data-r="${esc(r)}" aria-pressed="${D.claims.includes(r)}"><span class="ico">${ic}</span>${esc(r)}</button>`).join("")}</div></details>` : ""}</section>
     <section class="card"><h2>What they told me</h2><textarea id="noteText" placeholder="e.g. Their info, what they learned, who they trust…">${esc(D.text)}</textarea>
       <h3>Was it about anyone?</h3><div class="who">${S.players.filter(q => q.id !== D.pid).map(q => `<button class="btn" data-act="about" data-pid="${q.id}" aria-pressed="${D.about.includes(q.id)}">${esc(q.name)}</button>`).join("")}</div></section>
@@ -231,12 +281,36 @@ document.addEventListener("click", async e => {
       S.notes = S.notes.filter(n => ids.has(n.pid)).map(n => ({ ...n, about: (n.about || []).filter(q => ids.has(q)) }));
       save(); ui.tab = "talk"; toast(`${S.players.length} players saved`); break;
     }
+    case "add-url": return addFromUrl();
+    case "add-text": try { return addScript(parseScript($("scriptText").value)); } catch (err) { return toast("That isn't a script's JSON"); }
+    case "del-script": { const k = b.dataset.k; if (!confirm(`Remove ${S.custom[k].name}?`)) return; delete S.custom[k]; if (S.script === k) S.script = "tb"; save(); break; }
     case "new-game": if (!confirm("Clear all your notes and start a new game?")) return; S.notes = []; S.day = 1; S.players.forEach(p => delete p.dead); save(); toast("Notes cleared"); break;
     default: return;
   }
   render();
 });
-document.addEventListener("change", e => { if (e.target.dataset.act === "script") { S.script = e.target.value; save(); } });
+// A script from a link: botc-scripts page links are turned into their download link
+async function addFromUrl() {
+  let url = ($("scriptUrl").value || "").trim();
+  if (!/^https?:\/\//i.test(url)) return toast("Paste a link starting https://");
+  const m = url.match(/^(https?:\/\/botc-scripts\.azurewebsites\.net\/script\/\d+\/[\d.]+)\/?$/i); if (m) url = m[1] + "/download";
+  toast("Loading…");
+  try {
+    const r = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    addScript(parseScript(await r.text()));
+  } catch (err) { toast(err instanceof SyntaxError || /not a script|no characters/.test(err.message) ? "That link isn't a script's JSON" : "Couldn't load it: download the file and pick it, or paste its text"); }
+}
+function addScript(sc) {
+  S.custom = S.custom || {};
+  // The same script again (same name and author): replace it rather than add a copy
+  const key = Object.keys(S.custom).find(k => S.custom[k].name === sc.name && S.custom[k].author === sc.author) || "c-" + uid();
+  S.custom[key] = sc; S.script = key; save();
+  const n = [...Object.values(sc.roles).flat(), ...sc.travellers].length, other = sc.roles.other.length;
+  toast(`Added ${sc.name}: ${n} characters${other ? ` (${other} under Other)` : ""}`); render();
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "scriptFile" && e.target.files[0]) { e.target.files[0].text().then(t => { try { addScript(parseScript(t)); } catch (err) { toast("That file isn't a script's JSON"); } }); return; } if (e.target.dataset.act === "script") { S.script = e.target.value; save(); } });
 render();
 </script>
 </body>
