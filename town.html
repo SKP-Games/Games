@@ -49,7 +49,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 @media (orientation: portrait) { .game { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; overflow: auto; } body { overflow: auto; } }
 .circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=184) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=185) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
 .disc .nm { font-family: var(--font-display); font-size: calc(var(--tok) * var(--fs)); overflow-wrap: anywhere; }
 .disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; }
 .disc .rl { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
@@ -94,6 +94,17 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .comp.big .cc.t-townsfolk { border-color: var(--townsfolk); } .comp.big .cc.t-outsider { border-color: var(--outsider); } .comp.big .cc.t-minion, .comp.big .cc.t-demon { border-color: #ff8a9a; }
 .comp.small { font-weight: 800; font-size: .85em; }
 .comp.small .t-townsfolk { color: var(--townsfolk); } .comp.small .t-outsider { color: var(--outsider); } .comp.small .t-minion, .comp.small .t-demon { color: var(--evil); }
+/* The winner, announced: the team's colours, in letters to read across the room */
+.win.good { background: radial-gradient(circle at 50% 35%, #2f5fb8 0%, #163a7a 55%, #08162f 100%); }
+.win.evil { background: radial-gradient(circle at 50% 35%, #b0213a 0%, #5c0d1a 55%, #2a050c 100%); }
+.win p { font-size: clamp(1.6rem, 4vw, 3.2rem); margin: 0; color: #fff1e0; }
+.win .won { font-family: "UnifrakturMaguntia", var(--font-display), serif; font-weight: 400; line-height: 1; font-size: clamp(5rem, 17vw, 15rem); margin: 0;
+  text-shadow: 0 4px 0 #000, 0 0 40px rgba(255,255,255,.35); }
+.win .won { background: none; -webkit-text-fill-color: currentColor; filter: none; }   /* team colours, not the usual gold */
+.win.good .won { color: #d6e6ff; } .win.evil .won { color: #ffd6dc; }
+.win .side { font-size: clamp(5rem, 14vmin, 11rem); line-height: 1; }
+@media (prefers-reduced-motion: no-preference) { .win .won { animation: winIn 1.2s cubic-bezier(.2, .9, .3, 1.2) both; } }
+@keyframes winIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .dead-name { font-family: var(--font-display); font-size: clamp(4rem, 15vw, 12rem); line-height: 1.05; color: #fff; border: 4px solid #ffd27a; border-radius: 22px; padding: 1vmin 4vmin; background: rgba(0,0,0,.25); }
 .bigtimer .huge { font-size: clamp(8rem, 34vw, 26rem); }
 .bigtimer.low .huge { color: var(--warn); }
@@ -104,7 +115,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .spot { background: radial-gradient(circle at 50% 35%, #2a3f73 0%, #12203f 60%, #070b17 100%); }
 .spot.evil { background: radial-gradient(circle at 50% 35%, #8a1a2c 0%, #4a0c17 55%, #24050b 100%); }
 .spot p { font-size: clamp(1.6rem, 4vw, 3rem); margin: 0; }
-.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=184) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
+.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=185) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
@@ -155,12 +166,12 @@ header h1 { line-height: 0; }
 <a class="back-btn on" id="backBtn" href="botc.html">← BoTC apps</a>
 <div id="app"></div>
 <div class="corner" id="corner" hidden><span class="dot" id="dot"></span><span id="cstat"></span><button id="sheetBtn">Characters</button><button id="fsBtn">Full screen</button><button id="leaveBtn">Change code</button></div>
-<script>window.APP_V = 184;</script>
-<script src="update.js?v=184"></script>
-<script src="characters.js?v=184"></script>
-<script src="music.js?v=184"></script>
+<script>window.APP_V = 185;</script>
+<script src="update.js?v=185"></script>
+<script src="characters.js?v=185"></script>
+<script src="music.js?v=185"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=184"></script>
+<script src="net.js?v=185"></script>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -301,7 +312,7 @@ const TOWN_TRACKS = { lobby: ["lobby", "The Old Tower Inn"], day: ["day", "Marke
   vote: ["vote", "Medieval Battle"], "good-wins": ["good-wins", "Victory"], "evil-wins": ["evil-wins", "Defeat"] };
 let music = null, musicAt = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 184 });
+  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 185 });
   if (!G) return music.set("lobby");   // the inn, while the TV waits for the Storyteller
   // The Storyteller's 🎵 switch and volume: followed whenever they change it (someone at the TV can still change it here)
   if (G.music && G.music.at !== musicAt) { if (musicAt !== null || G.music.at) music.control(G.music.on, G.music.vol); musicAt = G.music.at; }
@@ -340,6 +351,12 @@ function render() {
     const r = G.roles.find(x => x.id === G.spot.id), c = CHAR[r.role] || {};
     app.innerHTML = `<div class="screen full spot ${r.side}"><div class="full-inner"><div class="dead-name">${esc(nameOf(r.id))}</div><p>was the</p>
       <div class="spot-tok ${r.side}"><span class="ico">${c.icon || ""}</span><span>${esc(r.role)}</span></div><p class="big">${r.side === "evil" ? "Evil!" : "Good"}</p></div></div>`;
+  } else if (m === "over" && G.winner && G.big) {
+    // Just announced: the winning team fills the screen, until the Storyteller starts revealing characters
+    const good = G.winner === "good";
+    app.innerHTML = `<div class="screen full win ${good ? "good" : "evil"}"><div class="full-inner"><p>The game is over.</p>
+      <div class="side" aria-hidden="true">${good ? "😇" : "😈"}</div><h1 class="won">${good ? "Good wins!" : "Evil wins!"}</h1>
+      <p>${good ? "The town is saved!" : "The town has fallen…"}</p></div></div>`;
   } else if (m === "over") {
     const evil = G.roles.filter(r => r.side === "evil"), left = G.players.length - G.roles.length;
     // Until the Storyteller announces the winner, the TV only says the game is over
