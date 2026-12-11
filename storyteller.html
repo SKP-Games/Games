@@ -111,7 +111,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=185) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=186) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -133,7 +133,7 @@ label.field { display: grid; gap: 6px; }
 .side { display: grid; gap: 16px; }
 .circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=185) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=186) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -301,12 +301,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 185;</script>
-<script src="update.js?v=185"></script>
-<script src="characters.js?v=185"></script>
+<script>window.APP_V = 186;</script>
+<script src="update.js?v=186"></script>
+<script src="characters.js?v=186"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=185"></script>
+<script src="net.js?v=186"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -336,6 +336,9 @@ const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch 
 const isTrav = pid => !!(S.players.find(p => p.id === pid) || {}).trav;
 const townIds = () => S.players.filter(p => !p.trav).map(p => p.id);
 const tCount = () => townIds().length;
+// The Demon only gets bluffs with 7 or more players (not counting Travellers)
+const bluffsOn = () => tCount() >= 7;
+const bluffList = () => bluffsOn() ? S.bluffs.filter(Boolean) : [];
 const travIds = () => S.players.filter(p => p.trav).map(p => p.id);
 const travChars = () => [...(SCRIPTS[S.script].travellers || []), ...Object.entries(SCRIPTS).filter(([k]) => k !== S.script).flatMap(([, v]) => v.travellers || [])];
 // Bureaucrat (3 votes) and Thief (a negative vote): how much each raised hand counts
@@ -559,7 +562,7 @@ function circleHtml(opts = {}) {
   return `<div class="circle" style="--tok:min(96px, ${tok}cqi)">
     ${seats}
     <div class="center"><span class="ph">${label}</span>
-      ${S.bluffs.some(Boolean) ? `<span class="hint">Bluffs</span><span class="bluff-icons">${S.bluffs.filter(Boolean).map(b => `<span title="${esc(b)}">${(CHAR[b] || {}).icon || "?"}</span>`).join("")}</span>` : ""}
+      ${bluffList().length ? `<span class="hint">Bluffs</span><span class="bluff-icons">${bluffList().map(b => `<span title="${esc(b)}">${(CHAR[b] || {}).icon || "?"}</span>`).join("")}</span>` : ""}
     </div>
   </div>`;
 }
@@ -614,9 +617,9 @@ function grimHtml() {
         <span class="seg"><button data-act="evil-always" data-v="1" aria-pressed="${S.evilAlways !== false}">Always</button><button data-act="evil-always" data-v="0" aria-pressed="${S.evilAlways === false}">Only with 7+ players</button></span>
         <p class="hint">The official rules only do this with 7 or more players${S.players.length < 7 ? `, so with ${S.players.length} players they'd find out nothing` : ""}.</p></div>
       <h2>Demon bluffs</h2>
-      <p class="hint">3 good characters not in play. The Demon is shown these on Night 1.</p>
+      ${bluffsOn() ? `<p class="hint">3 good characters not in play. The Demon is shown these on Night 1.</p>
       <div class="bluffs">${[0, 1, 2].map(bluffSel).join("")}</div>
-      <div class="row"><button class="btn" data-act="bluffs-random">🎲 Pick for me</button></div>
+      <div class="row"><button class="btn" data-act="bluffs-random">🎲 Pick for me</button></div>` : `<p class="hint">With fewer than 7 players (${tCount()} here), the Demon doesn't get bluffs.</p>`}
     </section>
     ${ftInPlay() ? `<section class="card">
       <h2>Red herring</h2>
@@ -906,7 +909,7 @@ function startNight() {
 function sendEvilInfo(key) {
   const ms = awareMinions(), ds = demons(), lun = inPlay().find(q => roleOf(q) === "Lunatic"), mar = marionette();
   if (key === "MINION") for (const q of ms) tellPlayer(q, { t: "evil-info", team: [...ms, ...ds].filter(x => x !== q), demons: ds });
-  if (key === "DEMON") for (const q of ds) tellPlayer(q, { t: "evil-info", team: [...ms, ...(mar ? [mar] : [])], demons: [], bluffs: S.bluffs.filter(Boolean), lunatic: lun || "", marionette: mar });
+  if (key === "DEMON") for (const q of ds) tellPlayer(q, { t: "evil-info", team: [...ms, ...(mar ? [mar] : [])], demons: [], bluffs: bluffList(), lunatic: lun || "", marionette: mar });
 }
 function remoteTargets() {
   const N = S.night, st = N && N.steps[N.i];
@@ -996,11 +999,11 @@ const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 function stNote(st) {
   const a = actOf(st.key), i = st.pid;
   if (a.info === "minion") return `They open their eyes together. The phone shows them who the Demon is and who the other Minions are.${marionette() ? ` (Not the Marionette, ${esc(nameOf(marionette()))}: they think they're good.)` : ""}`;
-  if (a.info === "demon") return `The phone shows them their Minions and the 3 bluffs${inPlay().some(p => roleOf(p) === "Lunatic") ? ", and who the Lunatic is" : ""}${marionette() ? ", and who the Marionette is" : ""}.`;
+  if (a.info === "demon") return `The phone shows them their Minions${bluffsOn() ? " and the 3 bluffs" : ""}${inPlay().some(p => roleOf(p) === "Lunatic") ? ", and who the Lunatic is" : ""}${marionette() ? ", and who the Marionette is" : ""}.`;
   if (a.info === "pixie") return `Choose the in-play Townsfolk they learn. They must be mad that they're that character: if they are, they gain its ability when that player dies.`;
   if (a.info === "noble") return `Choose 3 players: 1, and only 1, of them evil.`;
   if (st.key === "Ogre") return `They choose a player on the phone, and silently become that player's alignment. They aren't told which, unless they chose the Recluse and you make the Recluse register as evil.`;
-  if (a.info === "lunatic") return `The Lunatic thinks they are the ${esc(shownOf(i))}. Show them fake Minions and the bluffs, just as if they were the Demon.`;
+  if (a.info === "lunatic") return `The Lunatic thinks they are the ${esc(shownOf(i))}. Show them fake Minions${bluffsOn() ? " and the bluffs" : ""}, just as if they were the Demon.`;
   if (a.info === "twin") return `Wake the Evil Twin and their good twin together, so they see each other.`;
   if (a.info === "grim") return `The phone shows them the whole Grimoire. Give them time to look.`;
   if (a.info === "trav") return `The phone shows them their Traveller character and their side, ${sideOf(st.pid) === "evil" ? "evil" : "good"}.`;
@@ -1073,7 +1076,7 @@ function stControls(st) {
     return `<div class="field"><span class="label">The Ogre becomes</span><span class="seg"><button data-act="ogre-side" data-v="good" aria-pressed="${S.night.cur.ogre === "good"}">Good</button><button class="e" data-act="ogre-side" data-v="evil" aria-pressed="${S.night.cur.ogre === "evil"}">Evil</button></span>
       ${roleOf(t) === "Recluse" ? `<p class="hint">They chose the Recluse. If you make the Recluse register as evil, the Ogre becomes evil and is told.</p>` : roleOf(t) === "Spy" ? `<p class="hint">They chose the Spy, who registers as evil to the Ogre.</p>` : ""}</div>`; }
   if (a.info === "lunatic") return `<div class="grid3">${I.pids.map((q, k) => playerSel(`data-info-pid="${k}"`, q, o, `Fake Minion ${k + 1}`)).join("")}</div>`;
-  if (a.info === "demon" && S.bluffs.filter(Boolean).length < 3) return `<p class="warn">Only ${S.bluffs.filter(Boolean).length} bluffs chosen. Go back to the Grimoire to add them.</p>`;
+  if (a.info === "demon" && bluffsOn() && S.bluffs.filter(Boolean).length < 3) return `<p class="warn">Only ${S.bluffs.filter(Boolean).length} bluffs chosen. Go back to the Grimoire to add them.</p>`;
   return "";
 }
 
@@ -1100,7 +1103,7 @@ function grimListHtml() {
     return `<li class="g-row ${side} ${S.dead[p.id] ? "dead" : ""}"><span class="g-n">${i + 1}</span><span class="g-ico">${c.icon}</span>
       <span class="g-txt"><b>${esc(nameOf(p.id))}</b>${S.dead[p.id] ? " 💀" : ""}<br>${esc(role)} · <span class="g-side">${side === "evil" ? "Evil" : "Good"}</span>${shownOf(p.id) ? `<br><small>Thinks they're the ${esc(shownOf(p.id))}</small>` : ""}${rems.length ? `<br>${rems.map(r => `<span class="g-rem">${esc(r)}</span>`).join(" ")}` : ""}</span></li>`;
   }).join("");
-  const bl = S.bluffs.filter(Boolean);
+  const bl = bluffList();
   return `<ol class="g-list">${rows}</ol>${bl.length ? `<p class="lead">Demon bluffs</p><div class="chars">${bl.map(r => `<span class="charchip t-${teamOf(r)}"><span class="ico">${(CHAR[r] || {}).icon || ""}</span>${esc(r)}</span>`).join("")}</div>` : ""}`;
 }
 function nightPlayerHtml(phone) {
@@ -1132,7 +1135,7 @@ function nightPlayerHtml(phone) {
     const ms = a.info === "demon" ? awareMinions() : I.pids, lun = inPlay().find(p => roleOf(p) === "Lunatic"), mar = a.info === "demon" ? marionette() : "";
     body = `${ms.length ? `<p class="lead">${ms.length === 1 ? "Your Minion is" : "Your Minions are"}</p>${nameList(ms)}` : ""}
       ${mar ? `<p class="lead">Your Marionette (who thinks they're good) is</p>${nameList([mar])}` : ""}
-      <p class="lead">These characters are not in play:</p>${chars(S.bluffs.filter(Boolean))}
+      ${bluffsOn() ? `<p class="lead">These characters are not in play:</p>${chars(bluffList())}` : ""}
       ${a.info === "demon" && lun ? `<p class="lead">The Lunatic is</p>${nameList([lun])}` : ""}${done}`;
   }
   else if (a.info === "trav") { const ev = sideOf(st.pid) === "evil"; body = `<p class="lead">You are a Traveller: the</p>${chars([roleOf(st.pid)])}<p class="lead">You are</p><div class="answer small ${ev ? "evil-t" : ""}">${ev ? "Evil" : "Good"}</div>${done}`; }
@@ -1213,7 +1216,7 @@ function resultHtml(st, c) {
 function logLine(st, c) {
   const a = actOf(st.key), I = c.info, who = `<b>${esc(nameOf(st.pid))}</b> (${esc(st.key === "TOLD" ? roleOf(st.pid) : wakesAs(st.pid) || roleOf(st.pid))})`, lie = c.truth ? "" : ` <span class="warn">false info</span>`;
   if (a.info === "minion") return `The Minions (${esc(names(awareMinions()))}) learnt the Demon is ${esc(names(demons()))}.`;
-  if (a.info === "demon") return `${who} learnt their Minions and the bluffs: ${esc(listJoin(S.bluffs.filter(Boolean)))}.`;
+  if (a.info === "demon") return bluffsOn() ? `${who} learnt their Minions and the bluffs: ${esc(listJoin(bluffList()))}.` : `${who} learnt their Minions.`;
   if (a.info === "lunatic") return `${who} was shown ${esc(names(I.pids))} as their Minions.`;
   if (a.info === "told") return `${who} was told they are now the ${esc(roleOf(st.pid))}.`;
   if (a.info === "number") return `${who} was shown ${I.n}.${lie}`;
@@ -1763,7 +1766,7 @@ function storyHtml() {
   const earlier = ds.filter(q => q !== lastDemon);
   if (earlier.length) P(earlier.map(evilLine).join(" "));
   if (lastDemon) P(evilLine(lastDemon));
-  const bl = S.bluffs.filter(Boolean), extra = [];
+  const bl = bluffList(), extra = [];
   if (bl.length) extra.push(`The Demon's bluffs were the ${esc(listJoin(bl))}.`);
   if (S.redHerring) extra.push(`The Fortune Teller's red herring was ${nm(S.redHerring)}.`);
   if (extra.length) P(extra.join(" "));
@@ -1824,9 +1827,9 @@ function storyStep(r, ref, nm) {
     return listJoin(seen);
   };
   if (r.key === "MINION") return "The Minions opened their eyes, and saw who their Demon was.";
-  if (r.key === "DEMON") return `In turn, the Demon learnt who their Minions were, and was given three characters to bluff as: ${chars(S.bluffs.filter(Boolean))}.`;
+  if (r.key === "DEMON") return bluffsOn() ? `In turn, the Demon learnt who their Minions were, and was given three characters to bluff as: ${chars(bluffList())}.` : "In turn, the Demon learnt who their Minions were.";
   if (r.key === "TOLD") return `In the dark, ${ref(r.pid, { ...R, [r.pid]: S.start && S.start[r.pid] || r.role })} was woken and told they were now the ${esc(r.now || r.role)}.`;
-  if (a.info === "lunatic") return `${cap(ref(r.pid, { ...R, [r.pid]: r.seen }))} woke, and was shown their Minions and their bluffs.`;
+  if (a.info === "lunatic") return `${cap(ref(r.pid, { ...R, [r.pid]: r.seen }))} woke, and was shown their Minions${bluffsOn() ? " and their bluffs" : ""}.`;
   if (a.info === "number") {
     const n = I.n, say = { chef: `learnt there ${n === 1 ? "was 1 pair" : `were ${n} pairs`} of evil players sitting together`, empath: `learnt that ${n} of their living neighbours ${n === 1 ? "was" : "were"} evil`,
       clock: `learnt the Demon was ${plural(n, "step")} from its nearest Minion`, oracle: `learnt that ${n} of the dead ${n === 1 ? "was" : "were"} evil`,
@@ -2393,7 +2396,7 @@ document.addEventListener("click", ev => {
     case "evil-always": S.evilAlways = el.dataset.v === "1"; break;
     case "bluffs-random": S.bluffs = ["", "", ""]; autoBluffs(); break;
     case "start-night":
-      if (S.bluffs.filter(Boolean).length < 3 && tCount() >= 7 && !confirm("You haven't chosen 3 bluffs for the Demon. Start anyway?")) return;
+      if (S.bluffs.filter(Boolean).length < 3 && bluffsOn() && !confirm("You haven't chosen 3 bluffs for the Demon. Start anyway?")) return;
       S.n = 1; startNight(); wake(); break;
     case "night-cancel": if (S.preNight) S = JSON.parse(S.preNight); else { S.night = null; S.step = "grim"; } break;
     case "night-next": { const N = S.night, st = N.steps[N.i]; nextStep(!!(st && st.key === "MINION" && N.view === "remote")); break; }
