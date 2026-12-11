@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Whisper Notes</title>
-<script>window.APP_V = 176;</script>
-<script src="update.js?v=176"></script>
+<script>window.APP_V = 177;</script>
+<script src="update.js?v=177"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -50,6 +50,11 @@ textarea { min-height: 110px; resize: vertical; }
 .pl b { font-size: 1.1rem; }
 .pl small { color: var(--muted); font-size: .85rem; }
 .pl.dead { opacity: .6; }
+.pl[aria-pressed="true"] { border-color: var(--demon); background: #3d1a2a; }
+/* The night: who died */
+.night { background: #171633; border-color: #34336a; }
+.night h2 { color: #b9c4ff; }
+.deaths { color: #ffb3c0; font-size: .92rem; }
 .pl .n { justify-self: start; font-size: .78rem; color: var(--on-brass); background: var(--brass); border-radius: 99px; padding: 0 7px; font-weight: 800; }
 /* Characters */
 .chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
@@ -90,7 +95,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="talk"><span>🗣️</span>Talk</button><button data-act="tab" data-v="sum"><span>📋</span>Summary</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=176"></script>
+<script src="characters.js?v=177"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -150,6 +155,11 @@ const notesOf = pid => S.notes.filter(n => n.pid === pid).sort((a, b) => a.day -
 // The characters a player has claimed, in the order they said them (each once, with the day it was first said)
 function claimsOf(pid) { const out = []; for (const n of notesOf(pid)) for (const r of n.claims || []) if (!out.some(x => x.r === r)) out.push({ r, day: n.day }); return out; }
 const dayName = d => `Day ${d}`;
+// The game goes Night 1, Day 1, Night 2, Day 2… A player who died at night keeps the night's number in p.died.
+const isNight = () => S.phase === "night";
+const phaseName = () => isNight() ? `🌙 Night ${S.day}` : `☀️ Day ${S.day}`;
+const diedOn = n => S.players.filter(p => p.dead && p.died === n);
+const deathNote = p => p.dead ? (p.died ? `Died in Night ${p.died}` : "Dead") : "";
 
 /* ---------- The screens ---------- */
 function render() {
@@ -157,29 +167,41 @@ function render() {
   const head = `<header><a class="back" href="botc.html" aria-label="Back to the BoTC apps">←</a><h1>Whisper Notes</h1></header>`;
   $("app").innerHTML = head + (ui.tab === "setup" ? setupHtml() : ui.tab === "sum" ? sumHtml() : talkHtml());
 }
-const dayBar = () => `<div class="day"><button class="btn" data-act="day" data-v="-1" aria-label="Previous day" ${S.day > 1 ? "" : "disabled"}>◀</button><b>${dayName(S.day)}</b><button class="btn" data-act="day" data-v="1" aria-label="Next day">▶</button></div>`;
+const dayBar = () => `<div class="day"><button class="btn" data-act="day" data-v="-1" aria-label="Back" ${S.day > 1 || !isNight() ? "" : "disabled"}>◀</button><b>${phaseName()}</b><button class="btn" data-act="day" data-v="1" aria-label="Next">▶</button></div>`;
 function talkHtml() {
   if (!S.players.length) return `<div class="card empty">Add the players first, in ⚙️ Setup.</div>`;
+  if (isNight()) return nightHtml();
   return `${dayBar()}<section class="card"><h2>Who did you speak to?</h2>
     <div class="players">${S.players.map(p => { const c = claimsOf(p.id), n = notesOf(p.id).length;
       return `<button class="pl ${p.dead ? "dead" : ""}" data-act="open" data-pid="${p.id}"><b>${p.dead ? "☠️ " : ""}${esc(p.name)}</b>
         <small>${c.length ? c.map(x => esc(x.r)).join(" / ") : "No claim yet"}</small>${n ? `<span class="n">${n} note${n === 1 ? "" : "s"}</span>` : ""}</button>`; }).join("")}</div>
-    <p class="hint">Tap a player to note what they told you today.</p></section>
+    <p class="hint">Tap a player to note what they told you today.</p>
+    <button class="btn" data-act="day" data-v="1">🌙 Night falls: go to Night ${S.day + 1}</button></section>
+    <footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your notes stay on this phone.</footer>`;
+}
+function nightHtml() {
+  const n = S.day, died = diedOn(n);
+  return `${dayBar()}<section class="card night"><h2>Who died in the night?</h2>
+    <p class="hint">When the Storyteller says who died, tap them. Tap again to undo.</p>
+    <div class="players">${S.players.map(p => { const tonight = p.dead && p.died === n, before = p.dead && !tonight;
+      return `<button class="pl ${before ? "dead" : ""}" data-act="died" data-pid="${p.id}" aria-pressed="${tonight}" ${before ? "disabled" : ""}><b>${p.dead ? "☠️ " : ""}${esc(p.name)}</b>
+        <small>${tonight ? "Died tonight" : before ? esc(deathNote(p)) : "Alive"}</small></button>`; }).join("")}</div>
+    <button class="btn primary" data-act="dawn" style="min-height:56px">☀️ ${died.length ? `${esc(died.map(p => p.name).join(" and "))} died` : "Nobody died"}: start Day ${n}</button></section>
     <footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your notes stay on this phone.</footer>`;
 }
 function sumHtml() {
-  if (!S.notes.length) return `<div class="card empty">Nothing noted yet. Tap a player on 🗣️ Talk.</div>`;
+  if (!S.notes.length && !S.players.some(p => p.dead)) return `<div class="card empty">Nothing noted yet. Tap a player on 🗣️ Talk.</div>`;
   const by = ui.sumBy;
   let h = `<div class="row" role="group" aria-label="Summary by"><button class="btn small" data-act="sumby" data-v="player" aria-pressed="${by === "player"}">By player</button><button class="btn small" data-act="sumby" data-v="day" aria-pressed="${by === "day"}">By day</button><span class="spacer"></span><button class="btn small" data-act="copy">📋 Copy</button></div>`;
   if (by === "player") h += S.players.map(p => {
     const mine = notesOf(p.id), cl = claimsOf(p.id);
     if (!mine.length && !p.dead) return "";
-    return `<section class="card sum"><h2>${p.dead ? "☠️ " : ""}${esc(p.name)}</h2>
+    return `<section class="card sum"><h2>${p.dead ? "☠️ " : ""}${esc(p.name)}</h2>${p.dead ? `<p class="deaths">${esc(deathNote(p))}</p>` : ""}
       <div><h3>Says they are</h3>${cl.length ? `<div class="row">${cl.map(x => `${chip(x.r)}<span class="hint">${dayName(x.day)}</span>`).join(" ")}</div>` : `<p class="hint">Hasn't said.</p>`}</div>
       ${mine.length ? `<div><h3>What they told me</h3><ul>${mine.filter(n => n.text).map(n => `<li><b>${dayName(n.day)}:</b> ${esc(n.text)}${(n.about || []).length ? ` <span class="hint">(about ${esc((n.about).map(nm).join(", "))})</span>` : ""}</li>`).join("") || "<li class='hint'>Only their claim.</li>"}</ul></div>` : ""}</section>`;
   }).join("");
-  else { const days = [...new Set(S.notes.map(n => n.day))].sort((a, b) => a - b);
-    h += days.map(d => `<section class="card sum"><h2>${dayName(d)}</h2>${S.notes.filter(n => n.day === d).sort((a, b) => a.at - b.at).map(n => `<div class="note"><div class="meta"><b style="color:var(--fg)">${esc(nm(n.pid))}</b>${(n.claims || []).map(chip).join("")}</div>${n.text ? `<div class="txt">${esc(n.text)}</div>` : ""}${(n.about || []).length ? `<div class="hint">About ${esc(n.about.map(nm).join(", "))}</div>` : ""}</div>`).join("")}</section>`).join(""); }
+  else { const days = [...new Set([...S.notes.map(n => n.day), ...S.players.filter(p => p.dead && p.died).map(p => p.died)])].sort((a, b) => a - b);
+    h += days.map(d => `<section class="card sum"><h2>${dayName(d)}</h2>${diedOn(d).length ? `<p class="deaths">🌙 In Night ${d}: ${esc(diedOn(d).map(p => p.name).join(" and "))} died</p>` : ""}${S.notes.filter(n => n.day === d).sort((a, b) => a.at - b.at).map(n => `<div class="note"><div class="meta"><b style="color:var(--fg)">${esc(nm(n.pid))}</b>${(n.claims || []).map(chip).join("")}</div>${n.text ? `<div class="txt">${esc(n.text)}</div>` : ""}${(n.about || []).length ? `<div class="hint">About ${esc(n.about.map(nm).join(", "))}</div>` : ""}</div>`).join("")}</section>`).join(""); }
   return h;
 }
 function setupHtml() {
@@ -196,7 +218,7 @@ function setupHtml() {
       <details><summary class="hint">Or paste the JSON text</summary><textarea id="scriptText" placeholder='[{"id":"_meta","name":"My script"},"washerwoman","imp"]' style="margin-top:6px"></textarea>
         <div class="row" style="margin-top:6px"><button class="btn small" data-act="add-text">Add</button></div></details>
       ${Object.keys(S.custom || {}).length ? `<h3>Your added scripts</h3>${Object.entries(S.custom).map(([k, v]) => `<div class="row"><span style="flex:1">${esc(v.name)}${v.author ? ` <span class="hint">by ${esc(v.author)}</span>` : ""}</span><button class="btn small danger" data-act="del-script" data-k="${k}">Remove</button></div>`).join("")}` : ""}</section>
-    <section class="card"><h2>New game</h2><p class="hint">Clears all your notes, and goes back to Day 1. The players and script are kept.</p>
+    <section class="card"><h2>New game</h2><p class="hint">Clears all your notes and deaths, and goes back to Day 1. The players and script are kept.</p>
       <div class="row"><button class="btn danger" data-act="new-game">🗑️ Clear my notes</button></div></section>
     <footer>Whisper Notes only records what people tell you, and gathers it in 📋 Summary. Working out who's lying is up to you. Your notes stay on this phone. <a href="privacy.html">Privacy notice</a></footer>`;
 }
@@ -243,8 +265,8 @@ function saveNote() {
 /* ---------- Copy the summary as text ---------- */
 function summaryText() {
   return S.players.map(p => { const mine = notesOf(p.id), cl = claimsOf(p.id);
-    if (!mine.length) return "";
-    return [`${p.name}${p.dead ? " (dead)" : ""}`, cl.length ? `  Says they are: ${cl.map(x => `${x.r} (${dayName(x.day)})`).join(", ")}` : "",
+    if (!mine.length && !p.dead) return "";
+    return [`${p.name}${p.dead ? ` (${p.died ? `died in Night ${p.died}` : "dead"})` : ""}`, cl.length ? `  Says they are: ${cl.map(x => `${x.r} (${dayName(x.day)})`).join(", ")}` : "",
       ...mine.filter(n => n.text).map(n => `  ${dayName(n.day)}: ${n.text}${(n.about || []).length ? ` (about ${n.about.map(nm).join(", ")})` : ""}`),
       ].filter(Boolean).join("\n"); }).filter(Boolean).join("\n\n");
 }
@@ -257,13 +279,21 @@ document.addEventListener("click", async e => {
   const a = b.dataset.act, D = ui.draft;
   switch (a) {
     case "tab": ui.tab = b.dataset.v; $("sheet").hidden = true; break;
-    case "day": S.day = Math.max(1, S.day + +b.dataset.v); save(); break;
+    case "day": {   // ▶: Day N → Night N+1 → Day N+1. ◀ goes back the same way, no earlier than Night 1.
+      const fwd = +b.dataset.v > 0;
+      if (fwd) { if (isNight()) S.phase = "day"; else { S.day++; S.phase = "night"; } }
+      else if (isNight()) { if (S.day > 1) { S.day--; S.phase = "day"; } }
+      else S.phase = "night";
+      save(); window.scrollTo(0, 0); break;
+    }
+    case "died": { const p = P(b.dataset.pid); if (p.dead && p.died === S.day) { delete p.dead; delete p.died; } else { p.dead = true; p.died = S.day; } save(); break; }
+    case "dawn": { const d = diedOn(S.day); S.phase = "day"; save(); toast(d.length ? `${d.map(p => p.name).join(" and ")} died in the night` : "Nobody died"); window.scrollTo(0, 0); break; }
     case "open": return openSheet(b.dataset.pid);
     case "close": $("sheet").hidden = true; ui.draft = null; break;
     case "dday": D.day = Math.max(1, D.day + +b.dataset.v); return drawSheet();
     case "claim": { const r = b.dataset.r; D.claims = D.claims.includes(r) ? D.claims.filter(x => x !== r) : [...D.claims, r]; return drawSheet(); }
     case "about": { const q = b.dataset.pid; D.about = D.about.includes(q) ? D.about.filter(x => x !== q) : [...D.about, q]; return drawSheet(); }
-    case "dead": { const p = P(D.pid); p.dead = !p.dead; save(); return drawSheet(); }
+    case "dead": { const p = P(D.pid); if (p.dead) { delete p.dead; delete p.died; } else p.dead = true; save(); return drawSheet(); }
     case "save-note": return saveNote();
     case "edit": return openSheet(D ? D.pid : S.notes.find(n => n.id === b.dataset.id).pid, b.dataset.id);
     case "del": { if (!confirm("Delete this note?")) return; S.notes = S.notes.filter(n => n.id !== b.dataset.id); save(); if (D) return drawSheet(); break; }
@@ -282,7 +312,7 @@ document.addEventListener("click", async e => {
     case "add-url": return addFromUrl();
     case "add-text": try { return addScript(parseScript($("scriptText").value)); } catch (err) { return toast("That isn't a script's JSON"); }
     case "del-script": { const k = b.dataset.k; if (!confirm(`Remove ${S.custom[k].name}?`)) return; delete S.custom[k]; if (S.script === k) S.script = "tb"; save(); break; }
-    case "new-game": if (!confirm("Clear all your notes and start a new game?")) return; S.notes = []; S.day = 1; S.players.forEach(p => delete p.dead); save(); toast("Notes cleared"); break;
+    case "new-game": if (!confirm("Clear all your notes and start a new game?")) return; S.notes = []; S.day = 1; S.phase = "day"; S.players.forEach(p => { delete p.dead; delete p.died; }); save(); toast("Notes cleared"); break;
     default: return;
   }
   render();
