@@ -141,7 +141,7 @@ label.field, .field { display: grid; gap: 6px; }
   .circle.many .plate { font-size: clamp(.8rem, 3.3cqi, .95rem); }
 }
 .seat { position: absolute; left: calc(50% + var(--c) * var(--rx)); top: calc(50% + var(--s) * var(--ry)); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: var(--parch); color: var(--parch-ink); border: 4px solid var(--unsure); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=183) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--unsure); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.trust .disc { border-color: var(--good); } .seat.suspect .disc { border-color: var(--evil); } .seat.demon .disc { border-color: var(--demon); border-width: 6px; }
 .seat.me .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.sel .disc { box-shadow: 0 0 0 4px var(--fg); }
@@ -306,7 +306,7 @@ label.field, .field { display: grid; gap: 6px; }
 .card > .seg button + button { border-left: 1px solid var(--line); }
 .seat.soft .disc { border-style: dashed; border-color: var(--brass); }
 /* Dead players are greyed out, but keep their blue or red glow */
-.seat.dead .disc { filter: none; background: #b3aa97; }
+.seat.dead .disc { filter: none; background: linear-gradient(rgba(120, 112, 98, .55), rgba(120, 112, 98, .55)), url(img/token-parchment.webp?v=183) center / 100% 100% no-repeat, var(--parch); }
 .seat.dead .disc > * { filter: grayscale(1) brightness(.75); }
 /* Likely good (blue) or likely evil (red), from the notes or your own read */
 .seat.lean-good .disc { box-shadow: 0 0 0 4px rgba(76,140,228,.55), 0 0 14px rgba(76,140,228,.45); }
@@ -372,9 +372,9 @@ header h1 { line-height: 0; }
     <div class="row"><button class="btn primary huge" data-act="show-grim">Open my notes</button></div></div></div>
   <footer class="brand"><img class="wordmark" style="width:min(300px,80%);height:auto" src="img/botc-logo.webp" alt="Blood on the Clocktower" width="1200" height="262"><img class="ccc" style="width:130px;max-width:45%;height:auto" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><span><i>Blood on the Clocktower</i> and its character names belong to The Pandemonium Institute. Unofficial fan-made tool; the symbols are our own. <a href="privacy.html">Privacy notice</a></span></footer>
 </div>
-<script>window.APP_V = 182;</script>
-<script src="update.js?v=182"></script>
-<script src="characters.js?v=182"></script>
+<script>window.APP_V = 183;</script>
+<script src="update.js?v=183"></script>
+<script src="characters.js?v=183"></script>
 <script>
 /* A notepad for playing Blood on the Clocktower online: the players, your character,
    what you learn each night, who claims what, and who died and how. Everything stays on this device. */
