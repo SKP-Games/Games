@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Whisper Notes</title>
-<script>window.APP_V = 175;</script>
-<script src="update.js?v=175"></script>
+<script>window.APP_V = 176;</script>
+<script src="update.js?v=176"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -90,7 +90,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="talk"><span>🗣️</span>Talk</button><button data-act="tab" data-v="sum"><span>📋</span>Summary</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=175"></script>
+<script src="characters.js?v=176"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -147,7 +147,6 @@ function charInfo(r) {
 }
 const chip = r => { const c = charInfo(r); return `<span class="chip t-${c.team || "townsfolk"}"><span class="ico">${c.icon || ""}</span>${esc(r)}</span>`; };
 const notesOf = pid => S.notes.filter(n => n.pid === pid).sort((a, b) => a.day - b.day || a.at - b.at);
-const aboutOf = pid => S.notes.filter(n => (n.about || []).includes(pid)).sort((a, b) => a.day - b.day || a.at - b.at);
 // The characters a player has claimed, in the order they said them (each once, with the day it was first said)
 function claimsOf(pid) { const out = []; for (const n of notesOf(pid)) for (const r of n.claims || []) if (!out.some(x => x.r === r)) out.push({ r, day: n.day }); return out; }
 const dayName = d => `Day ${d}`;
@@ -173,12 +172,11 @@ function sumHtml() {
   const by = ui.sumBy;
   let h = `<div class="row" role="group" aria-label="Summary by"><button class="btn small" data-act="sumby" data-v="player" aria-pressed="${by === "player"}">By player</button><button class="btn small" data-act="sumby" data-v="day" aria-pressed="${by === "day"}">By day</button><span class="spacer"></span><button class="btn small" data-act="copy">📋 Copy</button></div>`;
   if (by === "player") h += S.players.map(p => {
-    const mine = notesOf(p.id), about = aboutOf(p.id), cl = claimsOf(p.id);
-    if (!mine.length && !about.length && !p.dead) return "";
+    const mine = notesOf(p.id), cl = claimsOf(p.id);
+    if (!mine.length && !p.dead) return "";
     return `<section class="card sum"><h2>${p.dead ? "☠️ " : ""}${esc(p.name)}</h2>
       <div><h3>Says they are</h3>${cl.length ? `<div class="row">${cl.map(x => `${chip(x.r)}<span class="hint">${dayName(x.day)}</span>`).join(" ")}</div>` : `<p class="hint">Hasn't said.</p>`}</div>
-      ${mine.length ? `<div><h3>What they told me</h3><ul>${mine.filter(n => n.text).map(n => `<li><b>${dayName(n.day)}:</b> ${esc(n.text)}${(n.about || []).length ? ` <span class="hint">(about ${esc((n.about).map(nm).join(", "))})</span>` : ""}</li>`).join("") || "<li class='hint'>Only their claim.</li>"}</ul></div>` : ""}
-      ${about.length ? `<div><h3>What others said about them</h3><ul>${about.map(n => `<li><b>${esc(nm(n.pid))}, ${dayName(n.day)}:</b> ${esc(n.text || "(no words noted)")}</li>`).join("")}</ul></div>` : ""}</section>`;
+      ${mine.length ? `<div><h3>What they told me</h3><ul>${mine.filter(n => n.text).map(n => `<li><b>${dayName(n.day)}:</b> ${esc(n.text)}${(n.about || []).length ? ` <span class="hint">(about ${esc((n.about).map(nm).join(", "))})</span>` : ""}</li>`).join("") || "<li class='hint'>Only their claim.</li>"}</ul></div>` : ""}</section>`;
   }).join("");
   else { const days = [...new Set(S.notes.map(n => n.day))].sort((a, b) => a - b);
     h += days.map(d => `<section class="card sum"><h2>${dayName(d)}</h2>${S.notes.filter(n => n.day === d).sort((a, b) => a.at - b.at).map(n => `<div class="note"><div class="meta"><b style="color:var(--fg)">${esc(nm(n.pid))}</b>${(n.claims || []).map(chip).join("")}</div>${n.text ? `<div class="txt">${esc(n.text)}</div>` : ""}${(n.about || []).length ? `<div class="hint">About ${esc(n.about.map(nm).join(", "))}</div>` : ""}</div>`).join("")}</section>`).join(""); }
@@ -244,11 +242,11 @@ function saveNote() {
 
 /* ---------- Copy the summary as text ---------- */
 function summaryText() {
-  return S.players.map(p => { const mine = notesOf(p.id), about = aboutOf(p.id), cl = claimsOf(p.id);
-    if (!mine.length && !about.length) return "";
+  return S.players.map(p => { const mine = notesOf(p.id), cl = claimsOf(p.id);
+    if (!mine.length) return "";
     return [`${p.name}${p.dead ? " (dead)" : ""}`, cl.length ? `  Says they are: ${cl.map(x => `${x.r} (${dayName(x.day)})`).join(", ")}` : "",
       ...mine.filter(n => n.text).map(n => `  ${dayName(n.day)}: ${n.text}${(n.about || []).length ? ` (about ${n.about.map(nm).join(", ")})` : ""}`),
-      ...about.map(n => `  ${nm(n.pid)} said (${dayName(n.day)}): ${n.text || "-"}`)].filter(Boolean).join("\n"); }).filter(Boolean).join("\n\n");
+      ].filter(Boolean).join("\n"); }).filter(Boolean).join("\n\n");
 }
 
 /* ---------- Taps ---------- */
