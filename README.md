@@ -1,6 +1,6 @@
 # Games
 
-Open `index.html` (Game Night) to choose a game. The *Blood on the Clocktower* apps (`botc.html`): the **Storyteller**, the **Town Square**, the **Player**, **Online Notes** and **Table Notes**. Also The Shadows, Espionage and The Imposter. They share their character list (`characters.js`).
+Open `index.html` (Game Night) to choose a game. The *Blood on the Clocktower* apps (`botc.html`): the **Storyteller**, the **Town Square**, the **Player**, **Online Notes**, **Table Notes** and **Whisper Notes**. Also The Shadows, Espionage and The Imposter. They share their character list (`characters.js`).
 
 **Look**: every app uses a deep purple and gold palette (pale lavender in light mode), with titles in the style of the Blood on the Clocktower logo: each app's name is an image (`img/title-*.webp`) in the free blackletter font UnifrakturMaguntia, filled with the logo's own gold and given its heavy dark shadow; titles that change (Day 2, Night 1, the TV's headings) use the same font with `img/gold.webp` as the fill (the `.goldtext` style). In Clocktower Daily, the town is a circle of parchment tokens, clockwise from the top: a gold ring for you, blue for your neighbours, grey for the dead; tap a player to message them.
 
@@ -145,6 +145,15 @@ The same notepad as Online Notes, for a player at a face-to-face game. Open `tab
 
 - Players in seat order, your character, your night info, soft and hard claims, and who died and how, just as in Online Notes.
 - **👋 Signal** at the top fills the screen with a big, bright card saying "Can we talk?", to hold up when you want a word, with no names on it. Switch the message (Later?, After this vote?, Come and find me, Yes!, No) and the colour, then **Done**.
+
+## Whisper Notes
+
+A note-taker for a player at a face-to-face game, for the quiet chats around the room. Open `whispers.html` (or **Whisper Notes** in the Clocktower menu, `botc.html`). It doesn't connect to anything; everything is saved on the phone. It only records and gathers what people tell you: working out who's lying is up to you.
+
+- **🗣️ Talk**: tap who you spoke to, the character they claim (more than one if they gave you a choice), what they told you, and who it was about.
+- **The day bar** goes 🌙 Night 1, ☀️ Day 1, 🌙 Night 2, ☀️ Day 2 and so on. **🌙 Night falls** moves on to the next night, where the Talk tab asks **who died in the night**: tap each player the Storyteller names, then start the day. The ☠️ Dead/Alive switch on a player's page covers deaths in the day, such as executions.
+- **📋 Summary** gathers it **by player** (what they say they are, what they told you, and when they died) or **by day** (who died in the night, then each conversation in order). **📋 Copy** puts it on the clipboard as text. It doesn't show what others said about a player, so you spot those links yourself.
+- **⚙️ Setup**: the players in seat order (or copied from Table Notes or Online Notes), the script, and **Add a script** from a script's JSON link (botc-scripts links work), its pasted text or a downloaded file. **New game** clears the notes and deaths but keeps the players and script.
 
 ## Retired: Clocktower Daily and Pen Notes
 
