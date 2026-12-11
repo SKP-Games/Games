@@ -6,6 +6,8 @@ Open `index.html` (Game Night) to choose a game. The *Blood on the Clocktower* a
 
 **Tokens**: every Clocktower token (the seats in each grimoire circle, the Town Square's, and the big character tokens) is drawn on the same parchment picture, `img/token-parchment.webp`, with faint knotwork. Rings around a token only show something you or the Storyteller set (trust or suspicion, a nomination, the chopping block, the Storyteller's evil marker, good or evil at the end), never a character's team; the team is written under the big tokens instead.
 
+**Circles**: every seating circle (Storyteller, Town Square, Evil Grimoire, Table Notes, Notes and Whisper Notes) has the same ring behind the tokens, `img/circle-ring.svg` (our own drawing): a fine line running through the seats and, inside it, a brass band with tick marks and small diamonds.
+
 **Artwork**: `img/` holds the *Blood on the Clocktower* logo, the Community Created Content badge and the door-knocker emblem, used under The Pandemonium Institute's community content terms. They appear on the cover page, at the foot of every Clocktower app, on the welcome screens and on the TV, and the knocker is the icon for the browser tab and the Home Screen.
 
 **Connections**: the live link (`net.js`) uses several STUN servers to find a direct route between devices, and TURN relay servers (including one on port 443) for when there isn't one, such as on some mobile networks and routers. The Storyteller sends a small heartbeat every 8 seconds. A phone or TV reconnects by itself after 30 seconds of silence, after 15 seconds if a link never opens, and straight away when it comes back from the lock screen. While linked, the Player app keeps the screen on where the phone allows.
