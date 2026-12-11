@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Whisper Notes</title>
-<script>window.APP_V = 181;</script>
-<script src="update.js?v=181"></script>
+<script>window.APP_V = 182;</script>
+<script src="update.js?v=182"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -22,7 +22,7 @@ html, body { margin: 0; }
 body { min-height: 100vh; background: radial-gradient(circle at 50% 0%, #2e1d45 0%, var(--bg) 60%) fixed; background-color: var(--bg); color: var(--fg);
   font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; font-size: 18px; line-height: 1.35; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
-.wrap { width: min(560px, 100%); margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+.wrap { width: min(560px, 100%); margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 14px calc(140px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
 header { display: flex; align-items: center; gap: 10px; }
 header h1 { flex: 1; margin: 0; font-family: "UnifrakturMaguntia", serif; font-weight: 400; font-size: 2rem; color: var(--brass); text-shadow: 0 2px 0 #000; }
 .back { color: var(--muted); text-decoration: none; font-weight: 700; }
@@ -108,11 +108,21 @@ nav button[aria-current="page"] { color: var(--brass); background: #2a1a3d; }
 /* The note sheet */
 #sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto; }
 #sheet[hidden] { display: none; }
-#sheet .wrap { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+#sheet .wrap { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .nums .btn { min-height: 44px; padding: 4px; }
 .past { display: grid; gap: 6px; }
 .past .btn { text-align: left; font-weight: 500; min-height: 40px; }
+/* The screen cover: 🙈 hides everything; press and hold to open it again */
+.hide-btn { position: fixed; z-index: 25; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); width: 50px; height: 50px; border-radius: 50%;
+  border: 1px solid var(--line); background: #120a1c; font-size: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,.5); cursor: pointer; }
+#cover { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: var(--muted);
+  background: radial-gradient(circle at 50% 30%, #2e1d45 0%, var(--bg) 70%); user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; }
+#cover[hidden] { display: none; }
+#cover .face { font-size: 4rem; }
+#cover .hold { width: 120px; height: 120px; border-radius: 50%; display: grid; place-content: center; font-weight: 800; color: var(--fg);
+  background: conic-gradient(var(--brass) calc(var(--p, 0) * 1%), var(--surface-2) 0); border: 1px solid var(--line); }
+#cover .hold span { width: 104px; height: 104px; border-radius: 50%; background: var(--surface); display: grid; place-content: center; font-size: .95rem; }
 .toast { position: fixed; z-index: 30; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #120a1c; border: 1px solid var(--brass); border-radius: 99px; padding: 8px 16px; font-weight: 800; }
 .toast[hidden] { display: none; }
 footer { color: var(--muted); font-size: .78rem; text-align: center; }
@@ -124,7 +134,9 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="talk"><span>🗣️</span>Talk</button><button data-act="tab" data-v="sum"><span>📋</span>Summary</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=181"></script>
+<button class="hide-btn" id="hideBtn" data-act="cover" aria-label="Cover the screen">🙈</button>
+<div id="cover" hidden role="dialog" aria-label="Screen covered"><div class="face" aria-hidden="true">🤫</div><button class="hold" id="holdBtn" aria-label="Press and hold to open"><span>Hold to open</span></button></div>
+<script src="characters.js?v=182"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -280,6 +292,8 @@ function setupHtml() {
       <details><summary class="hint">Or paste the JSON text</summary><textarea id="scriptText" placeholder='[{"id":"_meta","name":"My script"},"washerwoman","imp"]' style="margin-top:6px"></textarea>
         <div class="row" style="margin-top:6px"><button class="btn small" data-act="add-text">Add</button></div></details>
       ${Object.keys(S.custom || {}).length ? `<h3>Your added scripts</h3>${Object.entries(S.custom).map(([k, v]) => `<div class="row"><span style="flex:1">${esc(v.name)}${v.author ? ` <span class="hint">by ${esc(v.author)}</span>` : ""}</span><button class="btn small danger" data-act="del-script" data-k="${k}">Remove</button></div>`).join("")}` : ""}</section>
+    <section class="card"><h2>Screen cover</h2><p class="hint">🙈 (bottom right) covers your notes while you talk. Press and hold to open them again.</p>
+      <label class="row" style="flex-wrap:nowrap"><input type="checkbox" data-act="autocover" style="width:auto;transform:scale(1.4)" ${S.autoCover === false ? "" : "checked"}><span>Cover it by itself when the phone locks or you switch apps</span></label></section>
     <section class="card"><h2>New game</h2><p class="hint">Clears all your notes, your nights, deaths and executions, and goes back to Day 1. The players and script are kept.</p>
       <div class="row"><button class="btn danger" data-act="new-game">🗑️ Clear my notes</button></div></section>
     <footer>Whisper Notes only records what people tell you, and gathers it in 📋 Summary. Working out who's lying is up to you. Your notes stay on this phone. <a href="privacy.html">Privacy notice</a></footer>`;
@@ -378,10 +392,14 @@ document.addEventListener("click", async e => {
     case "tab": ui.tab = b.dataset.v; $("sheet").hidden = true; break;
     case "day": {   // ▶: Day N → end of Day N → Night N+1 → Day N+1. ◀ goes back the same way, no earlier than Night 1.
       const fwd = +b.dataset.v > 0;
+      const nightFalls = fwd && isDusk();
       if (fwd) { if (isNight()) S.phase = "day"; else if (isDusk()) { S.day++; S.phase = "night"; } else S.phase = "dusk"; }
       else if (isNight()) { if (S.day > 1) { S.day--; S.phase = "dusk"; } }
       else S.phase = isDusk() ? "day" : "night";
-      save(); window.scrollTo(0, 0); break;
+      save(); render(); window.scrollTo(0, 0);
+      // Night falls: open My nights for tonight, ready for when you're woken. Closing it leaves you on "Who died?" for the morning.
+      if (nightFalls && S.me && S.players.some(p => p.id === S.me)) openMine(S.day);
+      return;
     }
     case "exec": {   // One execution a day: choosing someone (or No one) replaces the day's earlier choice
       const d = S.day, q = b.dataset.pid, was = execOn(d); S.exec = S.exec || {};
@@ -392,12 +410,8 @@ document.addEventListener("click", async e => {
       save(); break;
     }
     case "died": { const p = P(b.dataset.pid); if (p.dead && p.died === S.day) { delete p.dead; delete p.died; } else { p.dead = true; p.died = S.day; } save(); break; }
-    case "dawn": {   // Every morning asks the same: anything from the night? (if you've said which seat is you)
-      const d = diedOn(S.day); S.phase = "day"; save(); render(); window.scrollTo(0, 0);
-      toast(d.length ? `${d.map(p => p.name).join(" and ")} died in the night` : "Nobody died");
-      if (S.me && S.players.some(p => p.id === S.me)) openMine(S.day);
-      return;
-    }
+    case "dawn": { const d = diedOn(S.day); S.phase = "day"; save(); toast(d.length ? `${d.map(p => p.name).join(" and ")} died in the night` : "Nobody died"); window.scrollTo(0, 0); break; }
+    case "cover": return coverUp();
     case "mine": return openMine(S.day);
     case "m-go": return openMine(+b.dataset.v);
     case "m-pl": return editMine(m => { const q = b.dataset.pid; m.players = (m.players || []).includes(q) ? m.players.filter(x => x !== q) : [...(m.players || []), q]; });
@@ -464,8 +478,21 @@ function addScript(sc) {
 }
 document.addEventListener("change", e => {
   if (e.target.id === "scriptFile" && e.target.files[0]) { e.target.files[0].text().then(t => { try { addScript(parseScript(t)); } catch (err) { toast("That file isn't a script's JSON"); } }); return; } if (e.target.dataset.act === "script") { S.script = e.target.value; save(); }
+  if (e.target.dataset.act === "autocover") { S.autoCover = e.target.checked; save(); }
   if (e.target.dataset.act === "me") { if (e.target.value) S.me = e.target.value; else delete S.me; save(); toast(S.me ? `You're ${nm(S.me)}` : "Not set"); }
   if (e.target.dataset.act === "m-role") editMine(m => { m.role = e.target.value; }); });
+// The screen cover. Opening it again takes a press and hold of about a second, so a quick tap from someone else does nothing.
+function coverUp() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); $("cover").hidden = false; }
+{ let t = 0, start = 0, raf = 0; const H = 900, hold = $("holdBtn");
+  const stop = () => { clearTimeout(t); cancelAnimationFrame(raf); hold.style.setProperty("--p", 0); };
+  const tick = () => { hold.style.setProperty("--p", Math.min(100, (Date.now() - start) / H * 100)); raf = requestAnimationFrame(tick); };
+  const go = e => { e.preventDefault(); stop(); start = Date.now(); tick(); t = setTimeout(() => { stop(); $("cover").hidden = true; }, H); };
+  hold.addEventListener("pointerdown", go);
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => hold.addEventListener(ev, stop));
+  hold.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) go(e); });
+  hold.addEventListener("keyup", stop);
+  $("cover").addEventListener("contextmenu", e => e.preventDefault()); }
+document.addEventListener("visibilitychange", () => { if (document.hidden && S.autoCover !== false) coverUp(); });
 // My nights' notes box saves as you type
 document.addEventListener("input", e => { if (e.target.id === "mineText") { const k = ui.mine; S.mine = S.mine || {};
   const m = S.mine[k] || (S.mine[k] = { role: lastRole(k), players: [], chars: [], num: null, text: "" }); delete m.none; m.text = e.target.value.trim(); save(); } });
