@@ -48,8 +48,8 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .game { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3vmin; align-items: center; }
 @media (orientation: portrait) { .game { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; overflow: auto; } body { overflow: auto; } }
 .circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
-.seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=186) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
+.seat { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=187) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
 .disc .nm { font-family: var(--font-display); font-size: calc(var(--tok) * var(--fs)); overflow-wrap: anywhere; }
 .disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; }
 .disc .rl { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
@@ -59,7 +59,17 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .ghost.used { background: rgba(0,0,0,.45); color: var(--muted); }
 .seat.nominee .disc { border-color: var(--evil); box-shadow: 0 0 0 6px rgba(224,74,98,.45), 0 0 28px rgba(224,74,98,.6); transform: scale(1.08); }
 .seat.nominator .disc { border-color: var(--warn); }
-.seat.voted .disc { box-shadow: 0 0 0 6px var(--good), 0 0 24px rgba(76,140,228,.7); }
+.seat.voted .disc { border-color: #9cc4ff; box-shadow: 0 0 0 7px var(--good), 0 0 34px 6px rgba(76,140,228,.85); transform: scale(1.06); }
+.seat.nominee.voted .disc { box-shadow: 0 0 0 7px var(--good), 0 0 0 13px rgba(224,74,98,.55), 0 0 34px 6px rgba(76,140,228,.85); transform: scale(1.08); }
+.ghost.hand { background: var(--good); }
+/* The vote clock: the small hand points at the nominator, the big hand at the player nominated */
+.hands { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.hands .tick { stroke: rgba(224,184,98,.35); stroke-width: .5; stroke-linecap: round; }
+.hands .hand { transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 50px 50px; filter: drop-shadow(0 .6px .8px rgba(0,0,0,.7)); }
+.hands .hour { fill: var(--warn); } .hands .minute { fill: var(--evil); }
+.hands .hub { fill: var(--brass); stroke: #1a1408; stroke-width: .6; }
+@media (prefers-reduced-motion: no-preference) { .hands .hand { animation: handIn .7s cubic-bezier(.3, 1.4, .5, 1) both; } }
+@keyframes handIn { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
 .seat.block .disc { border-color: var(--evil); border-width: 8px; }
 .seat.good .disc { border-color: var(--good); } .seat.evil .disc { border-color: var(--evil); }
 .center { position: absolute; inset: 28%; display: grid; place-content: center; justify-items: center; text-align: center; gap: 4px; }
@@ -115,7 +125,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .spot { background: radial-gradient(circle at 50% 35%, #2a3f73 0%, #12203f 60%, #070b17 100%); }
 .spot.evil { background: radial-gradient(circle at 50% 35%, #8a1a2c 0%, #4a0c17 55%, #24050b 100%); }
 .spot p { font-size: clamp(1.6rem, 4vw, 3rem); margin: 0; }
-.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=186) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
+.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=187) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
@@ -166,12 +176,12 @@ header h1 { line-height: 0; }
 <a class="back-btn on" id="backBtn" href="botc.html">← BoTC apps</a>
 <div id="app"></div>
 <div class="corner" id="corner" hidden><span class="dot" id="dot"></span><span id="cstat"></span><button id="sheetBtn">Characters</button><button id="fsBtn">Full screen</button><button id="leaveBtn">Change code</button></div>
-<script>window.APP_V = 186;</script>
-<script src="update.js?v=186"></script>
-<script src="characters.js?v=186"></script>
-<script src="music.js?v=186"></script>
+<script>window.APP_V = 187;</script>
+<script src="update.js?v=187"></script>
+<script src="characters.js?v=187"></script>
+<script src="music.js?v=187"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=186"></script>
+<script src="net.js?v=187"></script>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -243,11 +253,21 @@ function circle(opts = {}) {
       ${r ? `<span class="plate">${esc(p.name)}</span>` : ""}
       ${!roles && dead ? `<span class="ghost ${s.vote ? "" : "used"}">${s.vote ? "👻 ghost vote" : "no vote"}</span>` : ""}
       ${p.trav && !r ? `<span class="ghost trav">✈️ ${esc(p.trav)}</span>` : ""}
+      ${v && v.votes.includes(p.id) ? `<span class="ghost hand">✋ voted</span>` : ""}
       ${talking ? `<span class="ghost">💬 talking</span>` : ""}
     </div>`;
   }).join("")}
-    <div class="center">${opts.center || ""}</div>
+    ${v ? voteClock(v) : `<div class="center">${opts.center || ""}</div>`}
   </div>`;
+}
+
+// Clock hands from the middle of the circle: the small hand to the nominator, the big hand to the nominee
+function voteClock(v) {
+  const ids = G.players.map(p => p.id), n = ids.length, deg = id => (ids.indexOf(id) / n) * 360;
+  // A hand drawn pointing up from the hub (50,50), with a diamond near the tip, then turned to its player
+  const hand = (cls, len, w, id) => ids.includes(id) ? `<g class="hand ${cls}" style="transform:rotate(${deg(id).toFixed(2)}deg)"><polygon points="${50 - w},52 ${50 + w},52 ${50 + w * .45},${50 - len + 5} 50,${50 - len} ${50 - w * .45},${50 - len + 5}"/><polygon points="50,${50 - len + 9} ${50 + w * 1.9},${50 - len + 4.5} 50,${50 - len} ${50 - w * 1.9},${50 - len + 4.5}"/></g>` : "";
+  const ticks = Array.from({ length: 12 }, (_, k) => { const a = k * Math.PI / 6; return `<line class="tick" x1="${(50 + 26 * Math.sin(a)).toFixed(2)}" y1="${(50 - 26 * Math.cos(a)).toFixed(2)}" x2="${(50 + 23.5 * Math.sin(a)).toFixed(2)}" y2="${(50 - 23.5 * Math.cos(a)).toFixed(2)}"/>`; }).join("");
+  return `<svg class="hands" viewBox="0 0 100 100" aria-label="${esc(nameOf(v.by))} nominated ${esc(nameOf(v.of))}" role="img">${ticks}${hand("minute", 28, 1.5, v.of)}${hand("hour", 18, 1.9, v.by)}<circle class="hub" cx="50" cy="50" r="2.6"/></svg>`;
 }
 
 const PH = [
@@ -312,7 +332,7 @@ const TOWN_TRACKS = { lobby: ["lobby", "The Old Tower Inn"], day: ["day", "Marke
   vote: ["vote", "Medieval Battle"], "good-wins": ["good-wins", "Victory"], "evil-wins": ["evil-wins", "Defeat"] };
 let music = null, musicAt = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 186 });
+  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 187 });
   if (!G) return music.set("lobby");   // the inn, while the TV waits for the Storyteller
   // The Storyteller's 🎵 switch and volume: followed whenever they change it (someone at the TV can still change it here)
   if (G.music && G.music.at !== musicAt) { if (musicAt !== null || G.music.at) music.control(G.music.on, G.music.vol); musicAt = G.music.at; }
