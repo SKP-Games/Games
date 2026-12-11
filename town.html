@@ -47,9 +47,9 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 /* The game */
 .game { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3vmin; align-items: center; }
 @media (orientation: portrait) { .game { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; overflow: auto; } body { overflow: auto; } }
-.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=190) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=191) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=190) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=191) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
 .disc .nm { font-family: var(--font-display); font-size: calc(var(--tok) * var(--fs)); overflow-wrap: anywhere; }
 .disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; }
 .disc .rl { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
@@ -74,6 +74,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .seat.good .disc { border-color: var(--good); } .seat.evil .disc { border-color: var(--evil); }
 .center { position: absolute; inset: 28%; display: grid; place-content: center; justify-items: center; text-align: center; gap: 4px; }
 .center .ph { font-family: var(--font-display); color: var(--brass); font-size: clamp(1.6rem, 8cqi, 4rem); line-height: 1; }
+.center .ph.day { font-size: clamp(2.4rem, 14cqi, 8rem); }
 .center .sub { color: var(--muted); font-size: clamp(.9rem, 3.2cqi, 1.5rem); }
 .panel { display: grid; gap: 2.4vmin; align-content: center; max-height: 100%; overflow: hidden; }
 .card { background: rgba(31,26,39,.85); border: 1px solid var(--line); border-radius: 18px; padding: 2.2vmin 2.8vmin; display: grid; gap: 1vmin; }
@@ -93,10 +94,11 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .full { place-items: center; text-align: center; }
 .full-inner { display: grid; gap: 3vmin; justify-items: center; width: 100%; }
 .night { background: radial-gradient(circle at 50% 30%, #1d2445 0%, #0d1124 60%, #05060d 100%); }
-.night h1 { font-size: clamp(3rem, 10vw, 8rem); color: #cfd7ff; }
+.night h1 { font-size: clamp(5rem, min(24vw, 34vh), 22rem); line-height: 1; color: #cfd7ff; }
 .night p { font-size: clamp(1.4rem, 3.4vw, 2.6rem); color: #aeb8e6; margin: 0; }
 .dawn { background: radial-gradient(circle at 50% 35%, #9b1b2f 0%, #5c0d1a 55%, #2a050c 100%); }
-.dawn h1 { color: #fff1e0; font-size: clamp(3rem, 9vw, 7rem); }
+.dawn h1 { color: #fff1e0; font-size: clamp(4rem, min(17vw, 24vh), 15rem); line-height: 1; }
+.dawn.many h1 { font-size: clamp(3rem, min(13vw, 14vh), 10rem); } .dawn.many .full-inner { gap: 1.6vmin; }   /* several deaths: leave room for every name */
 .dawn p { font-size: clamp(1.4rem, 3.6vw, 2.8rem); margin: 0; }
 .comp.big { display: flex; flex-wrap: wrap; gap: 1.6vmin; justify-content: center; margin-top: 2vmin; }
 .comp.big .cc { background: rgba(0,0,0,.3); border: 3px solid rgba(255,255,255,.4); border-radius: 999px; padding: 1vmin 3vmin; font-size: clamp(1.2rem, 3vmin, 2.4rem); }
@@ -115,7 +117,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .win .side { font-size: clamp(5rem, 14vmin, 11rem); line-height: 1; }
 @media (prefers-reduced-motion: no-preference) { .win .won { animation: winIn 1.2s cubic-bezier(.2, .9, .3, 1.2) both; } }
 @keyframes winIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.dead-name { font-family: var(--font-display); font-size: clamp(4rem, 15vw, 12rem); line-height: 1.05; color: #fff; border: 4px solid #ffd27a; border-radius: 22px; padding: 1vmin 4vmin; background: rgba(0,0,0,.25); }
+.dead-name { font-family: var(--font-display); font-size: clamp(2.4rem, min(15vw, 22vh), 12rem); line-height: 1.05; color: #fff; border: 4px solid #ffd27a; border-radius: 22px; padding: 1vmin 4vmin; background: rgba(0,0,0,.25); }
 .bigtimer .huge { font-size: clamp(8rem, 34vw, 26rem); }
 .bigtimer.low .huge { color: var(--warn); }
 .bigtimer.up { background: #5a0f1c; }
@@ -125,7 +127,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .spot { background: radial-gradient(circle at 50% 35%, #2a3f73 0%, #12203f 60%, #070b17 100%); }
 .spot.evil { background: radial-gradient(circle at 50% 35%, #8a1a2c 0%, #4a0c17 55%, #24050b 100%); }
 .spot p { font-size: clamp(1.6rem, 4vw, 3rem); margin: 0; }
-.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=190) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
+.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=191) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
@@ -176,12 +178,12 @@ header h1 { line-height: 0; }
 <a class="back-btn on" id="backBtn" href="botc.html">← BoTC apps</a>
 <div id="app"></div>
 <div class="corner" id="corner" hidden><span class="dot" id="dot"></span><span id="cstat"></span><button id="sheetBtn">Characters</button><button id="fsBtn">Full screen</button><button id="leaveBtn">Change code</button></div>
-<script>window.APP_V = 190;</script>
-<script src="update.js?v=190"></script>
-<script src="characters.js?v=190"></script>
-<script src="music.js?v=190"></script>
+<script>window.APP_V = 191;</script>
+<script src="update.js?v=191"></script>
+<script src="characters.js?v=191"></script>
+<script src="music.js?v=191"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=190"></script>
+<script src="net.js?v=191"></script>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -334,7 +336,7 @@ const TOWN_TRACKS = { lobby: ["lobby", "The Old Tower Inn"], day: ["day", "Marke
   vote: ["vote", "Medieval Battle"], "good-wins": ["good-wins", "Victory"], "evil-wins": ["evil-wins", "Defeat"] };
 let music = null, musicAt = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 190 });
+  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 191 });
   if (!G) return music.set("lobby");   // the inn, while the TV waits for the Storyteller
   // The Storyteller's 🎵 switch and volume: followed whenever they change it (someone at the TV can still change it here)
   if (G.music && G.music.at !== musicAt) { if (musicAt !== null || G.music.at) music.control(G.music.on, G.music.vol); musicAt = G.music.at; }
@@ -390,8 +392,8 @@ function render() {
       ${left ? `<div class="card"><p class="big">${plural(left, "player")} still to reveal.</p></div>` : ""}</div></div>`;
   } else if (G.announce) {
     const ids = G.announce.ids;
-    app.innerHTML = `<div class="screen full dawn"><div class="full-inner"><p>Wake up, everyone. It's the dawn of</p><h1>Day ${G.announce.n}</h1>
-      ${ids.length ? `<p>In the night…</p>${ids.map(id => `<div class="dead-name">💀 ${esc(nameOf(id))}</div>`).join("")}<p>${ids.length === 1 ? "was" : "were"} found dead.</p>` : G.announce.n === 1 ? `<p>A body was found in the town square.</p><p>There is a Demon amongst you.</p><p>Find out who, and execute them before it's too late.</p>` : `<h1 style="font-size:clamp(2.6rem,8vw,6rem)">Nobody died</h1><p>The whole town survived the night.</p>`}
+    app.innerHTML = `<div class="screen full dawn ${ids.length > 1 ? "many" : ""}"><div class="full-inner"><p>Wake up, everyone. It's the dawn of</p><h1>Day ${G.announce.n}</h1>
+      ${ids.length ? `<p>In the night…</p>${ids.map(id => `<div class="dead-name"${ids.length > 1 ? ` style="font-size:clamp(2rem, min(15vw, ${Math.floor(30 / ids.length)}vh), 12rem)"` : ""}>💀 ${esc(nameOf(id))}</div>`).join("")}<p>${ids.length === 1 ? "was" : "were"} found dead.</p>` : G.announce.n === 1 ? `<p>A body was found in the town square.</p><p>There is a Demon amongst you.</p><p>Find out who, and execute them before it's too late.</p>` : `<h1 style="font-size:clamp(2.6rem,8vw,6rem)">Nobody died</h1><p>The whole town survived the night.</p>`}
       ${G.announce.n === 1 ? compHtml(G.comp, G.travs, true) : ""}</div></div>`;
   } else if (m === "night") {
     app.innerHTML = `<div class="screen full night"><div class="full-inner"><h1>Night ${G.n}</h1><p>Everyone, close your eyes.</p><p style="font-size:.8em;opacity:.7">${G.alive} alive</p></div></div>`;
@@ -399,7 +401,7 @@ function render() {
     const l = timerLeft(G.timer);
     app.innerHTML = `<div class="screen full bigtimer ${l === 0 ? "up" : l <= 30000 ? "low" : ""}"><div class="full-inner"><p class="big">Day ${G.n} · ${G.alive} alive</p><p class="huge" id="tDigits">${fmt(l)}</p><p class="big">${l === 0 ? "Time's up!" : G.timer.running ? esc(G.timer.label || "Discussion time") : "Paused"}</p></div></div>`;
   } else if (m === "day") {
-    app.innerHTML = `<div class="screen game"><div>${circle({ center: `<span class="ph">Day ${G.n}</span><span class="sub">${G.alive} alive · ${G.need} to execute</span>${compHtml(G.comp, G.travs, false)}` })}</div><div class="panel">${dayPanel()}</div></div>`;
+    app.innerHTML = `<div class="screen game"><div>${circle({ center: `<span class="ph day">Day ${G.n}</span><span class="sub">${G.alive} alive · ${G.need} to execute</span>${compHtml(G.comp, G.travs, false)}` })}</div><div class="panel">${dayPanel()}</div></div>`;
   } else if (m === "draw") {
     app.innerHTML = `<div class="screen full"><div class="full-inner"><h1 style="font-size:clamp(2.6rem,8vw,6rem)">Drawing characters</h1><p class="big">${G.drawn} of ${G.total} have their character.</p><p class="muted">Pass the Storyteller's phone round to anyone without a phone.</p></div></div>`;
   } else {
