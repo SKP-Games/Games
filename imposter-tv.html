@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/imposter-icon-64.png">
 <link rel="apple-touch-icon" href="img/imposter-icon-180.png">
 <title>The Imposter: the screen</title>
-<script>window.APP_V = 194;</script>
-<script src="update.js?v=194"></script>
+<script>window.APP_V = 195;</script>
+<script src="update.js?v=195"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="imposter.css?v=194">
+<link rel="stylesheet" href="imposter.css?v=195">
 <style>
 /* The TV: the host's screen. It never knows who the imposter is until the reveal. */
 html { font-size: clamp(16px, 1.15vw, 28px); }
@@ -63,10 +63,10 @@ body.moving .back { opacity: 1; }
 <body>
 <a class="btn small back" href="imposter-home.html">← Back</a>
 <div class="tv" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=194"></script>
-<script src="vendor/qrcode.js?v=194"></script>
-<script src="imposter.js?v=194"></script>
-<script src="music.js?v=194"></script>
+<script src="vendor/firebase.js?v=195"></script>
+<script src="vendor/qrcode.js?v=195"></script>
+<script src="imposter.js?v=195"></script>
+<script src="music.js?v=195"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -114,7 +114,7 @@ function render() {
   if (!S.gid) { app.innerHTML = startScreen(); return musicNow(); }
   if (!G) return app.innerHTML = `<div></div><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="imposter-tv.html">Start a new game</a></div><div></div>`;
   const key = G.status === "over" && S.final ? "over" : G.status === "lobby" || G.status === "deal" ? "lobby" : G.phase, p = PHASES[key] || PHASES.lobby;
-  app.innerHTML = `<div class="top"><img class="wordmark" src="img/imposter-wordmark.webp?v=194" alt="The Imposter" width="930" height="370">
+  app.innerHTML = `<div class="top"><img class="wordmark" src="img/imposter-wordmark.webp?v=195" alt="The Imposter" width="930" height="370">
       <span class="code" title="Game code">${esc(G.code)}</span>
       <div class="ph"><div class="n">${p[0]} ${esc(p[1])}</div>${G.round ? `<div class="hint">Round ${G.round} of ${ROUNDS}</div>` : ""}</div></div>
     <div class="main">${stage()}${side()}</div>
@@ -124,7 +124,7 @@ function render() {
 }
 function startScreen() {
   const mine = LS.get("imp-host");
-  return `<div class="top"></div><div class="stage"><img src="img/imposter-logo.webp?v=194" alt="The Imposter" width="760" height="668" style="width:clamp(240px,30vw,520px);height:auto">
+  return `<div class="top"></div><div class="stage"><img src="img/imposter-logo.webp?v=195" alt="The Imposter" width="760" height="668" style="width:clamp(240px,30vw,520px);height:auto">
     <p class="lead">Put this screen where everyone can see it. Players join on their phones by scanning the code.</p>
     <div class="ctl"><button class="btn primary" data-act="new">🎭 Start a new game</button>${mine ? `<a class="btn" href="imposter-tv.html?g=${esc(mine)}${EMU ? "&emu=1" : ""}">Back to game ${esc(mine)}</a>` : ""}</div>
     ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
@@ -180,7 +180,7 @@ function side() {
   const seats = ids.map((p, i) => { const [x, y] = seatXY(i, n, n > 9 ? 40 : 38), imp = R && R.imps.includes(p);
     const sub = G.status === "lobby" || G.status === "deal" ? "" : R ? `${imp ? "🎭 " : ""}+${(R.pts || {})[p] || 0}` : voted.has(p) ? "✔ voted" : p === asker ? "asking" : `${sc[p] || 0} pts`;
     return `<div class="seat ${p === asker ? "now" : ""} ${voted.has(p) ? "voted" : ""} ${imp ? "imp" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${esc(nameOf(G, p))}${sub ? `<small>${sub}</small>` : ""}</div>`; }).join("");
-  return `<div class="table">${seats}<div class="mid"><img src="img/imposter-emblem.webp?v=194" alt="" width="552" height="356" style="width:100%;height:auto;mix-blend-mode:lighten"></div></div>`;
+  return `<div class="table">${seats}<div class="mid"><img src="img/imposter-emblem.webp?v=195" alt="" width="552" height="356" style="width:100%;height:auto;mix-blend-mode:lighten"></div></div>`;
 }
 // The host arranges the seats to match the room (clockwise from the top), before starting
 function seatsCard() {
@@ -215,7 +215,7 @@ const TRACKS = { lobby: ["lobby", "Little Cafe Jazz"], word: ["word", "Detective
   reveal: ["reveal", "Chills"], final: ["final", "Jazz Saxophone"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/imposter/", tracks: TRACKS, store: "imp", side: "right", accent: "#e3202e", v: 194 });
+  music = music || gameMusic({ dir: "audio/imposter/", tracks: TRACKS, store: "imp", side: "right", accent: "#e3202e", v: 195 });
   const G = S.G;
   const key = !G || G.status === "lobby" || G.status === "deal" ? "lobby" : G.status === "over" && S.final ? "final"
     : { word: "word", ask: "ask", vote: "vote", reveal: "reveal", next: "reveal" }[G.phase] || "lobby";

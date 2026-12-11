@@ -126,7 +126,7 @@ label.field, .field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.15fr) minmax(330px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { --rx: 39%; --ry: 39%; --tok: min(96px, var(--t1)); position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=194) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { --rx: 39%; --ry: 39%; --tok: min(96px, var(--t1)); position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=195) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 /* Phones: a tall oval, so the players sit further apart and everything can be bigger */
 @media (max-width: 600px) {
   .circle { aspect-ratio: .78; --rx: 40.5%; --ry: 42.5%; --tok: var(--t2); }
@@ -141,7 +141,7 @@ label.field, .field { display: grid; gap: 6px; }
   .circle.many .plate { font-size: clamp(.8rem, 3.3cqi, .95rem); }
 }
 .seat { position: absolute; left: calc(50% + var(--c) * var(--rx)); top: calc(50% + var(--s) * var(--ry)); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=194) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--unsure); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=195) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--unsure); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.trust .disc { border-color: var(--good); } .seat.suspect .disc { border-color: var(--evil); } .seat.demon .disc { border-color: var(--demon); border-width: 6px; }
 .seat.me .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.sel .disc { box-shadow: 0 0 0 4px var(--fg); }
@@ -306,7 +306,7 @@ label.field, .field { display: grid; gap: 6px; }
 .card > .seg button + button { border-left: 1px solid var(--line); }
 .seat.soft .disc { border-style: dashed; border-color: var(--brass); }
 /* Dead players are greyed out, but keep their blue or red glow */
-.seat.dead .disc { filter: none; background: linear-gradient(rgba(120, 112, 98, .55), rgba(120, 112, 98, .55)), url(img/token-parchment.webp?v=194) center / 100% 100% no-repeat, var(--parch); }
+.seat.dead .disc { filter: none; background: linear-gradient(rgba(120, 112, 98, .55), rgba(120, 112, 98, .55)), url(img/token-parchment.webp?v=195) center / 100% 100% no-repeat, var(--parch); }
 .seat.dead .disc > * { filter: grayscale(1) brightness(.75); }
 /* Likely good (blue) or likely evil (red), from the notes or your own read */
 .seat.lean-good .disc { box-shadow: 0 0 0 4px rgba(76,140,228,.55), 0 0 14px rgba(76,140,228,.45); }
@@ -372,9 +372,9 @@ header h1 { line-height: 0; }
     <div class="row"><button class="btn primary huge" data-act="show-grim">Open my notes</button></div></div></div>
   <footer class="brand"><img class="wordmark" style="width:min(300px,80%);height:auto" src="img/botc-logo.webp" alt="Blood on the Clocktower" width="1200" height="262"><img class="ccc" style="width:130px;max-width:45%;height:auto" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><span><i>Blood on the Clocktower</i> and its character names belong to The Pandemonium Institute. Unofficial fan-made tool; the symbols are our own. <a href="privacy.html">Privacy notice</a></span></footer>
 </div>
-<script>window.APP_V = 194;</script>
-<script src="update.js?v=194"></script>
-<script src="characters.js?v=194"></script>
+<script>window.APP_V = 195;</script>
+<script src="update.js?v=195"></script>
+<script src="characters.js?v=195"></script>
 <script>
 /* A notepad for playing Blood on the Clocktower online: the players, your character,
    what you learn each night, who claims what, and who died and how. Everything stays on this device. */
@@ -389,7 +389,7 @@ const DEATHS = [["executed", "🪓", "Executed"], ["night", "🌙", "Died at nig
 const isTrav = pid => !!(S.players.find(p => p.id === pid) || {}).trav;
 const tCount = () => S.players.filter(p => !p.trav).length;
 const travIds = () => S.players.filter(p => p.trav).map(p => p.id);
-const travList = () => [...(SCRIPTS[S.script] && SCRIPTS[S.script].travellers || []), ...Object.entries(SCRIPTS).filter(([k]) => k !== S.script).flatMap(([, v]) => v.travellers || [])];
+const travList = () => [...(SCRIPTS[S.script] && SCRIPTS[S.script].travellers || []), ...Object.entries(SCRIPTS).filter(([k]) => k !== S.script).flatMap(([, v]) => v.travellers || [])].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i);   // each Traveller once
 const isTravRole = r => CHAR[r] && CHAR[r].team === "traveller";
 const deathOf = k => DEATHS.find(d => d[0] === k) || DEATHS[4];
 
