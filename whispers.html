@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1027">
+<link rel="icon" type="image/png" href="img/icon-180.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<title>Whisper Notes</title>
+<script>window.APP_V = 174;</script>
+<script src="update.js?v=174"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+/* Whisper Notes: who you spoke to, and what they told you. A phone app for face-to-face games.
+   It only records and gathers: working it out is up to you. Everything stays on this phone. */
+:root { --bg: #1a1027; --surface: #271a3a; --surface-2: #33234b; --line: #4b3768; --fg: #efe8f7; --muted: #b4a5ca; --brass: #d9b45a; --on-brass: #1a1408;
+  --townsfolk: #6aa6f0; --outsider: #7cc8f0; --minion: #ec6a7e; --demon: #e0465f; --traveller: #c8a6f0; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; background: radial-gradient(circle at 50% 0%, #2e1d45 0%, var(--bg) 60%) fixed; background-color: var(--bg); color: var(--fg);
+  font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; font-size: 18px; line-height: 1.35; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.wrap { width: min(560px, 100%); margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+header { display: flex; align-items: center; gap: 10px; }
+header h1 { flex: 1; margin: 0; font-family: "UnifrakturMaguntia", serif; font-weight: 400; font-size: 2rem; color: var(--brass); text-shadow: 0 2px 0 #000; }
+.back { color: var(--muted); text-decoration: none; font-weight: 700; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; }
+h2 { margin: 0; font-family: "IM Fell English SC", Georgia, serif; font-weight: 400; font-size: 1.35rem; color: var(--brass); }
+h3 { margin: 4px 0 0; font-size: .95rem; color: var(--muted); font-weight: 700; }
+p { margin: 0; }
+.hint { color: var(--muted); font-size: .92rem; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 14px; min-height: 46px; font-weight: 800; cursor: pointer; }
+.btn.primary { background: var(--brass); color: var(--on-brass); border-color: var(--brass); }
+.btn.small { min-height: 36px; padding: 6px 10px; font-size: .92rem; }
+.btn.danger { border-color: #7a2236; color: #ffb3c0; }
+.btn[aria-pressed="true"] { border-color: var(--brass); background: #4a3a1a; }
+textarea, select, input { width: 100%; background: #160d22; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+textarea { min-height: 110px; resize: vertical; }
+/* The day */
+.day { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.day b { font-family: "IM Fell English SC", Georgia, serif; font-weight: 400; font-size: 1.4rem; min-width: 5.5em; text-align: center; }
+.day .btn { min-width: 46px; }
+/* Players: big buttons, easy to tap one-handed */
+.players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.pl { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; min-height: 64px; }
+.pl b { font-size: 1.1rem; }
+.pl small { color: var(--muted); font-size: .85rem; }
+.pl.dead { opacity: .6; }
+.pl .n { justify-self: start; font-size: .78rem; color: var(--on-brass); background: var(--brass); border-radius: 99px; padding: 0 7px; font-weight: 800; }
+/* Characters */
+.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.ch { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: #160d22; cursor: pointer; text-align: left; font-size: .92rem; min-height: 40px; }
+.ch[aria-pressed="true"] { border-color: var(--brass); background: #4a3a1a; }
+.ico { width: 1.4em; text-align: center; flex: none; }
+.ico .ri { width: 1.3em; height: 1.3em; }
+.t-townsfolk { color: var(--townsfolk); } .t-outsider { color: var(--outsider); } .t-minion { color: var(--minion); } .t-demon { color: var(--demon); } .t-traveller { color: var(--traveller); }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); background: #160d22; font-size: .88rem; white-space: nowrap; }
+.who { display: flex; flex-wrap: wrap; gap: 6px; }
+.who .btn { min-height: 38px; padding: 4px 10px; font-weight: 700; }
+/* Notes */
+.note { padding: 10px 12px; border-radius: 12px; background: #160d22; border: 1px solid var(--line); display: grid; gap: 4px; }
+.note .meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: .85rem; }
+.note .txt { white-space: pre-wrap; }
+.note .acts { display: flex; gap: 6px; justify-content: flex-end; }
+.sum h2 { display: flex; align-items: center; gap: 8px; }
+.sum ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.empty { text-align: center; padding: 26px 10px; color: var(--muted); }
+/* The tab bar */
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr); background: #120a1c; border-top: 1px solid var(--line);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+nav button { background: none; border: 0; border-radius: 12px; padding: 6px; display: grid; justify-items: center; gap: 2px; font-weight: 800; color: var(--muted); cursor: pointer; }
+nav button span { font-size: 1.4rem; }
+nav button[aria-current="page"] { color: var(--brass); background: #2a1a3d; }
+/* The note sheet */
+#sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto; }
+#sheet[hidden] { display: none; }
+#sheet .wrap { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #120a1c; border: 1px solid var(--brass); border-radius: 99px; padding: 8px 16px; font-weight: 800; }
+.toast[hidden] { display: none; }
+footer { color: var(--muted); font-size: .78rem; text-align: center; }
+footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="sheet" hidden></div>
+<nav aria-label="Tabs"><button data-act="tab" data-v="talk"><span>🗣️</span>Talk</button><button data-act="tab" data-v="sum"><span>📋</span>Summary</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
+<div class="toast" id="toast" hidden></div>
+<script src="characters.js?v=174"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const LS = "botc-whispers-v1";
+const fresh = () => ({ script: "tb", players: [], day: 1, notes: [] });
+let S; try { S = JSON.parse(localStorage.getItem(LS)) || fresh(); } catch (e) { S = fresh(); }
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+const ui = { tab: S.players.length ? "talk" : "setup", sumBy: "player", draft: null };
+const P = id => S.players.find(p => p.id === id) || { name: "?" };
+const nm = id => P(id).name;
+const chip = r => { const c = CHAR[r] || {}; return `<span class="chip t-${c.team || "townsfolk"}"><span class="ico">${c.icon || ""}</span>${esc(r)}</span>`; };
+const notesOf = pid => S.notes.filter(n => n.pid === pid).sort((a, b) => a.day - b.day || a.at - b.at);
+const aboutOf = pid => S.notes.filter(n => (n.about || []).includes(pid)).sort((a, b) => a.day - b.day || a.at - b.at);
+// The characters a player has claimed, in the order they said them (each once, with the day it was first said)
+function claimsOf(pid) { const out = []; for (const n of notesOf(pid)) for (const r of n.claims || []) if (!out.some(x => x.r === r)) out.push({ r, day: n.day }); return out; }
+const dayName = d => `Day ${d}`;
+
+/* ---------- The screens ---------- */
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v === ui.tab ? "page" : "false"));
+  const head = `<header><a class="back" href="botc.html" aria-label="Back to the BoTC apps">←</a><h1>Whisper Notes</h1></header>`;
+  $("app").innerHTML = head + (ui.tab === "setup" ? setupHtml() : ui.tab === "sum" ? sumHtml() : talkHtml());
+}
+const dayBar = () => `<div class="day"><button class="btn" data-act="day" data-v="-1" aria-label="Previous day" ${S.day > 1 ? "" : "disabled"}>◀</button><b>${dayName(S.day)}</b><button class="btn" data-act="day" data-v="1" aria-label="Next day">▶</button></div>`;
+function talkHtml() {
+  if (!S.players.length) return `<div class="card empty">Add the players first, in ⚙️ Setup.</div>`;
+  return `${dayBar()}<section class="card"><h2>Who did you speak to?</h2>
+    <div class="players">${S.players.map(p => { const c = claimsOf(p.id), n = notesOf(p.id).length;
+      return `<button class="pl ${p.dead ? "dead" : ""}" data-act="open" data-pid="${p.id}"><b>${p.dead ? "☠️ " : ""}${esc(p.name)}</b>
+        <small>${c.length ? c.map(x => esc(x.r)).join(" / ") : "No claim yet"}</small>${n ? `<span class="n">${n} note${n === 1 ? "" : "s"}</span>` : ""}</button>`; }).join("")}</div>
+    <p class="hint">Tap a player to note what they told you today.</p></section>
+    <footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your notes stay on this phone.</footer>`;
+}
+function sumHtml() {
+  if (!S.notes.length) return `<div class="card empty">Nothing noted yet. Tap a player on 🗣️ Talk.</div>`;
+  const by = ui.sumBy;
+  let h = `<div class="row" role="group" aria-label="Summary by"><button class="btn small" data-act="sumby" data-v="player" aria-pressed="${by === "player"}">By player</button><button class="btn small" data-act="sumby" data-v="day" aria-pressed="${by === "day"}">By day</button><span class="spacer"></span><button class="btn small" data-act="copy">📋 Copy</button></div>`;
+  if (by === "player") h += S.players.map(p => {
+    const mine = notesOf(p.id), about = aboutOf(p.id), cl = claimsOf(p.id);
+    if (!mine.length && !about.length && !p.dead) return "";
+    return `<section class="card sum"><h2>${p.dead ? "☠️ " : ""}${esc(p.name)}</h2>
+      <div><h3>Says they are</h3>${cl.length ? `<div class="row">${cl.map(x => `${chip(x.r)}<span class="hint">${dayName(x.day)}</span>`).join(" ")}</div>` : `<p class="hint">Hasn't said.</p>`}</div>
+      ${mine.length ? `<div><h3>What they told me</h3><ul>${mine.filter(n => n.text).map(n => `<li><b>${dayName(n.day)}:</b> ${esc(n.text)}${(n.about || []).length ? ` <span class="hint">(about ${esc((n.about).map(nm).join(", "))})</span>` : ""}</li>`).join("") || "<li class='hint'>Only their claim.</li>"}</ul></div>` : ""}
+      ${about.length ? `<div><h3>What others said about them</h3><ul>${about.map(n => `<li><b>${esc(nm(n.pid))}, ${dayName(n.day)}:</b> ${esc(n.text || "(no words noted)")}</li>`).join("")}</ul></div>` : ""}</section>`;
+  }).join("");
+  else { const days = [...new Set(S.notes.map(n => n.day))].sort((a, b) => a - b);
+    h += days.map(d => `<section class="card sum"><h2>${dayName(d)}</h2>${S.notes.filter(n => n.day === d).sort((a, b) => a.at - b.at).map(n => `<div class="note"><div class="meta"><b style="color:var(--fg)">${esc(nm(n.pid))}</b>${(n.claims || []).map(chip).join("")}</div>${n.text ? `<div class="txt">${esc(n.text)}</div>` : ""}${(n.about || []).length ? `<div class="hint">About ${esc(n.about.map(nm).join(", "))}</div>` : ""}</div>`).join("")}</section>`).join(""); }
+  return h;
+}
+function setupHtml() {
+  const imp = importable();
+  return `<section class="card"><h2>The game</h2>
+      <label><h3>Script</h3><select data-act="script">${Object.entries(SCRIPTS).map(([k, v]) => `<option value="${k}" ${S.script === k ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
+      <label><h3>Players (one per line, in seat order)</h3><textarea id="names" placeholder="Sophie&#10;Coll&#10;Dom">${esc(S.players.map(p => p.name).join("\n"))}</textarea></label>
+      <div class="row"><button class="btn primary" data-act="save-players">Save players</button>${imp.map((x, i) => `<button class="btn small" data-act="import" data-i="${i}">Use ${x.label}'s players (${x.names.length})</button>`).join("")}</div>
+      <p class="hint">Renaming keeps your notes; removing a player removes their notes.</p></section>
+    <section class="card"><h2>New game</h2><p class="hint">Clears all your notes, and goes back to Day 1. The players and script are kept.</p>
+      <div class="row"><button class="btn danger" data-act="new-game">🗑️ Clear my notes</button></div></section>
+    <footer>Whisper Notes only records what people tell you, and gathers it in 📋 Summary. Working out who's lying is up to you. Your notes stay on this phone. <a href="privacy.html">Privacy notice</a></footer>`;
+}
+function importable() {
+  const out = [];
+  for (const [k, label] of [["botc-table-v1", "Table Notes"], ["botc-notes-v1", "Online Notes"]]) {
+    try { const s = JSON.parse(localStorage.getItem(k)); if (s && s.players && s.players.length) out.push({ label, script: s.script, names: s.players.map(p => p.name) }); } catch (e) {}
+  }
+  return out;
+}
+
+/* ---------- The note sheet: one conversation ---------- */
+function openSheet(pid, noteId) {
+  const n = noteId && S.notes.find(x => x.id === noteId);
+  ui.draft = n ? { id: n.id, pid, day: n.day, claims: [...(n.claims || [])], about: [...(n.about || [])], text: n.text || "" } : { id: "", pid, day: S.day, claims: [], about: [], text: "" };
+  $("sheet").innerHTML = "";   // (so the last note's text isn't carried over)
+  drawSheet(); $("sheet").hidden = false; $("sheet").scrollTop = 0;
+}
+function drawSheet() {
+  const D = ui.draft, p = P(D.pid), sc = SCRIPTS[S.script], prev = notesOf(D.pid).filter(n => n.id !== D.id);
+  const keep = $("noteText") ? $("noteText").value : D.text; D.text = keep;
+  $("sheet").innerHTML = `<div class="wrap">
+    <div class="row"><button class="btn small" data-act="close">✕ Close</button><span class="spacer"></span><b style="font-size:1.2rem">${esc(p.name)}</b><span class="spacer"></span><button class="btn small" data-act="dead" aria-pressed="${!!p.dead}">☠️ ${p.dead ? "Dead" : "Alive"}</button></div>
+    <div class="day"><button class="btn small" data-act="dday" data-v="-1" ${D.day > 1 ? "" : "disabled"} aria-label="Earlier day">◀</button><b>${dayName(D.day)}</b><button class="btn small" data-act="dday" data-v="1" aria-label="Later day">▶</button></div>
+    <section class="card"><h2>They say they're…</h2><p class="hint">Tap one, or more if they gave you a choice. Leave it if they didn't say.</p>
+      ${TEAMS.map(t => `<h3 class="t-${t}">${TEAM_LABEL[t]}</h3><div class="chars">${sc.roles[t].map(([r, ic]) => `<button class="ch" data-act="claim" data-r="${esc(r)}" aria-pressed="${D.claims.includes(r)}"><span class="ico">${ic}</span>${esc(r)}</button>`).join("")}</div>`).join("")}
+      ${(sc.travellers || []).length ? `<details ${D.claims.some(r => (CHAR[r] || {}).team === "traveller") ? "open" : ""}><summary class="hint t-traveller">Travellers</summary><div class="chars" style="margin-top:6px">${sc.travellers.map(([r, ic]) => `<button class="ch" data-act="claim" data-r="${esc(r)}" aria-pressed="${D.claims.includes(r)}"><span class="ico">${ic}</span>${esc(r)}</button>`).join("")}</div></details>` : ""}</section>
+    <section class="card"><h2>What they told me</h2><textarea id="noteText" placeholder="e.g. Their info, what they learned, who they trust…">${esc(D.text)}</textarea>
+      <h3>Was it about anyone?</h3><div class="who">${S.players.filter(q => q.id !== D.pid).map(q => `<button class="btn" data-act="about" data-pid="${q.id}" aria-pressed="${D.about.includes(q.id)}">${esc(q.name)}</button>`).join("")}</div></section>
+    <button class="btn primary" data-act="save-note" style="min-height:56px">💾 ${D.id ? "Save changes" : "Save note"}</button>
+    ${prev.length ? `<section class="card"><h2>Earlier, from ${esc(p.name)}</h2>${prev.map(noteHtml).join("")}</section>` : ""}</div>`;
+}
+const noteHtml = n => `<div class="note"><div class="meta"><b>${dayName(n.day)}</b>${(n.claims || []).map(chip).join("")}</div>${n.text ? `<div class="txt">${esc(n.text)}</div>` : ""}
+  ${(n.about || []).length ? `<div class="hint">About ${esc(n.about.map(nm).join(", "))}</div>` : ""}
+  <div class="acts"><button class="btn small" data-act="edit" data-id="${n.id}">✏️ Edit</button><button class="btn small danger" data-act="del" data-id="${n.id}">🗑️</button></div></div>`;
+function saveNote() {
+  const D = ui.draft; D.text = ($("noteText").value || "").trim();
+  if (!D.text && !D.claims.length && !D.about.length) return toast("Nothing to save yet");
+  const n = { id: D.id || uid(), pid: D.pid, day: D.day, claims: D.claims, about: D.about, text: D.text, at: D.id ? (S.notes.find(x => x.id === D.id) || {}).at || Date.now() : Date.now() };
+  S.notes = [...S.notes.filter(x => x.id !== n.id), n]; save();
+  $("sheet").hidden = true; ui.draft = null; render(); toast(`Saved: ${nm(n.pid)}, ${dayName(n.day)}`);
+}
+
+/* ---------- Copy the summary as text ---------- */
+function summaryText() {
+  return S.players.map(p => { const mine = notesOf(p.id), about = aboutOf(p.id), cl = claimsOf(p.id);
+    if (!mine.length && !about.length) return "";
+    return [`${p.name}${p.dead ? " (dead)" : ""}`, cl.length ? `  Says they are: ${cl.map(x => `${x.r} (${dayName(x.day)})`).join(", ")}` : "",
+      ...mine.filter(n => n.text).map(n => `  ${dayName(n.day)}: ${n.text}${(n.about || []).length ? ` (about ${n.about.map(nm).join(", ")})` : ""}`),
+      ...about.map(n => `  ${nm(n.pid)} said (${dayName(n.day)}): ${n.text || "-"}`)].filter(Boolean).join("\n"); }).filter(Boolean).join("\n\n");
+}
+
+/* ---------- Taps ---------- */
+let toastT = 0;
+function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 1800); }
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, D = ui.draft;
+  switch (a) {
+    case "tab": ui.tab = b.dataset.v; $("sheet").hidden = true; break;
+    case "day": S.day = Math.max(1, S.day + +b.dataset.v); save(); break;
+    case "open": return openSheet(b.dataset.pid);
+    case "close": $("sheet").hidden = true; ui.draft = null; break;
+    case "dday": D.day = Math.max(1, D.day + +b.dataset.v); return drawSheet();
+    case "claim": { const r = b.dataset.r; D.claims = D.claims.includes(r) ? D.claims.filter(x => x !== r) : [...D.claims, r]; return drawSheet(); }
+    case "about": { const q = b.dataset.pid; D.about = D.about.includes(q) ? D.about.filter(x => x !== q) : [...D.about, q]; return drawSheet(); }
+    case "dead": { const p = P(D.pid); p.dead = !p.dead; save(); return drawSheet(); }
+    case "save-note": return saveNote();
+    case "edit": return openSheet(D ? D.pid : S.notes.find(n => n.id === b.dataset.id).pid, b.dataset.id);
+    case "del": { if (!confirm("Delete this note?")) return; S.notes = S.notes.filter(n => n.id !== b.dataset.id); save(); if (D) return drawSheet(); break; }
+    case "sumby": ui.sumBy = b.dataset.v; break;
+    case "copy": try { await navigator.clipboard.writeText(summaryText()); toast("Summary copied"); } catch (err) { toast("Couldn't copy"); } return;
+    case "import": { const x = importable()[+b.dataset.i]; $("names").value = x.names.join("\n"); if (SCRIPTS[x.script]) { S.script = x.script; save(); } return toast(`${x.names.length} players from ${x.label}: tap Save players`); }
+    case "save-players": {
+      const names = $("names").value.split(/\n|,/).map(s => s.trim()).filter(Boolean).slice(0, 20), old = S.players;
+      // Keep each player's notes by matching names (same name, or same seat if renamed)
+      S.players = names.map((name, i) => { const same = old.find(p => p.name.toLowerCase() === name.toLowerCase()) || (old[i] && !names.some(n => n.toLowerCase() === old[i].name.toLowerCase()) ? old[i] : null);
+        return same ? { ...same, name } : { id: uid(), name }; });
+      const ids = new Set(S.players.map(p => p.id));
+      S.notes = S.notes.filter(n => ids.has(n.pid)).map(n => ({ ...n, about: (n.about || []).filter(q => ids.has(q)) }));
+      save(); ui.tab = "talk"; toast(`${S.players.length} players saved`); break;
+    }
+    case "new-game": if (!confirm("Clear all your notes and start a new game?")) return; S.notes = []; S.day = 1; S.players.forEach(p => delete p.dead); save(); toast("Notes cleared"); break;
+    default: return;
+  }
+  render();
+});
+document.addEventListener("change", e => { if (e.target.dataset.act === "script") { S.script = e.target.value; save(); } });
+render();
+</script>
+</body>
+</html>
