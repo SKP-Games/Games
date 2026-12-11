@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Whisper Notes</title>
-<script>window.APP_V = 179;</script>
-<script src="update.js?v=179"></script>
+<script>window.APP_V = 180;</script>
+<script src="update.js?v=180"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -44,18 +44,41 @@ textarea { min-height: 110px; resize: vertical; }
 .day { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .day b { font-family: "IM Fell English SC", Georgia, serif; font-weight: 400; font-size: 1.4rem; min-width: 5.5em; text-align: center; }
 .day .btn { min-width: 46px; }
-/* Players: big buttons, easy to tap one-handed */
-.players { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.pl { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; min-height: 64px; }
-.pl b { font-size: 1.1rem; }
-.pl small { color: var(--muted); font-size: .85rem; }
-.pl.dead { opacity: .6; }
-.pl[aria-pressed="true"] { border-color: var(--demon); background: #3d1a2a; }
+/* The grimoire: the players in a circle, clockwise from the top, as they sit */
+:root { --parch: #efe4c9; --parch-ink: #2a2118; }
+.circle { position: relative; width: 100%; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+.night .circle { background: radial-gradient(circle at 50% 45%, #2a2b5c 0%, #181838 62%, #10102a 100%); border-color: #34336a; }
+.seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
+.seat:disabled { cursor: default; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: var(--parch); color: var(--parch-ink); border: 4px solid #8d826f; display: grid; place-content: center; justify-items: center;
+  text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
+.seat.t-townsfolk .disc { border-color: var(--townsfolk); } .seat.t-outsider .disc { border-color: var(--outsider); } .seat.t-minion .disc { border-color: var(--minion); }
+.seat.t-demon .disc { border-color: var(--demon); } .seat.t-traveller .disc { border-color: var(--traveller); }
+.seat.dead .disc { filter: grayscale(1) brightness(.65); }
+.seat[aria-pressed="true"] .disc { box-shadow: 0 0 0 4px var(--demon), 0 2px 6px rgba(0,0,0,.35); filter: none; }
+.disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; width: auto; }
+.disc .ico .ri { width: 1.15em; height: 1.15em; }
+.disc .nm { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
+.disc .q { font-family: "IM Fell English SC", Georgia, serif; font-size: calc(var(--tok) * .34); color: #8d826f; }
+.disc .skull { font-size: calc(var(--tok) * .38); }
+.plate { color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-weight: 800; font-size: clamp(.7rem, 3cqi, .95rem); max-width: calc(var(--tok) * 1.6);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat.dead .plate { text-decoration: line-through; color: var(--muted); }
+/* A seat's badge (notes, Died, Executed) sits on the token's top-right edge, so it never runs into the next seat */
+.badge { position: absolute; top: -2px; left: calc(50% + var(--tok) * .22); font-size: clamp(.6rem, 2.6cqi, .78rem); font-weight: 800; border-radius: 999px; padding: 0 6px;
+  white-space: nowrap; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.badge.n { background: var(--brass); color: var(--on-brass); border-color: var(--brass); }
+.badge.x { background: var(--demon); color: #fff; border-color: var(--demon); }
+.center { position: absolute; inset: 27%; display: grid; place-content: center; justify-items: center; text-align: center; gap: 6px; }
+.center .ph { font-family: "IM Fell English SC", Georgia, serif; color: var(--brass); font-size: clamp(1.1rem, 6cqi, 1.8rem); }
+.night .center .ph { color: #b9c4ff; }
+.center .hint { font-size: clamp(.75rem, 3.4cqi, .95rem); }
+.center .btn { min-height: 40px; }
 /* The night: who died */
 .night { background: #171633; border-color: #34336a; }
 .night h2 { color: #b9c4ff; }
 .deaths { color: #ffb3c0; font-size: .92rem; }
-.pl .n { justify-self: start; font-size: .78rem; color: var(--on-brass); background: var(--brass); border-radius: 99px; padding: 0 7px; font-weight: 800; }
 /* Characters */
 .chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
 .ch { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: #160d22; cursor: pointer; text-align: left; font-size: .92rem; min-height: 40px; }
@@ -95,7 +118,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="talk"><span>🗣️</span>Talk</button><button data-act="tab" data-v="sum"><span>📋</span>Summary</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=179"></script>
+<script src="characters.js?v=180"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -172,15 +195,30 @@ function render() {
   $("app").innerHTML = head + (ui.tab === "setup" ? setupHtml() : ui.tab === "sum" ? sumHtml() : talkHtml());
 }
 const dayBar = () => `<div class="day"><button class="btn" data-act="day" data-v="-1" aria-label="Back" ${S.day > 1 || !isNight() ? "" : "disabled"}>◀</button><b>${phaseName()}</b><button class="btn" data-act="day" data-v="1" aria-label="Next">▶</button></div>`;
+// The circle of players. how(p) gives each seat its tap action, whether it's picked or can't be tapped, and its badge.
+function grimHtml(how, centre) {
+  const n = S.players.length, tok = n <= 7 ? 19 : n <= 10 ? 16.5 : n <= 13 ? 14 : n <= 16 ? 12 : 9.5, r = n <= 10 ? 39 : 41;
+  const seats = S.players.map((p, i) => {
+    const a = (i / n) * 2 * Math.PI - Math.PI / 2, x = 50 + r * Math.cos(a), y = 50 + r * Math.sin(a);
+    const cl = claimsOf(p.id), last = cl.length ? cl[cl.length - 1].r : "", c = last ? charInfo(last) : null, h = how(p);
+    const word = Math.max(...(last || "x").split(/\s+/).map(w => w.length));
+    return `<button class="seat ${c ? "t-" + (c.team || "townsfolk") : ""} ${p.dead ? "dead" : ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" data-act="${h.act}" data-pid="${p.id}"
+      ${h.pressed != null ? `aria-pressed="${h.pressed}"` : ""} ${h.off ? "disabled" : ""} aria-label="${esc(p.name)}${last ? `, says they're the ${esc(cl.map(x => x.r).join(" or "))}` : ""}${p.dead ? ", dead" : ""}">
+      <span class="disc">${last ? `${c.icon ? `<span class="ico" aria-hidden="true">${c.icon}</span>` : ""}<span class="nm" style="--fs:${Math.min(.17, 1.45 / word).toFixed(3)}">${esc(last)}${cl.length > 1 ? " +" : ""}</span>`
+        : p.dead ? `<span class="skull" aria-hidden="true">☠️</span>` : `<span class="q">?</span>`}</span>
+      <span class="plate">${esc(p.name)}</span>${h.badge || ""}</button>`;
+  }).join("");
+  return `<div class="circle" style="--tok:min(96px, ${tok}cqi)">${seats}<div class="center">${centre}</div></div>`;
+}
+const aliveLine = () => { const a = S.players.filter(p => !p.dead).length; const v = Math.ceil(a / 2); return `${a} alive · ${v} vote${v === 1 ? "" : "s"} to execute`; };
 function talkHtml() {
   if (!S.players.length) return `<div class="card empty">Add the players first, in ⚙️ Setup.</div>`;
   if (isNight()) return nightHtml();
   if (isDusk()) return duskHtml();
   return `${dayBar()}<section class="card"><h2>Who did you speak to?</h2>
-    <div class="players">${S.players.map(p => { const c = claimsOf(p.id), n = notesOf(p.id).length;
-      return `<button class="pl ${p.dead ? "dead" : ""}" data-act="open" data-pid="${p.id}"><b>${p.dead ? "☠️ " : ""}${esc(p.name)}</b>
-        <small>${c.length ? c.map(x => esc(x.r)).join(" / ") : "No claim yet"}</small>${n ? `<span class="n">${n} note${n === 1 ? "" : "s"}</span>` : ""}</button>`; }).join("")}</div>
-    <p class="hint">Tap a player to note what they told you today.</p>
+    ${grimHtml(p => { const n = notesOf(p.id).length; return { act: "open", badge: n ? `<span class="badge n" title="${n} note${n === 1 ? "" : "s"}">${n}</span>` : "" }; },
+      `<span class="ph">${phaseName()}</span><span class="hint">${aliveLine()}</span>`)}
+    <p class="hint">Tap a player to note what they told you, and the character they claim. Seats go clockwise from the top, in the order set in ⚙️ Setup.</p>
     <button class="btn" data-act="day" data-v="1">⚖️ End of the day: who was executed?</button></section>
     <footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your notes stay on this phone.</footer>`;
 }
@@ -188,10 +226,8 @@ function duskHtml() {
   const d = S.day, x = execOn(d), none = !x && (S.exec || {})[d] === "", chosen = x || none;
   return `${dayBar()}<section class="card"><h2>Who was executed today?</h2>
     <p class="hint">Tap the player the town executed, or No one. Tap again to undo.</p>
-    <div class="players"><button class="pl" data-act="exec" data-pid="" aria-pressed="${none}"><b>🙅 No one</b><small>Nobody was executed</small></button>
-    ${S.players.map(p => { const today = p.dead && p.executed === d, before = p.dead && !today;
-      return `<button class="pl ${before ? "dead" : ""}" data-act="exec" data-pid="${p.id}" aria-pressed="${today}" ${before ? "disabled" : ""}><b>${p.dead ? "☠️ " : ""}${esc(p.name)}</b>
-        <small>${today ? "Executed today" : before ? esc(deathNote(p)) : "Alive"}</small></button>`; }).join("")}</div>
+    ${grimHtml(p => { const today = p.dead && p.executed === d; return { act: "exec", pressed: today, off: p.dead && !today, badge: today ? `<span class="badge x">Executed</span>` : "" }; },
+      `<span class="ph">⚖️</span><button class="btn small" data-act="exec" data-pid="" aria-pressed="${none}">🙅 No one</button>`)}
     <button class="btn primary" data-act="day" data-v="1" style="min-height:56px" ${chosen ? "" : "disabled"}>🌙 ${x ? `${esc(x.name)} was executed: go` : none ? "No one was executed: go" : "Choose above, then go"} to Night ${d + 1}</button></section>
     <footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your notes stay on this phone.</footer>`;
 }
@@ -199,9 +235,8 @@ function nightHtml() {
   const n = S.day, died = diedOn(n);
   return `${dayBar()}<section class="card night"><h2>Who died in the night?</h2>
     <p class="hint">When the Storyteller says who died, tap them. Tap again to undo.</p>
-    <div class="players">${S.players.map(p => { const tonight = p.dead && p.died === n, before = p.dead && !tonight;
-      return `<button class="pl ${before ? "dead" : ""}" data-act="died" data-pid="${p.id}" aria-pressed="${tonight}" ${before ? "disabled" : ""}><b>${p.dead ? "☠️ " : ""}${esc(p.name)}</b>
-        <small>${tonight ? "Died tonight" : before ? esc(deathNote(p)) : "Alive"}</small></button>`; }).join("")}</div>
+    ${grimHtml(p => { const tonight = p.dead && p.died === n; return { act: "died", pressed: tonight, off: p.dead && !tonight, badge: tonight ? `<span class="badge x">Died</span>` : "" }; },
+      `<span class="ph">🌙</span><span class="hint">${died.length ? `${died.length} died tonight` : "Tap who died"}</span>`)}
     <button class="btn primary" data-act="dawn" style="min-height:56px">☀️ ${died.length ? `${esc(died.map(p => p.name).join(" and "))} died` : "Nobody died"}: start Day ${n}</button></section>
     <footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your notes stay on this phone.</footer>`;
 }
