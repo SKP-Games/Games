@@ -111,7 +111,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=183) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=184) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -133,7 +133,7 @@ label.field { display: grid; gap: 6px; }
 .side { display: grid; gap: 16px; }
 .circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=183) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=184) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -301,12 +301,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 183;</script>
-<script src="update.js?v=183"></script>
-<script src="characters.js?v=183"></script>
+<script>window.APP_V = 184;</script>
+<script src="update.js?v=184"></script>
+<script src="characters.js?v=184"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=183"></script>
+<script src="net.js?v=184"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -1426,10 +1426,11 @@ function winCheck(ctx = {}) {
   if (ctx.noExec && live.length === 3 && live.some(q => roleOf(q) === "Mayor" && !unreliable(q).length)) return { winner: "good", reason: "Only 3 players are alive, nobody was executed, and the Mayor is alive." };
   return null;
 }
-// Stop the game when someone has won. before is the state to go back to.
+// Stop the game when someone has won. before is the state to go back to. The winner is only the app's suggestion:
+// the Storyteller confirms or changes it, and decides when the TV and the players' phones are told (S.over.announced).
 function checkOver(before, ctx) {
   const w = winCheck(ctx);
-  if (w) { S.over = { ...w, before }; ui.sel = null; }
+  if (w) { S.over = { ...w, suggested: w.winner, announced: false, before }; ui.sel = null; }
 }
 // Reveal each player's character on the Town Square, one at a time, in whatever order makes the best ending
 function revealCard() {
@@ -1447,10 +1448,15 @@ function overHtml() {
       <div class="story-text">${storyHtml()}</div>
       <div class="row"><span class="spacer"></span><button class="btn" data-act="story">Close</button></div>
     </section>`;
+  const told = o.announced !== false, mine = o.winner !== o.suggested;
   return `<div class="grim-wrap">
     <div><section class="card over ${o.winner}">
       <h1>${o.winner === "good" ? "Good wins!" : "Evil wins!"}</h1>
-      <p class="lead">${esc(o.reason)}</p>
+      <p class="lead">${mine ? "Your call." : esc(o.reason)}</p>
+      ${told ? `<p class="hint">📺 Announced on the Town Square and the players' phones.</p>`
+        : `<p class="hint">${mine ? `The app thought ${o.suggested === "good" ? "good" : "evil"} had won (${esc(o.reason)}), and you've changed it.` : "This is what the app worked out. Check it, change it if it's wrong, then announce it when you're ready."} Until then, the TV and the players' phones just say the game is over.</p>
+      <div class="row" role="group" aria-label="Who won"><button class="btn" data-act="over-win" data-v="good" aria-pressed="${o.winner === "good"}">😇 Good wins</button><button class="btn" data-act="over-win" data-v="evil" aria-pressed="${o.winner === "evil"}">😈 Evil wins</button></div>
+      <button class="btn primary huge" data-act="over-announce">📺 Announce: ${o.winner === "good" ? "Good wins!" : "Evil wins!"}</button>`}
       <p class="hint">Reveal the Grimoire: everyone's character is on the circle.</p>
       ${S.townOn ? revealCard() : ""}
       <button class="btn primary huge" data-act="story">📜 Read the story</button>
@@ -1909,11 +1915,12 @@ setInterval(() => {
 // Only public information ever leaves this device: names, deaths, ghost votes, nominations, votes,
 // the timer and the dawn news. Characters are sent only once the game is over, for the reveal.
 function publicState() {
-  const st = { v: 1, script: SCRIPTS[S.script].name, scriptKey: S.script, sheet: !!ui.tvSheet, players: S.players.map(p => ({ id: p.id, name: nameOf(p.id), ...(p.trav ? { trav: roleOf(p.id) || "Traveller" } : {}) })) };
+  const st = { v: 1, music: tvMusic(), script: SCRIPTS[S.script].name, scriptKey: S.script, sheet: !!ui.tvSheet, players: S.players.map(p => ({ id: p.id, name: nameOf(p.id), ...(p.trav ? { trav: roleOf(p.id) || "Traveller" } : {}) })) };
   if (S.over) {
     // Characters go out one at a time, as the Storyteller reveals them
     const shown = S.revealed || [], all = shown.length === S.players.length;
-    return { ...st, mode: "over", winner: S.over.winner, reason: all ? S.over.reason : "", spot: S.spot || null,
+    const told = S.over.announced !== false, why = S.over.winner === S.over.suggested ? S.over.reason : "";
+    return { ...st, mode: "over", winner: told ? S.over.winner : null, reason: told && all ? why : "", spot: S.spot || null,
       dead: S.players.filter(p => S.dead[p.id]).map(p => p.id),
       roles: S.players.filter(p => shown.includes(p.id)).map(p => ({ id: p.id, role: roleOf(p.id), side: sideOf(p.id), dead: !!S.dead[p.id] })) };
   }
@@ -2198,7 +2205,8 @@ function startNomination(by, of) {
 function overState() {
   if (!S.over) return null;
   const shown = S.revealed || [], all = shown.length === S.players.length;
-  return { winner: S.over.winner, reason: all ? S.over.reason : "", spot: S.spot || null, left: S.players.length - shown.length,
+  const told = S.over.announced !== false, why = S.over.winner === S.over.suggested ? S.over.reason : "";
+  return { winner: told ? S.over.winner : null, reason: told && all ? why : "", spot: S.spot || null, left: S.players.length - shown.length,
     roles: S.players.filter(p => shown.includes(p.id)).map(p => ({ id: p.id, role: roleOf(p.id), side: sideOf(p.id), dead: !!S.dead[p.id] })) };
 }
 function lobbyBase() {
@@ -2230,6 +2238,8 @@ setInterval(() => {
 setInterval(() => { const all = ++beat % 5 === 0; townSend(all); sendLobby(all); }, 4000);
 // 📜 Every character on the script and what they do, full screen on the TV (never who has which)
 const sheetBtn = () => `<button class="btn" data-act="tv-sheet" aria-pressed="${!!ui.tvSheet}">📜 ${ui.tvSheet ? "Hide the characters on the TV" : "Show the characters on the TV"}</button>`;
+// The TV's music, as the Storyteller sets it (on by default). at: when it was last changed, so the TV only follows a change.
+const tvMusic = () => S.tvMusic || { on: true, vol: 60, at: 0 };
 function townCard() {
   const url = location.href.replace(/storyteller\.html.*$/, "town.html");
   const n = town.conns.length;
@@ -2248,8 +2258,13 @@ function townCard() {
       <div class="row"><button class="btn danger" data-act="town-stop">Stop sharing</button></div>`
     : `<p class="hint">Show the town what's happening on a TV, projector or spare tablet, live: names, deaths, votes and the timer, but never anyone's character.</p>
       <div class="row"><button class="btn primary" data-act="town-start">Start sharing</button></div>`}
+      <h3>🎵 Music on the TV</h3>
+      <div class="row"><button class="btn" data-act="tv-music" aria-pressed="${tvMusic().on}">🎵 ${tvMusic().on ? "Music: on" : "Music: off"}</button>
+        <input type="range" id="tvVol" min="0" max="100" value="${tvMusic().vol}" aria-label="TV music volume" style="flex:1;min-width:120px;accent-color:var(--brass)" ${tvMusic().on ? "" : "disabled"}></div>
+      <p class="hint">A track for each part of the game, changing by itself: night, dawn, day, votes and the end. If the TV says "Tap to play", tap its screen once.</p>
   </section>`;
 }
+document.addEventListener("change", e => { if (e.target.id === "tvVol") { S.tvMusic = { ...tvMusic(), vol: +e.target.value, at: Date.now() }; save(); render(); } });
 function renderTown() { const box = $("townBox"); if (box) box.innerHTML = ui.townOpen ? townCard() : ""; $("townBtn").classList.toggle("live", !!S.townOn); }
 
 /* ---------- Pass and play ---------- */
@@ -2491,6 +2506,9 @@ document.addEventListener("click", ev => {
       break;
     }
     case "over-undo": S = JSON.parse(S.over.before); ui.story = false; break;
+    case "over-win": S.over.winner = el.dataset.v; break;
+    case "over-announce": S.over.announced = true; break;
+    case "tv-music": S.tvMusic = { ...tvMusic(), on: !tvMusic().on, at: Date.now() }; break;
     case "reveal-one": { const r = S.revealed || [], q = el.dataset.pid; S.revealed = r.includes(q) ? r.filter(x => x !== q) : [...r, q]; if (!r.includes(q)) S.spot = { id: q, at: Date.now() }; break; }
     case "reveal-all": S.revealed = S.players.map(p => p.id); S.spot = null; break;
     case "reveal-none": S.revealed = []; S.spot = null; break;
