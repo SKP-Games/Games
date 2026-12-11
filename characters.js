@@ -197,15 +197,27 @@ SCRIPTS.snv.travellers = [
 const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Undertaker", "Monk", "Ravenkeeper", "Virgin", "Slayer", "Soldier", "Mayor",
   "Butler", "Drunk", "Recluse", "Saint", "Poisoner", "Spy", "Scarlet Woman", "Baron", "Imp", "Scapegoat", "Gunslinger", "Beggar", "Bureaucrat", "Thief"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/ /g, "-")}.svg" alt="" draggable="false">`;
-for (const sc of Object.values(SCRIPTS)) for (const list of [...Object.values(sc.roles), sc.travellers || []]) for (const r of list) {
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/ /g, "-")}.svg?v=194" alt="" draggable="false">`;
+// Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
+// light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
+const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
+for (const sc of Object.values(SCRIPTS)) for (const [t, list] of [...Object.entries(sc.roles), ["traveller", sc.travellers || []]]) for (const r of list) {
   EMOJI[r[0]] = EMOJI[r[0]] || r[1];
-  if (ROLE_ART.includes(r[0]) && !r[1].startsWith("<")) r[1] = roleArt(r[0]);
+  if (r[1].startsWith("<")) continue;
+  r[1] = ROLE_ART.includes(r[0]) ? roleArt(r[0]) : HUE[t] ? `<span class="hue hue-${HUE[t]}">${r[1]}</span>` : r[1];
+}
+// The tints: each symbol is turned to greys, then the greys mapped onto shades of the team's colour
+if (typeof document !== "undefined") {
+  const tint = (id, R, G, B) => `<filter id="hue-${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${R}"/><feFuncG type="table" tableValues="${G}"/><feFuncB type="table" tableValues="${B}"/></feComponentTransfer></filter>`;
+  const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">${tint("tf", "0.03 0.07 0.18 0.55 0.85", "0.13 0.25 0.45 0.75 0.93", "0.28 0.47 0.78 0.95 1")}${tint("os", "0.07 0.12 0.35 0.68 0.92", "0.25 0.38 0.65 0.86 0.97", "0.40 0.56 0.88 0.98 1")}${tint("ev", "0.22 0.42 0.66 0.80 0.93", "0.03 0.05 0.09 0.20 0.55", "0.04 0.06 0.09 0.18 0.5")}</svg>`;
+  const add = () => document.body.insertAdjacentHTML("afterbegin", defs);
+  if (document.body) add(); else document.addEventListener("DOMContentLoaded", add);
 }
 if (typeof document !== "undefined") document.head.insertAdjacentHTML("beforeend", `<style>
   .ri { width: 1.3em; height: 1.3em; vertical-align: -.3em; object-fit: contain; border-radius: 50%; box-sizing: border-box; padding: .06em;
     background: radial-gradient(circle at 40% 32%, #fdf7e8 0%, #efe4c9 55%, #d8c69c 100%); }
   .disc .ri { background: none; padding: 0; width: 1.35em; height: 1.35em; }
+  .hue { display: inline-block; } .hue-tf { filter: url(#hue-tf); } .hue-os { filter: url(#hue-os); } .hue-ev { filter: url(#hue-ev); }
   /* A token face: a big character picture (no white circle), with the name curved along the bottom edge */
   .tf.tf { position: relative; container-type: inline-size; padding: 0; flex-shrink: 0; }
   .tf > .ico.tf-ico { font-size: 43cqi; line-height: 1; transform: translateY(-10cqi); }
