@@ -297,16 +297,16 @@ function lobbyHtml() {
 }
 /* ---------- The music (public domain, CC0: see audio/botc/CREDITS.md) ---------- */
 // A track for each part of the game: the inn while everyone gathers, the market by day, the dark forest by night,
-// a lament for the dawn's deaths (and a rooster to wake everyone), drums for a vote, and a fanfare (or a dirge) at the end.
+// a lament for the dawn's deaths (and a voice to wake everyone), drums for a vote, and a fanfare (or a dirge) at the end.
 const TOWN_TRACKS = { lobby: ["lobby", "The Old Tower Inn"], day: ["day", "Market Day"], dawn: ["dawn", "Lament for a Warrior's Soul"], night: ["night", "Dark Forest"],
   vote: ["vote", "Medieval Battle"], "good-wins": ["good-wins", "Victory"], "evil-wins": ["evil-wins", "Defeat"] };
 let music = null, lastDawn = null, watching = false;
 function musicNow() {
   music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, once: ["good-wins", "evil-wins"], v: 183 });
   if (!G) { watching = false; return music.set("lobby"); }   // the inn, while the TV waits for the Storyteller
-  // The rooster crows when the dawn screen appears (not when the TV joins a game that's already at dawn)
+  // A voice says "It's time to wake up" when the dawn screen appears (not when the TV joins a game that's already at dawn)
   const dawn = G.announce ? G.announce.n : null;
-  if (dawn != null && dawn !== lastDawn && watching) music.effect("rooster");
+  if (dawn != null && dawn !== lastDawn && watching) music.say("It's time to wake up.");
   lastDawn = dawn; watching = true;
   const m = G.mode;
   music.set(m === "over" ? (G.winner === "good" ? "good-wins" : G.winner === "evil" ? "evil-wins" : "day") : G.vote ? "vote" : G.announce ? "dawn" : m === "night" ? "night" : m === "day" ? "day" : "lobby");

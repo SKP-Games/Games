@@ -3,7 +3,7 @@
 // Music starts off; the 🎵 button and the volume are remembered on that screen.
 //   const music = gameMusic({ dir: "audio/esp/", tracks: { lobby: ["lobby", "Electric City"], ... }, store: "esp", side: "right", v: 158 });
 //   music.set("lobby", paused)   (call it whenever the game changes; the same track keeps playing)
-//   music.effect("rooster")      (a one-off sound over the music, from the same folder; only while the music is on)
+//   music.say("It's time to wake up.")   (the device's speaking voice over the music, which dips; only while the music is on)
 // The volume goes through the Web Audio mixer (a gain node), because iPads and iPhones ignore an audio element's own volume.
 function gameMusic(o) {
   const ls = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -42,6 +42,7 @@ function gameMusic(o) {
     return t;
   }
   const level = t => t.g ? t.g.gain.value : t.el.volume;
+  const level0 = () => M.vol * (M.duck ? 0.25 : 1);   // the music's volume, dipped while a voice is speaking
   function fade(t, to, ms, done) {
     if (t.g) {
       const g = t.g.gain, c = M.ctx, at = c.currentTime;
@@ -66,31 +67,43 @@ function gameMusic(o) {
       const t = track(key); M.cur = t; M.key = key;
       t.el.play().then(() => { if (M.cur !== t) return;
         if (t.g && M.ctx.state !== "running") { t.el.pause(); M.blocked = true; M.key = null; M.cur = null; return ui(); }   // the mixer is still asleep: wait for a tap
-        M.blocked = false; if (M.paused) t.el.pause(); else fade(t, M.vol, 1500); ui(); })
+        M.blocked = false; if (M.paused) t.el.pause(); else fade(t, level0(), 1500); ui(); })
         .catch(() => { if (M.cur === t) { M.blocked = true; M.key = null; M.cur = null; } ui(); });
     } else if (M.cur) {
       const t = M.cur;
       if (paused && !t.el.paused) fade(t, 0, 500, () => { if (M.paused && M.cur === t) t.el.pause(); });
-      else if (!paused && t.el.paused) { t.el.play().catch(() => {}); fade(t, M.vol, 800); }
+      else if (!paused && t.el.paused) { t.el.play().catch(() => {}); fade(t, level0(), 800); }
     }
     ui();
   }
   btn.addEventListener("click", () => { M.on = !(M.on && !M.blocked); M.blocked = false; ls.set(o.store + "-music", M.on ? "on" : "off"); if (M.on) mixer(); apply(); });
-  vol.addEventListener("input", () => { M.vol = vol.value / 100; ls.set(o.store + "-vol", vol.value); if (M.cur && !M.cur.el.paused) fade(M.cur, M.vol, 80); });
+  vol.addEventListener("input", () => { M.vol = vol.value / 100; ls.set(o.store + "-vol", vol.value); if (M.cur && !M.cur.el.paused) fade(M.cur, level0(), 80); });
   // If the music was left on, the browser may wait for a tap before it can play: any tap on the screen will do
   const wake = e => { if (M.on && M.blocked && !box.contains(e.target)) { M.blocked = false; mixer(); apply(); } };
   ["click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, wake, true));
+  // The most natural English voice on the device: the "natural", "enhanced" or "premium" ones first, British before others
+  function bestVoice(list) {
+    const en = (list || []).filter(v => /^en[-_]/i.test(v.lang));
+    const score = v => (/natural|neural|enhanced|premium|online/i.test(v.name) ? 8 : 0) + (/^en[-_]GB/i.test(v.lang) ? 4 : /^en[-_](IE|AU|NZ)/i.test(v.lang) ? 2 : 0)
+      + (/google uk|daniel|serena|kate|sonia|libby|ryan|arthur|martha|stephanie/i.test(v.name) ? 3 : 0) + (v.localService ? 1 : 0) - (/compact|espeak|eloquence|novelty|bad news|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph/i.test(v.name) ? 20 : 0);
+    return en.sort((a, b) => score(b) - score(a))[0] || null;
+  }
+  if (window.speechSynthesis) window.speechSynthesis.getVoices();   // (some browsers only load their voices when first asked)
   ui();
   return {
     set(key, paused) { M.want = key; M.paused = !!paused; apply(); },
-    // A one-off sound over the music (the Town Square's rooster at dawn): only while the music is on, at the music's volume
-    effect(name) {
-      if (!M.on || M.blocked) return false;
-      const el = new Audio(`${o.dir}${name}.mp3${o.v ? `?v=${o.v}` : ""}`), ctx = mixer(); let g = null;
-      if (ctx && ctx.state === "running") { try { const src = ctx.createMediaElementSource(el); g = ctx.createGain(); g.gain.value = M.vol; src.connect(g).connect(ctx.destination); } catch (e) { g = null; } }
-      if (!g) el.volume = M.vol;
-      el.play().catch(() => {}); M.fx = el; return true;
+    // A voice over the music (the Town Square's "It's time to wake up" at dawn), in the device's own speaking voice:
+    // only while the music is on. The music dips while it speaks. Picks the most natural English voice the device has.
+    say(text) {
+      const sy = window.speechSynthesis;
+      if (!M.on || M.blocked || !sy || !window.SpeechSynthesisUtterance) return false;
+      const u = new SpeechSynthesisUtterance(text), v = bestVoice(sy.getVoices());
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+      u.rate = 0.92; u.volume = Math.min(1, 0.4 + M.vol);
+      const dip = on => { M.duck = on; if (M.cur && !M.cur.el.paused) fade(M.cur, level0(), on ? 400 : 1200); };
+      u.onstart = () => dip(true); u.onend = u.onerror = () => dip(false);
+      sy.cancel(); sy.speak(u); M.said = text; return true;
     },
-    state: () => ({ on: M.on, key: M.key, playing: !!(M.cur && !M.cur.el.paused), vol: M.cur ? level(M.cur) : 0, t: M.cur ? M.cur.el.currentTime : 0, blocked: M.blocked, label: btn.textContent, now: now.textContent, mixer: !!(M.cur && M.cur.g), fx: M.fx ? M.fx.src : "" })
+    state: () => ({ on: M.on, key: M.key, playing: !!(M.cur && !M.cur.el.paused), vol: M.cur ? level(M.cur) : 0, t: M.cur ? M.cur.el.currentTime : 0, blocked: M.blocked, label: btn.textContent, now: now.textContent, mixer: !!(M.cur && M.cur.g), said: M.said || "", duck: !!M.duck })
   };
 }
