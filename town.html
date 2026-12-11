@@ -30,6 +30,13 @@ body { margin: 0; background: radial-gradient(circle at 50% 40%, #3b2858 0%, #1e
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .screen { position: fixed; inset: 0; padding: 2vmin 3vmin; display: grid; }
+/* Changing scene (night, dawn, day, a vote, the reveal…): the old screen fades out, then the new one fades in */
+.screen.leaving { z-index: 5; pointer-events: none; animation: sceneOut .7s ease forwards; }
+.screen.arriving { animation: sceneIn .7s ease .55s both; }
+.screen.arriving .spot-tok, .screen.arriving .won { animation-delay: .55s; }
+@keyframes sceneOut { to { opacity: 0; } }
+@keyframes sceneIn { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .screen.leaving { display: none; } .screen.arriving { animation: none; } }
 h1, h2 { font-family: var(--font-display); font-weight: 400; color: var(--brass); margin: 0; }
 h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; color: #e3c46e; background: url(img/gold.webp) center / cover; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(.04em .07em 0 rgba(12,6,3,.95)); }
 
@@ -47,9 +54,9 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 /* The game */
 .game { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3vmin; align-items: center; }
 @media (orientation: portrait) { .game { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; overflow: auto; } body { overflow: auto; } }
-.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=192) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=193) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=192) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=193) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
 .disc .nm { font-family: var(--font-display); font-size: calc(var(--tok) * var(--fs)); overflow-wrap: anywhere; }
 .disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; }
 .disc .rl { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
@@ -127,7 +134,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .spot { background: radial-gradient(circle at 50% 35%, #2a3f73 0%, #12203f 60%, #070b17 100%); }
 .spot.evil { background: radial-gradient(circle at 50% 35%, #8a1a2c 0%, #4a0c17 55%, #24050b 100%); }
 .spot p { font-size: clamp(1.6rem, 4vw, 3rem); margin: 0; }
-.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=192) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
+.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=193) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
@@ -178,12 +185,12 @@ header h1 { line-height: 0; }
 <a class="back-btn on" id="backBtn" href="botc.html">← BoTC apps</a>
 <div id="app"></div>
 <div class="corner" id="corner" hidden><span class="dot" id="dot"></span><span id="cstat"></span><button id="sheetBtn">Characters</button><button id="fsBtn">Full screen</button><button id="leaveBtn">Change code</button></div>
-<script>window.APP_V = 192;</script>
-<script src="update.js?v=192"></script>
-<script src="characters.js?v=192"></script>
-<script src="music.js?v=192"></script>
+<script>window.APP_V = 193;</script>
+<script src="update.js?v=193"></script>
+<script src="characters.js?v=193"></script>
+<script src="music.js?v=193"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=192"></script>
+<script src="net.js?v=193"></script>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -336,7 +343,7 @@ const TOWN_TRACKS = { lobby: ["lobby", "The Old Tower Inn"], day: ["day", "Marke
   vote: ["vote", "Medieval Battle"], "good-wins": ["good-wins", "Victory"], "evil-wins": ["evil-wins", "Defeat"] };
 let music = null, musicAt = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 192 });
+  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 193 });
   if (!G) return music.set("lobby");   // the inn, while the TV waits for the Storyteller
   // The Storyteller's 🎵 switch and volume: followed whenever they change it (someone at the TV can still change it here)
   if (G.music && G.music.at !== musicAt) { if (musicAt !== null || G.music.at) music.control(G.music.on, G.music.vol); musicAt = G.music.at; }
@@ -347,7 +354,26 @@ function musicNow() {
 let backTimer = 0;
 const backShow = () => { const b = $("backBtn"); b.classList.add("on"); clearTimeout(backTimer); if (G) backTimer = setTimeout(() => b.classList.remove("on"), 3000); };
 ["mousemove", "pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, backShow, { passive: true }));
+// Draw the screen, fading from the last one when the scene changes (but not for updates within a scene)
+let sceneKey = "", leaving = null, fadeAt = 0, fadeTimer = 0;
+const FADE_MS = 1250;
 function render() {
+  const app = $("app"), old = app.firstElementChild;
+  draw();
+  const cur = app.firstElementChild;
+  if (!cur) return;
+  const key = [...cur.classList].filter(c => !["low", "up", "arriving"].includes(c)).join(" ") + "|" + (G ? G.mode : "") + "|" + (G && G.spot && G.mode === "over" && spotOn() ? G.spot.id : "");
+  if (sceneKey && key !== sceneKey && old && old !== cur) { leaving = old; fadeAt = Date.now(); }
+  sceneKey = key;
+  const t = Date.now() - fadeAt;
+  if (!leaving || t >= FADE_MS) { leaving = null; return; }
+  // Mid-fade (a new scene, or an update that redrew it): put the old screen back on top, carrying on where the fade had got to
+  leaving.classList.add("leaving"); leaving.classList.remove("arriving"); leaving.inert = true; leaving.setAttribute("aria-hidden", "true");
+  leaving.style.animationDelay = `-${t}ms`; app.appendChild(leaving);
+  cur.classList.add("arriving"); cur.style.animationDelay = `${550 - t}ms`;
+  clearTimeout(fadeTimer); fadeTimer = setTimeout(() => { if (leaving) leaving.remove(); leaving = null; }, FADE_MS - t + 50);
+}
+function draw() {
   const app = $("app");
   musicNow();
   if (!G) { clearTimeout(backTimer); $("backBtn").classList.add("on"); } else if (!backTimer) backShow();
