@@ -191,13 +191,45 @@ SCRIPTS.snv.travellers = [
   ["Bone Collector", "⚱️", "Once per game, at night*, choose a dead player: they regain their ability until dusk."],
   ["Deviant", "🤡", "If you were funny today, you cannot die by exile."]
 ];
-// Our own character icons, drawn for these apps: Trouble Brewing and its Travellers. Good characters are blue,
+// More scripts made only from characters above. Each one names its characters; their symbols and abilities come from
+// the scripts above. [key, name, note, { team: [names] }, recommended Travellers]
+const findChar = n => {
+  for (const sc of Object.values(SCRIPTS)) for (const list of [...Object.values(sc.roles), sc.travellers || []]) { const r = list.find(x => x[0] === n); if (r) return r; }
+  throw new Error(`No character called ${n}`);
+};
+for (const [key, name, roles, travellers] of [
+  ["twv", "Trouble with Violets", {
+    townsfolk: ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Undertaker", "Monk", "Ravenkeeper", "Virgin", "Slayer", "Soldier", "Mayor"],
+    outsider: ["Butler", "Drunk", "Recluse", "Saint"],
+    minion: ["Evil Twin", "Witch", "Cerenovus", "Pit-Hag"],
+    demon: ["Fang Gu", "Vigormortis", "No Dashii", "Vortox"] }],
+  ["sp", "Strings Pulling", {
+    townsfolk: ["Investigator", "Chef", "Washerwoman", "Librarian", "Empath", "Fortune Teller", "Undertaker", "Monk", "Slayer", "Soldier", "Ravenkeeper", "Virgin", "Mayor"],
+    outsider: ["Butler", "Saint", "Recluse", "Drunk"],
+    minion: ["Poisoner", "Spy", "Baron", "Scarlet Woman", "Marionette"],
+    demon: ["Imp"] }],
+  ["ecp", "Everyone Can Play (by Ben Burns)", {
+    townsfolk: ["Librarian", "Clockmaker", "Grandmother", "Fortune Teller", "Empath", "Monk", "Undertaker", "Gambler", "Artist", "Slayer", "Fool", "Ravenkeeper", "Mayor"],
+    outsider: ["Drunk", "Recluse", "Saint", "Moonchild"],
+    minion: ["Baron", "Poisoner", "Assassin", "Devil's Advocate", "Spy", "Scarlet Woman"],
+    demon: ["Imp"] }],
+  ["db", "Double Brewing (by ericmw)", {
+    townsfolk: ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Undertaker", "Innkeeper", "Ravenkeeper", "Gambler", "Slayer", "Fool", "Mayor"],
+    outsider: ["Moonchild", "Recluse", "Drunk", "Klutz"],
+    minion: ["Spy", "Scarlet Woman", "Assassin", "Godfather"],
+    demon: ["Imp", "No Dashii"] },
+    ["Bureaucrat", "Bone Collector", "Apprentice", "Judge", "Beggar"]]
+]) SCRIPTS[key] = { name, roles: Object.fromEntries(Object.entries(roles).map(([t, ns]) => [t, ns.map(findChar)])), ...(travellers ? { travellers: travellers.map(findChar) } : {}) };
+// Our own character icons, drawn for these apps: Trouble Brewing, its Travellers, and the characters of the extra scripts. Good characters are blue,
 // evil ones red, and Travellers (who can be either) half and half. They sit on parchment, like a real token.
 // Other characters keep their symbols. Each character's .emoji is a symbol for plain-text places (a <select>).
 const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Undertaker", "Monk", "Ravenkeeper", "Virgin", "Slayer", "Soldier", "Mayor",
-  "Butler", "Drunk", "Recluse", "Saint", "Poisoner", "Spy", "Scarlet Woman", "Baron", "Imp", "Scapegoat", "Gunslinger", "Beggar", "Bureaucrat", "Thief"];
+  "Butler", "Drunk", "Recluse", "Saint", "Poisoner", "Spy", "Scarlet Woman", "Baron", "Imp", "Scapegoat", "Gunslinger", "Beggar", "Bureaucrat", "Thief",
+  // Drawn for Trouble with Violets, Strings Pulling, Everyone Can Play and Double Brewing
+  "Clockmaker", "Grandmother", "Gambler", "Artist", "Fool", "Innkeeper", "Moonchild", "Klutz", "Evil Twin", "Witch", "Cerenovus", "Pit-Hag", "Marionette",
+  "Assassin", "Devil's Advocate", "Godfather", "Fang Gu", "Vigormortis", "No Dashii", "Vortox", "Bone Collector", "Apprentice", "Judge"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/ /g, "-")}.svg?v=194" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=195" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
