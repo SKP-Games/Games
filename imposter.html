@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/imposter-icon-64.png">
 <link rel="apple-touch-icon" href="img/imposter-icon-180.png">
 <title>The Imposter</title>
-<script>window.APP_V = 193;</script>
-<script src="update.js?v=193"></script>
+<script>window.APP_V = 194;</script>
+<script src="update.js?v=194"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="imposter.css?v=193">
+<link rel="stylesheet" href="imposter.css?v=194">
 <style>
 /* The phone: your secret word, your turn to ask, your vote, and the scores */
 .brand { display: flex; align-items: center; gap: 10px; }
@@ -33,8 +33,8 @@
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
-<script src="vendor/firebase.js?v=193"></script>
-<script src="imposter.js?v=193"></script>
+<script src="vendor/firebase.js?v=194"></script>
+<script src="imposter.js?v=194"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -78,7 +78,7 @@ function render() {
   draw();
   if (keep && $(keep[0])) { $(keep[0]).value = keep[1]; $(keep[0]).focus(); }
 }
-const head = () => `<div class="brand"><h1><img class="wordmark" src="img/imposter-wordmark.webp?v=193" alt="The Imposter" width="930" height="370" style="width:min(210px,58vw)"></h1>
+const head = () => `<div class="brand"><h1><img class="wordmark" src="img/imposter-wordmark.webp?v=194" alt="The Imposter" width="930" height="370" style="width:min(210px,58vw)"></h1>
   ${S.pid && S.G && S.G.status === "running" ? `<button class="btn small" data-act="cover" aria-label="Cover the screen">🙈 Cover</button>` : ""}</div>`;
 function draw() {
   const app = $("app"), G = S.G;
@@ -97,7 +97,7 @@ function draw() {
   app.innerHTML = h + `<footer>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>`;
 }
 function joinForm(withCode) {
-  return `<img src="img/imposter-emblem.webp?v=193" alt="" width="552" height="356" style="width:200px;height:auto;margin:0 auto;display:block">
+  return `<img src="img/imposter-emblem.webp?v=194" alt="" width="552" height="356" style="width:200px;height:auto;margin:0 auto;display:block">
     <section class="card"><h2>Join a game</h2>
     ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b>${esc(S.gid)}</b></p>`}
     <input id="name" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${esc(LS.get("imp-name"))}">
