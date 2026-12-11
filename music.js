@@ -3,6 +3,7 @@
 // Music starts off; the 🎵 button and the volume are remembered on that screen.
 //   const music = gameMusic({ dir: "audio/esp/", tracks: { lobby: ["lobby", "Electric City"], ... }, store: "esp", side: "right", v: 158 });
 //   music.set("lobby", paused)   (call it whenever the game changes; the same track keeps playing)
+//   music.effect("rooster")      (a one-off sound over the music, from the same folder; only while the music is on)
 // The volume goes through the Web Audio mixer (a gain node), because iPads and iPhones ignore an audio element's own volume.
 function gameMusic(o) {
   const ls = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -82,6 +83,14 @@ function gameMusic(o) {
   ui();
   return {
     set(key, paused) { M.want = key; M.paused = !!paused; apply(); },
-    state: () => ({ on: M.on, key: M.key, playing: !!(M.cur && !M.cur.el.paused), vol: M.cur ? level(M.cur) : 0, t: M.cur ? M.cur.el.currentTime : 0, blocked: M.blocked, label: btn.textContent, now: now.textContent, mixer: !!(M.cur && M.cur.g) })
+    // A one-off sound over the music (the Town Square's rooster at dawn): only while the music is on, at the music's volume
+    effect(name) {
+      if (!M.on || M.blocked) return false;
+      const el = new Audio(`${o.dir}${name}.mp3${o.v ? `?v=${o.v}` : ""}`), ctx = mixer(); let g = null;
+      if (ctx && ctx.state === "running") { try { const src = ctx.createMediaElementSource(el); g = ctx.createGain(); g.gain.value = M.vol; src.connect(g).connect(ctx.destination); } catch (e) { g = null; } }
+      if (!g) el.volume = M.vol;
+      el.play().catch(() => {}); M.fx = el; return true;
+    },
+    state: () => ({ on: M.on, key: M.key, playing: !!(M.cur && !M.cur.el.paused), vol: M.cur ? level(M.cur) : 0, t: M.cur ? M.cur.el.currentTime : 0, blocked: M.blocked, label: btn.textContent, now: now.textContent, mixer: !!(M.cur && M.cur.g), fx: M.fx ? M.fx.src : "" })
   };
 }
