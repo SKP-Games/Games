@@ -206,7 +206,21 @@ if (typeof document !== "undefined") document.head.insertAdjacentHTML("beforeend
   .ri { width: 1.3em; height: 1.3em; vertical-align: -.3em; object-fit: contain; border-radius: 50%; box-sizing: border-box; padding: .06em;
     background: radial-gradient(circle at 40% 32%, #fdf7e8 0%, #efe4c9 55%, #d8c69c 100%); }
   .disc .ri { background: none; padding: 0; width: 1.35em; height: 1.35em; }
+  /* A token face: a big character picture (no white circle), with the name curved along the bottom edge */
+  .tf.tf { position: relative; container-type: inline-size; padding: 0; flex-shrink: 0; }
+  .tf > .ico.tf-ico { font-size: 43cqi; line-height: 1; transform: translateY(-10cqi); }
+  .tf > .ico.tf-ico .ri { background: none; padding: 0; width: 1.3em; height: 1.3em; vertical-align: top; filter: drop-shadow(0 .6cqi .5cqi rgba(60, 40, 10, .35)); }
+  .tf > .tf-name { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .tf-name text { fill: currentColor; font-family: var(--font-display), "IM Fell English SC", Georgia, serif; font-weight: 700; letter-spacing: .03em; }
 </style>`);
+// The character's picture and its name curved along the bottom of a round token (the token gets class "tf")
+let tfN = 0;
+function tokenFace(role, label) {
+  const c = CHAR[role] || {}, name = label || role || "", id = "tfa" + (++tfN);
+  const fs = Math.min(22, 125 / Math.max(5, name.length * .55)).toFixed(1);
+  const safe = name.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  return `${c.icon ? `<span class="ico tf-ico" aria-hidden="true">${c.icon}</span>` : ""}<svg class="tf-name" viewBox="0 0 100 100" role="img" aria-label="${safe}"><path id="${id}" d="M 8 50 A 42 42 0 0 0 92 50" fill="none"/><text font-size="${fs}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${safe}</textPath></text></svg>`;
+}
 const TEAMS = ["townsfolk", "outsider", "minion", "demon"];
 const TEAM_LABEL = { townsfolk: "Townsfolk", outsider: "Outsiders", minion: "Minions", demon: "Demon", traveller: "Travellers" };
 const TEAM_ONE = { townsfolk: "Townsfolk", outsider: "Outsider", minion: "Minion", demon: "Demon", traveller: "Traveller" };

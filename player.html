@@ -117,9 +117,9 @@ label.field, .field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.15fr) minmax(330px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=188) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=189) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=188) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--unsure); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=189) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--unsure); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.trust .disc { border-color: var(--good); } .seat.suspect .disc { border-color: var(--evil); } .seat.demon .disc { border-color: var(--demon); border-width: 6px; }
 .seat.me .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.sel .disc { box-shadow: 0 0 0 4px var(--fg); }
@@ -228,7 +228,7 @@ label.field, .field { display: grid; gap: 6px; }
 .night-ov .tiles { width: 100%; }
 .night-ov .tile { color: inherit; } .night-ov .tile[aria-pressed="true"] { color: var(--parch-ink); }
 .night-ov .btn.huge { font-size: 1.4rem; min-height: 70px; padding: 14px 32px; }
-.night-ov .big-tok { width: min(280px, 72vw); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=188) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; font-family: var(--font-display); font-size: 1.8rem; }
+.night-ov .big-tok { width: min(280px, 72vw); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=189) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; font-family: var(--font-display); font-size: 1.8rem; }
 .night-ov .big-tok .ico { font-size: 4rem; line-height: 1.1; }
 .night-ov .ability { background: var(--surface); border-radius: 12px; padding: 12px 16px; max-width: 520px; font-size: 1.15rem; }
 .night-ov .spy .circle { max-width: 100%; }
@@ -271,7 +271,7 @@ body.has-handbar .wrap { padding-bottom: 160px; }
 .reveal { text-align: center; justify-items: center; }
 .reveal .lead { font-size: 1.3rem; }
 .btn.huge { font-size: 1.2rem; min-height: 60px; padding: 12px 28px; }
-.token-big { width: min(300px, 74vw); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=188) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 6px; font-family: var(--font-display); font-size: 2rem; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .45s ease; }
+.token-big { width: min(300px, 74vw); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=189) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 6px; font-family: var(--font-display); font-size: 2rem; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .45s ease; }
 .token-big .ico { font-size: 5rem; line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
 .welcome { text-align: center; justify-items: center; padding: 28px 18px; }
@@ -315,11 +315,11 @@ header h1 { line-height: 0; }
   <div id="nightBox" class="night-ov" hidden role="dialog" aria-modal="true" aria-label="Night"></div>
   <footer class="brand"><img class="wordmark" style="width:min(300px,80%);height:auto" src="img/botc-logo.webp" alt="Blood on the Clocktower" width="1200" height="262"><img class="ccc" style="width:130px;max-width:45%;height:auto" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><span><i>Blood on the Clocktower</i> and its character names belong to The Pandemonium Institute. Unofficial fan-made tool; the symbols are our own. <a href="privacy.html">Privacy notice</a></span></footer>
 </div>
-<script>window.APP_V = 188;</script>
-<script src="update.js?v=188"></script>
-<script src="characters.js?v=188"></script>
+<script>window.APP_V = 189;</script>
+<script src="update.js?v=189"></script>
+<script src="characters.js?v=189"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=188"></script>
+<script src="net.js?v=189"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -440,7 +440,7 @@ function revealHtml() {
     <button class="btn primary huge" data-act="peek">Show me</button></section>${unseatHint()}`;
   return `<section class="card reveal">
     <p class="lead">You are the</p>
-    <div class="token-big ${evil ? "evil" : c.team}"><span class="ico" aria-hidden="true">${c.icon}</span><span>${esc(S.role)}</span></div>
+    <div class="token-big tf ${evil ? "evil" : c.team}">${tokenFace(S.role)}</div>
     <p class="lead"><span class="t-${c.team}" style="font-weight:800">${TEAM_LABEL[c.team] ? TEAM_LABEL[c.team].replace(/s$/, "") : ""}</span> · <b style="color:var(--${evil ? "evil" : "good"})">${evil ? "Evil" : "Good"}</b></p>
     ${c.text ? `<p class="ability">${esc(c.text)}${c.text.includes("night*") ? "<small>* not the first night</small>" : ""}</p>` : ""}
     <div class="row" style="justify-content:center"><button class="btn" data-act="unpeek">Hide it</button><button class="btn primary" data-act="to-grim">Open my Grimoire →</button></div>
@@ -477,7 +477,7 @@ function circleHtml() {
     const word = Math.max(...(role || "x").split(/\s+/).map(w => w.length));
     const read = me ? (S.side === "evil" ? "suspect" : "trust") : A.read;
     return `<button class="seat ${read} ${me ? "me" : ""} ${A.dead ? "dead" : ""} ${ui.sel === p.id ? "sel" : ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" data-act="sel" data-pid="${p.id}" aria-label="Seat ${i + 1}: ${esc(nameOf(p.id))}${role ? `, ${me ? "you are" : "claims"} the ${esc(role)}` : ""}">
-      <span class="disc">${c ? `<span class="ico" aria-hidden="true">${c.icon}</span><span class="nm" style="--fs:${Math.min(.17, 1.45 / word).toFixed(3)}">${esc(role)}</span>` : `<span class="q">?</span>`}</span>
+      <span class="disc ${c ? "tf" : ""}">${c ? tokenFace(role) : `<span class="q">?</span>`}</span>
       <span class="plate">${me ? "★ " : ""}${A.trav ? "✈️ " : ""}${esc(nameOf(p.id))}</span>
       ${A.read === "demon" && !me ? `<span class="badge demon">Demon?</span>` : A.dead && !A.ghost ? `<span class="badge">👻 vote</span>` : ""}
     </button>`;
@@ -576,7 +576,7 @@ function evilCircle() {
     const cls = mate ? "team" : `t-${A.threat || "none"}`;
     const badge = mate && claimOf(p.id) ? `<span class="badge">as ${esc(claimOf(p.id))}</span>` : !mate && A.threat === "target" ? `<span class="badge demon">🎯 Target</span>` : A.dead && !A.ghost ? `<span class="badge">👻 vote</span>` : "";
     return `<button class="seat ${cls} ${me ? "me" : ""} ${A.dead ? "dead" : ""} ${ui.sel === p.id ? "sel" : ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" data-act="sel" data-pid="${p.id}" aria-label="Seat ${i + 1}: ${esc(nameOf(p.id))}${mate ? ", on your team" : ""}${role ? `, ${esc(role)}` : ""}">
-      <span class="disc">${c ? `<span class="ico" aria-hidden="true">${c.icon}</span><span class="nm" style="--fs:${Math.min(.17, 1.45 / word).toFixed(3)}">${esc(role)}</span>` : `<span class="q">${mate ? "😈" : "?"}</span>`}</span>
+      <span class="disc ${c ? "tf" : ""}">${c ? tokenFace(role) : `<span class="q">${mate ? "😈" : "?"}</span>`}</span>
       <span class="plate">${me ? "★ " : ""}${A.trav ? "✈️ " : ""}${esc(nameOf(p.id))}</span>
       ${badge}
     </button>`;
@@ -1098,7 +1098,7 @@ function overHtml(lb, me) {
     const ang = (i / n) * 2 * Math.PI - Math.PI / 2, x = 50 + 39 * Math.cos(ang), y = 50 + 39 * Math.sin(ang), r = byId[p.id], c = r && CHAR[r.role];
     const word = r ? Math.max(...r.role.split(/\s+/).map(w => w.length)) : 1, dead = r ? r.dead : p.dead;
     return `<span class="seat ${r ? (r.side === "evil" ? "suspect" : "trust") : ""} ${p.id === me ? "me" : ""} ${dead ? "dead" : ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
-      <span class="disc">${r ? `<span class="ico" aria-hidden="true">${c ? c.icon : ""}</span><span class="nm" style="--fs:${Math.min(.17, 1.45 / word).toFixed(3)}">${esc(r.role)}</span>` : `<span class="q">?</span>`}</span>
+      <span class="disc ${r ? "tf" : ""}">${r ? tokenFace(r.role) : `<span class="q">?</span>`}</span>
       <span class="plate">${p.id === me ? "★ " : ""}${nm(p.id)}</span></span>`; }).join("");
   // Until the Storyteller announces the winner (o.winner is empty), the phone only says the game is over
   const W = o.winner;
