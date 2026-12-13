@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1027">
+<link rel="icon" type="image/png" href="img/icon-180.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<title>Casebook</title>
+<script>window.APP_V = 196;</script>
+<script src="update.js?v=196"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+/* Casebook: a player's notes, sorted the critical-realist way.
+   📥 Empirical: what you saw and were told. 📅 Actual: what happened. 🧩 Real: what might be behind it (your worlds).
+   🔎 Retroduction: what would have to be true for the surprises to happen.
+   The app checks evidence against each world; it never says who the Demon is. Everything stays on this device. */
+:root { --bg: #1a1027; --surface: #271a3a; --surface-2: #33234b; --line: #4b3768; --fg: #efe8f7; --muted: #b4a5ca; --brass: #d9b45a; --on-brass: #1a1408;
+  --townsfolk: #6aa6f0; --outsider: #7cc8f0; --minion: #ec6a7e; --demon: #e0465f; --traveller: #c8a6f0; --ok: #7fd49a; --warn: #f0c35a; --bad: #ff8a9b; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; background: radial-gradient(circle at 50% 0%, #2e1d45 0%, var(--bg) 60%) fixed; background-color: var(--bg); color: var(--fg);
+  font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; font-size: 18px; line-height: 1.35; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.wrap { width: min(560px, 100%); margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom)); display: grid; gap: 12px; align-content: start; }
+.cols { display: grid; gap: 12px; align-items: start; }
+@media (min-width: 820px) { .wrap { width: min(1040px, 100%); padding-left: 22px; padding-right: 22px; } .cols { grid-template-columns: 1fr 1fr; } nav { padding-left: max(8px, calc(50% - 420px)); padding-right: max(8px, calc(50% - 420px)); } }
+header { display: flex; align-items: center; gap: 10px; }
+header h1 { flex: 1; margin: 0; font-family: "UnifrakturMaguntia", serif; font-weight: 400; font-size: 2rem; color: var(--brass); text-shadow: 0 2px 0 #000; }
+header .layer { color: var(--muted); font-weight: 800; font-size: .95rem; }
+.back { color: var(--muted); text-decoration: none; font-weight: 700; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+h2 { margin: 0; font-family: "IM Fell English SC", Georgia, serif; font-weight: 400; font-size: 1.35rem; color: var(--brass); }
+h3 { margin: 4px 0 0; font-size: .95rem; color: var(--muted); font-weight: 700; }
+p { margin: 0; }
+.hint { color: var(--muted); font-size: .92rem; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 14px; min-height: 46px; font-weight: 800; cursor: pointer; }
+.btn.primary { background: var(--brass); color: var(--on-brass); border-color: var(--brass); }
+.btn.small { min-height: 36px; padding: 6px 10px; font-size: .92rem; }
+.btn.tiny { min-height: 30px; padding: 2px 8px; font-size: .85rem; border-radius: 9px; }
+.btn.danger { border-color: #7a2236; color: #ffb3c0; }
+.btn[aria-pressed="true"] { border-color: var(--brass); background: #4a3a1a; }
+.btn:disabled { opacity: .45; cursor: default; }
+textarea, select, input { width: 100%; background: #160d22; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+textarea { min-height: 80px; resize: vertical; }
+label { display: grid; gap: 4px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.ch { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: #160d22; cursor: pointer; text-align: left; font-size: .92rem; min-height: 40px; }
+.ch[aria-pressed="true"] { border-color: var(--brass); background: #4a3a1a; }
+.ico { width: 1.4em; text-align: center; flex: none; }
+.ico .ri { width: 1.3em; height: 1.3em; vertical-align: -.25em; }
+.t-townsfolk { color: var(--townsfolk); } .t-outsider { color: var(--outsider); } .t-minion { color: var(--minion); } .t-demon { color: var(--demon); } .t-traveller { color: var(--traveller); }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); background: #160d22; font-size: .88rem; white-space: nowrap; }
+.chip .ico { width: 1.2em; } .chip .ico .ri { width: 1.15em; height: 1.15em; }
+.who { display: flex; flex-wrap: wrap; gap: 6px; }
+.who .btn { min-height: 38px; padding: 4px 10px; font-weight: 700; }
+.who .btn.dead { text-decoration: line-through; color: var(--muted); }
+.nums { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.nums .btn { min-height: 42px; padding: 4px; }
+/* A line of evidence */
+.item { padding: 9px 11px; border-radius: 12px; background: #160d22; border: 1px solid var(--line); display: grid; gap: 4px; }
+.item .meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: .84rem; }
+.item .txt { font-weight: 700; }
+.item .note { color: var(--muted); font-size: .92rem; white-space: pre-wrap; }
+.item .acts { display: flex; gap: 6px; justify-content: flex-end; }
+.tag { font-size: .78rem; font-weight: 800; border-radius: 99px; padding: 0 7px; border: 1px solid var(--line); }
+.tag.me { border-color: var(--brass); color: var(--brass); } .tag.claim { border-color: #6a5a8a; } .tag.st { border-color: #7cc8f0; color: #7cc8f0; }
+.list { display: grid; gap: 8px; }
+.empty { text-align: center; padding: 22px 10px; color: var(--muted); }
+/* Worlds and checks */
+.ck { display: grid; grid-template-columns: 2em 1fr; gap: 2px 8px; align-items: start; padding: 8px 10px; border-radius: 12px; background: #160d22; border: 1px solid var(--line); }
+.ck.ok { border-color: #2f6a45; } .ck.assume { border-color: #7a6326; } .ck.bad { border-color: #8a2a3d; background: #22101c; }
+.ck .st { font-size: 1.25rem; line-height: 1.2; text-align: center; }
+.ck .why { color: var(--muted); font-size: .9rem; }
+.ck .why.bad { color: var(--bad); } .ck .why.assume { color: var(--warn); }
+.ck .more { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.marks { display: inline-flex; gap: 4px; margin-left: auto; }
+.marks .btn { min-width: 34px; }
+.fix { border-style: dashed; }
+.counts { display: flex; gap: 10px; flex-wrap: wrap; font-weight: 800; }
+.counts span { white-space: nowrap; }
+.pars { display: inline-block; background: #2d3a1c; border: 1px solid #6c8a3a; color: #cfe8a6; border-radius: 99px; padding: 1px 10px; font-weight: 800; font-size: .9rem; }
+.world.open { border-color: var(--brass); }
+.world .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.world .head b { font-size: 1.15rem; }
+.asm { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: #1f1430; border: 1px solid #5a4a2a; }
+.asm span { flex: 1; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.cmp { border-collapse: collapse; width: 100%; font-size: .92rem; }
+table.cmp th, table.cmp td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: center; vertical-align: middle; }
+table.cmp th { color: var(--brass); font-weight: 800; min-width: 74px; }
+table.cmp td:first-child, table.cmp th:first-child { text-align: left; min-width: 150px; color: var(--fg); position: sticky; left: 0; background: var(--surface); }
+table.cmp td.ev { font-weight: 500; font-size: .86rem; }
+/* Surprises */
+.sur { border-left: 4px solid var(--warn); }
+.q { font-family: "IM Fell English SC", Georgia, serif; color: var(--brass); font-size: 1rem; }
+.ans { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: #160d22; border: 1px solid var(--line); }
+.ans span { flex: 1; }
+details summary { cursor: pointer; }
+/* The tab bar */
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); background: #120a1c; border-top: 1px solid var(--line);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 2px; }
+nav button { background: none; border: 0; border-radius: 12px; padding: 5px 2px; display: grid; justify-items: center; gap: 1px; font-weight: 800; font-size: .8rem; color: var(--muted); cursor: pointer; min-width: 0; }
+nav button span { font-size: 1.35rem; }
+nav button[aria-current="page"] { color: var(--brass); background: #2a1a3d; }
+/* The edit sheet */
+#sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto; }
+#sheet[hidden] { display: none; }
+#sheet .wrap { width: min(620px, 100%); padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #120a1c; border: 1px solid var(--brass); border-radius: 99px; padding: 8px 16px; font-weight: 800; max-width: 92vw; text-align: center; }
+.toast[hidden] { display: none; }
+footer { color: var(--muted); font-size: .78rem; text-align: center; }
+footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="sheet" hidden></div>
+<nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
+<div class="toast" id="toast" hidden></div>
+<script src="characters.js?v=196"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const LS = "botc-casebook-v1", WHISPERS = "botc-whispers-v1";
+/* S.info: what someone learnt { id, src: "me" | "claim" (a player said) | "st" (the Storyteller), pid, role, ph: "N2" or "D1", players, chars, num, yes, zero, note }
+   S.claims: { id, pid, role, ph, note }   S.events: { id, kind: death | exec | nom | slayer | virgin | other, ph, pid, by, votes, died, note }
+   S.worlds: { id, name, demon, minions, assumptions: [{ id, kind, pid, night, role, text }], marks: { evidenceKey: ok | assume | bad } }
+   S.answers: { surpriseKey: [{ id, text, a, evil, demon }] } */
+const fresh = () => ({ script: "tb", players: [], info: [], claims: [], events: [], worlds: [], answers: {}, lastPh: "N1" });
+let S; try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(LS)) || {}); } catch (e) { S = fresh(); }
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+const ui = { tab: S.players.length ? "emp" : "setup", open: (S.worlds[0] || {}).id || null, retro: "sur", d: null };
+const P = id => S.players.find(p => p.id === id) || { name: "?" };
+const nm = id => id === S.me ? `${P(id).name} (you)` : P(id).name;
+let toastT = 0;
+function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2200); }
+
+/* ---------- Scripts and characters ---------- */
+const scriptOf = key => (S.custom || {})[key] || SCRIPTS[key] || SCRIPTS.tb;
+const allScripts = () => [...Object.entries(SCRIPTS), ...Object.entries(S.custom || {})];
+function charInfo(r) {
+  if (CHAR[r]) return CHAR[r];
+  for (const sc of Object.values(S.custom || {})) { for (const t of [...TEAMS, "other"]) if ((sc.roles[t] || []).some(x => x[0] === r)) return { team: t, icon: "" }; if ((sc.travellers || []).some(x => x[0] === r)) return { team: "traveller", icon: "" }; }
+  return { team: "townsfolk", icon: "" };
+}
+const teamR = r => r ? charInfo(r).team || "townsfolk" : "";
+const chip = r => r ? `<span class="chip t-${teamR(r)}"><span class="ico">${charInfo(r).icon || ""}</span>${esc(r)}</span>` : "";
+const groups = () => { const sc = scriptOf(S.script); return [...[...TEAMS, "other"].filter(t => (sc.roles[t] || []).length).map(t => [TEAM_LABEL[t] || "Other", sc.roles[t], t]), ...((sc.travellers || []).length ? [["Travellers", sc.travellers, "traveller"]] : [])]; };
+const scriptRoles = team => (scriptOf(S.script).roles[team] || []).map(x => x[0]);
+// The Demon's (or a Minion's) character, when the script has only one to choose from
+const onlyOne = team => { const l = scriptRoles(team); return l.length === 1 ? l[0] : ""; };
+
+/* ---------- Days and nights ---------- */
+// "N1" is Night 1, "D1" Day 1. In order: N1, D1, N2, D2…
+const ordOf = ph => { const m = /^([ND])(\d+)$/.exec(ph || ""); return m ? +m[2] * 2 + (m[1] === "D" ? 1 : 0) : 0; };
+const phNum = ph => +String(ph || "N1").slice(1) || 1;
+const phName = ph => (ph || "")[0] === "D" ? `Day ${phNum(ph)}` : `Night ${phNum(ph)}`;
+const phIco = ph => (ph || "")[0] === "D" ? "☀️" : "🌙";
+const byOrd = (a, b) => ordOf(a.ph) - ordOf(b.ph);
+function phases() {
+  const top = Math.min(15, Math.max(2, ...[...S.info, ...S.claims, ...S.events].map(x => phNum(x.ph) + 1)));
+  const out = []; for (let k = 1; k <= top; k++) out.push("N" + k, "D" + k); return out;
+}
+const phSelect = (cur, only) => `<select id="dPh">${phases().filter(p => !only || p[0] === only).map(p => `<option value="${p}" ${p === cur ? "selected" : ""}>${phIco(p)} ${phName(p)}</option>`).join("")}</select>`;
+// When each player died: the first moment (in the order above) they were dead
+function deathOrd(pid) {
+  let o = Infinity;
+  for (const e of S.events) {
+    const at = ordOf(e.ph);
+    if ((e.kind === "death" || e.kind === "exec") && e.pid === pid) o = Math.min(o, at);
+    if (e.kind === "slayer" && e.died && e.pid === pid) o = Math.min(o, at);
+    if (e.kind === "virgin" && e.died && e.by === pid) o = Math.min(o, at);
+  }
+  return o;
+}
+// Alive when this happened? (Someone killed tonight is already dead when the Empath wakes.)
+const aliveAt = (pid, ord) => deathOrd(pid) > ord;
+const isDead = pid => deathOrd(pid) < Infinity;
+const claimsOf = pid => S.claims.filter(c => c.pid === pid).sort(byOrd);
+const lastClaim = pid => pid === S.me ? S.myRole || "" : (claimsOf(pid).slice(-1)[0] || {}).role || "";
+const holderOf = i => i.src === "me" ? S.me : i.src === "claim" ? i.pid : null;
+const roleOfInfo = i => i.role || (i.src === "me" ? S.myRole : i.src === "claim" ? lastClaim(i.pid) : "") || "";
+
+/* ---------- What each character learns, and how to write it ---------- */
+const FORM = {
+  Washerwoman: { p: 2, c: 1, ct: "townsfolk", say: "One of these two players is this Townsfolk." },
+  Librarian: { p: 2, c: 1, ct: "outsider", zero: true, say: "One of these two players is this Outsider (or no Outsiders)." },
+  Investigator: { p: 2, c: 1, ct: "minion", say: "One of these two players is this Minion." },
+  Chef: { num: true, say: "How many pairs of evil players sit next to each other." },
+  Empath: { num: true, say: "How many of your two living neighbours are evil." },
+  "Fortune Teller": { p: 2, yes: true, say: "The two players you chose, and Yes (one is the Demon) or No." },
+  Undertaker: { c: 1, say: "The character of the player executed the day before." },
+  Ravenkeeper: { p: 1, c: 1, say: "The player you chose when you died, and their character." },
+  Monk: { p: 1, say: "The player you protected tonight." },
+  Butler: { p: 1, say: "The player you chose as your master." },
+};
+const NOTHING = new Set(["Soldier", "Mayor", "Saint", "Recluse", "Drunk", "Virgin", "Slayer", "Scarlet Woman", "Baron"]);
+const GENERIC = { p: 3, c: 2, num: true, yes: true, say: "Fill in whatever you learnt: every part is optional." };
+const formOf = r => FORM[r] || (NOTHING.has(r) ? { none: true } : GENERIC);
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const names = ids => (ids || []).map(nm).join(" or ") || "?";
+const allOf = ids => ids.length === 2 ? `${nm(ids[0])} and ${nm(ids[1])} both` : `${ids.map(nm).join(", ")} all`;
+function infoText(i) {
+  const r = roleOfInfo(i), pl = i.players || [], ch = (i.chars || [])[0] || "?";
+  switch (r) {
+    case "Empath": return i.num == null ? "" : `${plural(i.num, "evil neighbour")}`;
+    case "Chef": return i.num == null ? "" : `${plural(i.num, "pair")} of evil players`;
+    case "Fortune Teller": return `${names(pl)}: ${i.yes == null ? "?" : i.yes ? "Yes, one is the Demon" : "No"}`;
+    case "Washerwoman": case "Librarian": case "Investigator": return i.zero ? "No Outsiders in play" : `${names(pl)} is the ${ch}`;
+    case "Undertaker": { const x = execBefore(i.ph); return `${x ? nm(x.pid) : "The executed player"} was the ${ch}`; }
+    case "Ravenkeeper": return `${names(pl)} is the ${ch}`;
+    case "Monk": return `Protected ${names(pl)}`;
+    case "Butler": return `Master: ${names(pl)}`;
+  }
+  return [pl.length ? pl.map(nm).join(", ") : "", (i.chars || []).join(", "), i.num != null ? `number ${i.num}` : "", i.yes != null ? (i.yes ? "Yes" : "No") : ""].filter(Boolean).join(" · ");
+}
+const whoText = i => i.src === "me" ? "You" : i.src === "st" ? "Storyteller" : nm(i.pid);
+const infoLine = i => { const r = roleOfInfo(i), t = infoText(i); return `${whoText(i)}${r && i.src !== "st" ? ` (${r})` : ""}${t ? `: ${t}` : ""}`; };
+const execBefore = ph => S.events.find(e => e.kind === "exec" && e.ph === "D" + (phNum(ph) - 1));
+const EV = { death: ["💀", "Died in the night"], exec: ["⚖️", "Executed"], nom: ["☝️", "Nomination"], slayer: ["🎯", "Slayer shot"], virgin: ["🌸", "Virgin nominated"], other: ["✎", "Something else"] };
+function eventLine(e) {
+  switch (e.kind) {
+    case "death": return `${nm(e.pid)} died in the night`;
+    case "exec": return `${nm(e.pid)} was executed${e.votes != null ? ` (${plural(e.votes, "vote")})` : ""}`;
+    case "nom": return `${nm(e.by)} nominated ${nm(e.pid)}${e.votes != null ? `: ${plural(e.votes, "vote")}` : ""}`;
+    case "slayer": return `${nm(e.by)} shot ${nm(e.pid)} as the Slayer: ${e.died ? `${nm(e.pid)} died` : "nothing happened"}`;
+    case "virgin": return `${nm(e.by)} nominated ${nm(e.pid)} (Virgin): ${e.died ? `${nm(e.by)} was executed at once` : "nothing happened"}`;
+  }
+  return e.note || "Something happened";
+}
+
+/* ---------- Worlds: checking the evidence against what each world says is real ---------- */
+const A = (W, kind, pid) => (W.assumptions || []).filter(a => a.kind === kind && (pid == null || a.pid === pid));
+const isEvil = (W, p) => !!p && (W.demon === p || (W.minions || []).includes(p));
+function asText(a) {
+  const who = a.pid ? nm(a.pid) : "Someone";
+  switch (a.kind) {
+    case "drunk": return `${who} is the Drunk`;
+    case "poisoned": return a.night ? `${who} was poisoned on Night ${a.night} (and Day ${a.night})` : `${who} was poisoned`;
+    case "lying": return `${who} is lying about their character`;
+    case "misreg": return `${who} registers falsely (the Recluse or the Spy)`;
+    case "redherring": return `${who} is the Fortune Teller's red herring`;
+    case "role": return `${who} is really the ${a.role || "?"}`;
+  }
+  return a.text || "Something else is true";
+}
+// The character a player really has in this world, or "" if it can't be said
+function actual(W, p) {
+  const r = (A(W, "role", p)[0] || {}).role; if (r) return r;
+  if (W.demon === p) return onlyOne("demon");
+  if ((W.minions || []).includes(p)) return onlyOne("minion");
+  if (A(W, "drunk", p).length) return "Drunk";
+  if (A(W, "lying", p).length) return "";
+  return lastClaim(p);
+}
+const teamIn = (W, p) => W.demon === p ? "demon" : (W.minions || []).includes(p) ? "minion" : teamR(actual(W, p));
+// Is this player's information untrustworthy in this world, and why?
+function unreliable(W, h, ph) {
+  if (!h) return null;
+  return A(W, "drunk", h)[0] || A(W, "poisoned", h).find(a => !a.night || +a.night === phNum(ph)) || (h !== S.me && A(W, "lying", h)[0]) || null;
+}
+function holderFixes(h, i) {
+  if (!h) return [];
+  const r = roleOfInfo(i), out = [];
+  if (teamR(r) === "townsfolk") out.push({ kind: "drunk", pid: h });
+  out.push({ kind: "poisoned", pid: h, night: phNum(i.ph) });
+  if (h !== S.me) out.push({ kind: "lying", pid: h });
+  return out;
+}
+// Who might register as the other alignment: a Recluse claim, or a Minion (who could be the Spy)
+const misFixes = (W, ids) => ids.filter(p => !A(W, "misreg", p).length && (lastClaim(p) === "Recluse" || (W.minions || []).includes(p))).map(p => ({ kind: "misreg", pid: p }));
+// Try the world as it stands, then with any falsely-registering players flipped
+function withFlex(W, ids, test) {
+  const base = p => isEvil(W, p);
+  if (test(base)) return { v: true };
+  const flex = [...new Set(ids)].filter(p => A(W, "misreg", p).length).slice(0, 6);
+  for (let m = 1; m < (1 << flex.length); m++) {
+    const fl = new Set(flex.filter((_, j) => m >> j & 1));
+    if (test(p => fl.has(p) ? !base(p) : base(p))) return { v: "mis", uses: [...fl].map(p => A(W, "misreg", p)[0].id) };
+  }
+  return { v: false, fixes: misFixes(W, ids) };
+}
+function neighbours(h, ord) {
+  const n = S.players.length, i = S.players.findIndex(p => p.id === h), out = [];
+  if (i < 0) return out;
+  for (const step of [1, -1]) for (let k = 1; k < n; k++) { const q = S.players[((i + step * k) % n + n) % n].id; if (q !== h && aliveAt(q, ord)) { if (!out.includes(q)) out.push(q); break; } }
+  return out;
+}
+// Can this player be this character in this world? true, false, or null (can't tell)
+function roleMatch(W, p, X) {
+  const t = teamR(X);
+  if (W.demon === p) { const r = (A(W, "role", p)[0] || {}).role || onlyOne("demon"); return t === "demon" ? (r ? r === X : true) : false; }
+  if ((W.minions || []).includes(p)) { const r = (A(W, "role", p)[0] || {}).role || onlyOne("minion"); return t === "minion" ? (r ? r === X : true) : false; }
+  const r = actual(W, p); if (!r) return null;
+  return r === X;
+}
+function oneOf(W, ids, X) {
+  if (!ids.length || !X) return { v: null, why: "Not filled in yet" };
+  const m = ids.map(p => roleMatch(W, p, X));
+  if (m.includes(true)) return { v: true };
+  const mis = ids.map(p => A(W, "misreg", p)[0]).filter(Boolean);
+  if (mis.length) return { v: "mis", uses: mis.map(a => a.id) };
+  if (m.includes(null)) return { v: null, why: `Can't tell: no character known for ${ids.filter((p, j) => m[j] === null).map(nm).join(" or ")}` };
+  const fixes = [...misFixes(W, ids)];
+  for (const p of ids) if (!isEvil(W, p)) fixes.push(X === "Drunk" ? { kind: "drunk", pid: p } : { kind: "role", pid: p, role: X });
+  return { v: false, why: `Here ${ids.map(p => `${nm(p)} is ${actual(W, p) ? "the " + actual(W, p) : teamIn(W, p) === "minion" ? "a Minion" : "the Demon"}`).join(" and ")}`, fixes };
+}
+const CHECK = {
+  Empath(i, W) {
+    if (i.num == null) return { v: null, why: "No number filled in" };
+    const nb = neighbours(holderOf(i), ordOf(i.ph));
+    if (!nb.length) return { v: null, why: "Who's the Empath? Set the players and who's speaking" };
+    const r = withFlex(W, nb, ev => nb.filter(ev).length === i.num);
+    if (r.v === false) r.why = `Living neighbours ${nb.map(nm).join(" and ")}: ${nb.filter(p => isEvil(W, p)).length} evil here, not ${i.num}`;
+    return r;
+  },
+  Chef(i, W) {
+    if (i.num == null) return { v: null, why: "No number filled in" };
+    const ids = S.players.map(p => p.id), n = ids.length;
+    if (n < 3) return { v: null, why: "Not enough players" };
+    const pairs = ev => { let c = 0; for (let k = 0; k < n; k++) if (ev(ids[k]) && ev(ids[(k + 1) % n])) c++; return c; };
+    const r = withFlex(W, ids, ev => pairs(ev) === i.num);
+    if (r.v === false) r.why = `This world has ${plural(pairs(p => isEvil(W, p)), "evil pair")}, not ${i.num}`;
+    return r;
+  },
+  "Fortune Teller"(i, W) {
+    const pl = i.players || [];
+    if (pl.length < 1 || i.yes == null) return { v: null, why: "Choose the players and Yes or No" };
+    const dem = pl.includes(W.demon), rh = pl.map(p => A(W, "redherring", p)[0]).filter(Boolean), mis = pl.map(p => A(W, "misreg", p)[0]).filter(Boolean);
+    if (i.yes) {
+      if (dem) return { v: true };
+      if (rh.length || mis.length) return { v: "mis", uses: [...rh, ...mis].map(a => a.id) };
+      return { v: false, why: pl.length === 2 ? `Neither ${nm(pl[0])} nor ${nm(pl[1])} is the Demon here` : `${names(pl)} isn't the Demon here`, fixes: [...pl.filter(p => !isEvil(W, p)).map(p => ({ kind: "redherring", pid: p })), ...misFixes(W, pl)] };
+    }
+    if (dem) return { v: false, why: `${nm(W.demon)} is the Demon here, so it should have been Yes` };
+    if (rh.length) return { v: false, why: `${nm(rh[0].pid)} is the red herring here, so it should have been Yes` };
+    return { v: true };
+  },
+  Washerwoman: (i, W) => oneOf(W, i.players || [], (i.chars || [])[0]),
+  Investigator: (i, W) => oneOf(W, i.players || [], (i.chars || [])[0]),
+  Ravenkeeper: (i, W) => oneOf(W, i.players || [], (i.chars || [])[0]),
+  Librarian(i, W) {
+    if (!i.zero) return oneOf(W, i.players || [], (i.chars || [])[0]);
+    const outs = S.players.map(p => p.id).filter(p => teamIn(W, p) === "outsider");
+    return outs.length ? { v: false, why: `Here ${outs.map(nm).join(" and ")} ${outs.length === 1 ? "is an Outsider" : "are Outsiders"}`, fixes: outs.filter(p => p !== S.me).map(p => ({ kind: "lying", pid: p })) } : { v: true };
+  },
+  Undertaker(i, W) {
+    const x = execBefore(i.ph);
+    if (!x) return { v: null, why: `No execution on Day ${phNum(i.ph) - 1} in 📅 Actual` };
+    return oneOf(W, [x.pid], (i.chars || [])[0]);
+  },
+};
+// One piece of information, checked against one world
+function checkInfo(i, W) {
+  const h = holderOf(i), f = CHECK[roleOfInfo(i)], r = f ? f(i, W) : { v: null, why: "Not checked automatically: mark it by hand" };
+  if (r.v === true) return { st: "ok", why: r.why || "Fits this world" };
+  if (h && h !== S.me && i.src === "claim" && isEvil(W, h)) return { st: "ok", why: `${nm(h)} is evil in this world, so this can be a lie` };
+  if (r.v === "mis") return { st: "assume", why: "Fits only because of an assumption", uses: r.uses };
+  const u = unreliable(W, h, i.ph);
+  if (u && r.v === false) return { st: "assume", why: `Wrong info, explained by: ${asText(u)}`, uses: [u.id] };
+  if (r.v === null) return { st: "na", why: r.why };
+  return { st: "bad", why: r.why || "Doesn't fit this world", fixes: [...holderFixes(h, i), ...(r.fixes || [])] };
+}
+const worst = list => { const order = ["bad", "assume", "ok", "na"]; for (const s of order) { const x = list.filter(y => y.st === s); if (x.length) return { st: s, why: x.map(y => y.why).join(". "), uses: x.flatMap(y => y.uses || []), fixes: x.flatMap(y => y.fixes || []) }; } return { st: "ok", why: "Fits" }; };
+function checkDeath(e, W) {
+  const p = e.pid, n = phNum(e.ph), out = [];
+  if (W.demon === p) out.push({ st: "bad", why: "The Demon died in the night", fixes: [{ kind: "free", text: `The Demon killed themself on Night ${n} and passed it on`, mark: true }] });
+  if (lastClaim(p) === "Soldier") {
+    if (isEvil(W, p)) out.push({ st: "ok", why: `${nm(p)} is evil here, so the Soldier claim was a bluff` });
+    else { const u = A(W, "drunk", p)[0] || A(W, "lying", p)[0] || A(W, "poisoned", p).find(a => !a.night || +a.night === n);
+      out.push(u ? { st: "assume", why: `A Soldier died, explained by: ${asText(u)}`, uses: [u.id] } : { st: "bad", why: "A real Soldier can't be killed by the Demon", fixes: [{ kind: "drunk", pid: p }, { kind: "poisoned", pid: p, night: n }, { kind: "lying", pid: p }] }); }
+  }
+  for (const m of S.info.filter(i => roleOfInfo(i) === "Monk" && i.ph === e.ph && (i.players || [])[0] === p)) {
+    const h = holderOf(m);
+    if (h && h !== S.me && isEvil(W, h)) { out.push({ st: "ok", why: `The "Monk" ${nm(h)} is evil here` }); continue; }
+    const u = unreliable(W, h, e.ph);
+    out.push(u ? { st: "assume", why: `The Monk's protection failed, explained by: ${asText(u)}`, uses: [u.id] } : { st: "bad", why: `${nm(h)} (Monk) protected ${nm(p)} that night`, fixes: holderFixes(h, { ...m }) });
+  }
+  return out.length ? worst(out) : { st: "ok", why: "A Demon kill: fits" };
+}
+function checkSlayer(e, W) {
+  const n = phNum(e.ph);
+  if (e.died) {
+    if (W.demon === e.pid) return { st: "ok", why: "The Demon was shot" };
+    const m = A(W, "misreg", e.pid)[0]; if (m) return { st: "assume", why: "Fits only because of an assumption", uses: [m.id] };
+    return { st: "bad", why: `Only the Demon dies to the Slayer, and ${nm(e.pid)} isn't the Demon here`, fixes: misFixes(W, [e.pid]).concat(lastClaim(e.pid) === "Recluse" ? [] : [{ kind: "misreg", pid: e.pid }]).slice(0, 1) };
+  }
+  if (W.demon !== e.pid) return { st: "ok", why: `${nm(e.pid)} isn't the Demon here, so nothing happens` };
+  if (actual(W, e.by) !== "Slayer" || isEvil(W, e.by)) return { st: "ok", why: `${nm(e.by)} isn't really the Slayer here` };
+  const u = A(W, "poisoned", e.by).find(a => !a.night || +a.night === n);
+  return u ? { st: "assume", why: `The shot failed, explained by: ${asText(u)}`, uses: [u.id] } : { st: "bad", why: `The real Slayer shot the Demon and nothing happened`, fixes: [{ kind: "drunk", pid: e.by }, { kind: "poisoned", pid: e.by, night: n }, { kind: "lying", pid: e.by }] };
+}
+function checkVirgin(e, W) {
+  const n = phNum(e.ph), real = actual(W, e.pid) === "Virgin" && !isEvil(W, e.pid), vu = A(W, "poisoned", e.pid).find(a => !a.night || +a.night === n);
+  const nt = isEvil(W, e.by) ? "evil" : teamR(actual(W, e.by));
+  if (e.died) {
+    if (!real) return { st: "bad", why: `${nm(e.pid)} isn't the real Virgin here, but the nominator was executed`, fixes: [{ kind: "role", pid: e.pid, role: "Virgin" }] };
+    if (vu) return { st: "bad", why: `A poisoned Virgin can't do this (${asText(vu)})` };
+    if (nt === "evil" || (nt && nt !== "townsfolk")) { const m = A(W, "misreg", e.by)[0]; return m ? { st: "assume", why: "Fits only because of an assumption", uses: [m.id] } : { st: "bad", why: `Only a Townsfolk dies to the Virgin, and ${nm(e.by)} isn't one here`, fixes: [{ kind: "misreg", pid: e.by }] }; }
+    if (!nt) return { st: "na", why: `Can't tell: no character known for ${nm(e.by)}` };
+    return { st: "ok", why: `${nm(e.by)} is a Townsfolk: fits` };
+  }
+  if (!real) return { st: "ok", why: `${nm(e.pid)} isn't the real Virgin here` };
+  if (vu) return { st: "assume", why: `Nothing happened, explained by: ${asText(vu)}`, uses: [vu.id] };
+  if (nt === "evil" || (nt && nt !== "townsfolk")) return { st: "ok", why: `${nm(e.by)} isn't a Townsfolk here, so nothing happens` };
+  if (!nt) return { st: "na", why: `Can't tell: no character known for ${nm(e.by)}` };
+  return { st: "bad", why: `A Townsfolk nominated the real Virgin and lived (unless the Virgin had been nominated before)`, fixes: [{ kind: "drunk", pid: e.pid }, { kind: "poisoned", pid: e.pid, night: n }, { kind: "lying", pid: e.pid }, { kind: "free", text: `${P(e.pid).name} had already been nominated before`, mark: true }] };
+}
+// Two or more players claim the same character: all but one of them must be explained
+function dupClaims() {
+  const by = {};
+  for (const p of S.players) { const seen = new Set([...claimsOf(p.id).map(c => c.role), ...(p.id === S.me && S.myRole ? [S.myRole] : [])]); for (const r of seen) (by[r] = by[r] || []).push(p.id); }
+  return Object.entries(by).filter(([, ids]) => ids.length > 1).map(([role, ids]) => ({ role, ids }));
+}
+function checkDup(d, W) {
+  const ex = d.ids.map(p => isEvil(W, p) && p !== S.me ? { st: "ok", why: `${nm(p)} is evil` } : (() => { const u = A(W, "drunk", p)[0] || (p !== S.me && A(W, "lying", p)[0]) || A(W, "role", p).find(a => a.role !== d.role); return u ? { st: "assume", why: asText(u), uses: [u.id] } : null; })());
+  const explained = ex.filter(Boolean);
+  if (explained.length >= d.ids.length - 1) return explained.some(x => x.st === "assume") ? { st: "assume", why: `Explained by: ${explained.map(x => x.why).join("; ")}`, uses: explained.flatMap(x => x.uses || []) } : { st: "ok", why: explained.map(x => x.why).join("; ") + ", so they can bluff" };
+  return { st: "bad", why: `Not everyone can be the ${d.role}: ${d.ids.length - 1 - explained.length > 0 ? "make one of them evil, or" : ""} add an assumption`,
+    fixes: d.ids.filter((p, j) => !ex[j]).flatMap(p => [...(teamR(d.role) === "townsfolk" ? [{ kind: "drunk", pid: p }] : []), ...(p !== S.me ? [{ kind: "lying", pid: p }] : [])]) };
+}
+// Every piece of evidence the worlds are checked against
+function evidence() {
+  const out = [];
+  for (const i of S.info) out.push({ key: "i:" + i.id, ph: i.ph, src: i.src, label: infoLine(i), test: W => checkInfo(i, W) });
+  for (const e of S.events) {
+    if (e.kind === "death") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `💀 ${eventLine(e)}`, test: W => checkDeath(e, W) });
+    if (e.kind === "slayer") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🎯 ${eventLine(e)}`, test: W => checkSlayer(e, W) });
+    if (e.kind === "virgin") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🌸 ${eventLine(e)}`, test: W => checkVirgin(e, W) });
+  }
+  for (const d of dupClaims()) out.push({ key: "dup:" + d.role, ph: (claimsOf(d.ids.find(p => p !== S.me) || d.ids[0]).find(c => c.role === d.role) || {}).ph || "D1", src: "claim", label: `👥 ${allOf(d.ids)} claim the ${d.role}`, test: W => checkDup(d, W) });
+  return out.sort(byOrd);
+}
+const MARK_WHY = { ok: "You marked this ✅ explained", assume: "You marked this ⚠️ needs an assumption", bad: "You marked this ❌ contradicted" };
+function results(W, ev) { return ev.map(x => { const m = (W.marks || {})[x.key]; return m ? { st: m, why: MARK_WHY[m], manual: true } : x.test(W); }); }
+function tally(W, ev) {
+  const r = results(W, ev), c = { ok: 0, assume: 0, bad: 0, na: 0 };
+  for (const x of r) c[x.st] = (c[x.st] || 0) + 1;
+  c.asm = (W.assumptions || []).length; return c;
+}
+// Parsimony: no contradictions and the fewest assumptions. A tag, not a verdict.
+function parsimonious(ev) {
+  const t = S.worlds.map(W => [W.id, tally(W, ev)]).filter(([, c]) => !c.bad);
+  if (!t.length) return new Set();
+  const least = Math.min(...t.map(([, c]) => c.asm));
+  return new Set(t.filter(([, c]) => c.asm === least).map(([id]) => id));
+}
+const ICON = { ok: "✅", assume: "⚠️", bad: "❌", na: "—" };
+
+/* ---------- Surprises: what doesn't fit, and what would have to be true for it to happen ---------- */
+function surprises(ev) {
+  const out = [];
+  for (const d of dupClaims()) out.push({ key: "dup:" + d.role, text: `${allOf(d.ids)} claim the ${d.role}.`,
+    ideas: d.ids.filter(p => p !== S.me).flatMap(p => [{ text: `${P(p).name} is evil and bluffing`, evil: p }, ...(teamR(d.role) === "townsfolk" ? [{ text: `${P(p).name} is the Drunk`, a: { kind: "drunk", pid: p } }] : [])]) });
+  for (const e of S.events.filter(e => e.kind === "death")) {
+    const n = phNum(e.ph);
+    if (lastClaim(e.pid) === "Soldier") out.push({ key: "sol:" + e.id, text: `${nm(e.pid)} claims the Soldier, but died in Night ${n}.`,
+      ideas: [{ text: `${P(e.pid).name} was evil and bluffing the Soldier`, evil: e.pid }, { text: `${P(e.pid).name} is the Drunk`, a: { kind: "drunk", pid: e.pid } }, { text: `${P(e.pid).name} was poisoned on Night ${n}`, a: { kind: "poisoned", pid: e.pid, night: n } }] });
+    for (const m of S.info.filter(i => roleOfInfo(i) === "Monk" && i.ph === e.ph && (i.players || [])[0] === e.pid)) { const h = holderOf(m); if (!h) continue;
+      out.push({ key: "monk:" + e.id + m.id, text: `${nm(h)} (Monk) protected ${nm(e.pid)} on Night ${n}, but ${P(e.pid).name} died.`,
+        ideas: [...(h !== S.me ? [{ text: `${P(h).name} is evil and isn't the Monk`, evil: h }] : []), { text: `${P(h).name} is the Drunk`, a: { kind: "drunk", pid: h } }, { text: `${P(h).name} was poisoned on Night ${n}`, a: { kind: "poisoned", pid: h, night: n } }] }); }
+  }
+  for (const e of S.events.filter(e => e.kind === "slayer" && e.died)) out.push({ key: "sl:" + e.id, text: `${nm(e.pid)} died to the Slayer's shot${lastClaim(e.pid) ? `, but claimed the ${lastClaim(e.pid)}` : ""}.`,
+    ideas: [{ text: `${P(e.pid).name} is the Demon`, demon: e.pid }, { text: `${P(e.pid).name} is the Recluse, registering as the Demon`, a: { kind: "misreg", pid: e.pid } }] });
+  for (const e of S.events.filter(e => e.kind === "virgin")) {
+    const t = teamR(lastClaim(e.by));
+    if (e.died && t && t !== "townsfolk") out.push({ key: "vg:" + e.id, text: `${nm(e.by)} died to the Virgin but claims the ${lastClaim(e.by)}, not a Townsfolk.`,
+      ideas: [{ text: `${P(e.by).name} is really a Townsfolk, and lied`, a: { kind: "lying", pid: e.by } }, { text: `${P(e.by).name} is the Spy, registering as a Townsfolk`, a: { kind: "misreg", pid: e.by }, evil: e.by }] });
+    if (!e.died && t === "townsfolk" && lastClaim(e.pid) === "Virgin") out.push({ key: "vg:" + e.id, text: `${nm(e.by)} (${lastClaim(e.by)}) nominated the Virgin ${nm(e.pid)}, and nothing happened.`,
+      ideas: [{ text: `${P(e.pid).name} isn't the Virgin: evil and bluffing`, evil: e.pid }, { text: `${P(e.by).name} isn't a Townsfolk: evil and bluffing`, evil: e.by }, { text: `${P(e.pid).name} is the Drunk`, a: { kind: "drunk", pid: e.pid } }, { text: `${P(e.pid).name} was poisoned`, a: { kind: "poisoned", pid: e.pid, night: phNum(e.ph) } }, { text: `${P(e.pid).name} had been nominated before` }] });
+  }
+  for (const i of S.info) {
+    const r = roleOfInfo(i), X = (i.chars || [])[0], h = holderOf(i);
+    if (!X || i.zero || !["Washerwoman", "Librarian", "Undertaker", "Ravenkeeper"].includes(r)) continue;
+    const ids = r === "Undertaker" ? (execBefore(i.ph) ? [execBefore(i.ph).pid] : []) : i.players || [];
+    if (!ids.length || ids.some(p => !lastClaim(p)) || ids.some(p => lastClaim(p) === X)) continue;
+    out.push({ key: "inf:" + i.id, text: `${infoLine(i)}, but ${ids.map(p => `${P(p).name} claims the ${lastClaim(p)}`).join(" and ")}.`,
+      ideas: [...ids.filter(p => p !== S.me).flatMap(p => [{ text: `${P(p).name} is really the ${X}`, a: X === "Drunk" ? { kind: "drunk", pid: p } : { kind: "role", pid: p, role: X } }, ...(teamR(X) === "townsfolk" || teamR(X) === "outsider" ? [{ text: `${P(p).name} is the Spy, registering as the ${X}`, a: { kind: "misreg", pid: p }, evil: p }] : [])]),
+        ...(h ? [{ text: `${P(h).name} is the Drunk`, a: { kind: "drunk", pid: h } }, { text: `${P(h).name} was poisoned on ${phName(i.ph)}`, a: { kind: "poisoned", pid: h, night: phNum(i.ph) } }] : []),
+        ...(h && h !== S.me ? [{ text: `${P(h).name} is evil and made this up`, evil: h }] : [])] });
+  }
+  if (S.worlds.length) for (const x of ev) if (S.worlds.every(W => results(W, [x])[0].st === "bad") && !out.some(s => s.key === x.key)) out.push({ key: "none:" + x.key, text: `Nothing explains this yet: ${x.label}.`, ideas: [] });
+  return out;
+}
+
+/* ---------- The screens ---------- */
+const TAB = { emp: ["📥", "Empirical", "What you saw and were told"], act: ["📅", "Actual", "What happened"], real: ["🧩", "Real", "What might be behind it"], retro: ["🔎", "Retroduction", "What would have to be true?"], setup: ["⚙️", "Setup", ""] };
+const FOOT = `<footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your casebook stays on this device. <a href="privacy.html">Privacy notice</a></footer>`;
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v === ui.tab ? "page" : "false"));
+  const t = TAB[ui.tab];
+  const head = `<header><a class="back" href="botc.html" aria-label="Back to the BoTC apps">←</a><h1>Casebook</h1><span class="layer">${t[0]} ${t[1]}</span></header>`;
+  const body = !S.players.length && ui.tab !== "setup" ? `<div class="card empty">Add the players first, in ⚙️ Setup.</div>`
+    : ui.tab === "act" ? actHtml() : ui.tab === "real" ? realHtml() : ui.tab === "retro" ? retroHtml() : ui.tab === "setup" ? setupHtml() : empHtml();
+  $("app").innerHTML = head + body + FOOT;
+}
+const tagOf = src => src === "me" ? `<span class="tag me">Me</span>` : src === "st" ? `<span class="tag st">Storyteller</span>` : `<span class="tag claim">Claim</span>`;
+const itemHtml = (txt, meta, note, act, id) => `<div class="item"><div class="meta">${meta}<button class="btn tiny" style="margin-left:auto" data-act="${act}" data-id="${id}">Edit</button></div><div class="txt">${txt}</div>${note ? `<div class="note">${esc(note)}</div>` : ""}</div>`;
+const infoItem = i => itemHtml(esc(infoLine(i)), `${tagOf(i.src)}<span>${phIco(i.ph)} ${phName(i.ph)}</span>`, i.note, "edit-info", i.id);
+function empHtml() {
+  const mine = S.info.filter(i => i.src === "me").sort(byOrd), theirs = S.info.filter(i => i.src === "claim").sort(byOrd), st = S.info.filter(i => i.src === "st").sort(byOrd);
+  const withClaims = S.players.filter(p => p.id !== S.me && claimsOf(p.id).length);
+  return `<p class="hint">📥 The Empirical layer: what you experienced yourself, what players claimed, and what the Storyteller said. Each note keeps where it came from and when.</p>
+  <div class="cols"><div class="list">
+  <section class="card"><h2>My character</h2>
+    <div class="row">${S.me ? `<b>★ ${esc(P(S.me).name)}</b>` : `<span class="hint">Who are you? Set it in ⚙️ Setup.</span>`}${S.myRole ? chip(S.myRole) : S.me ? `<span class="hint">No character set (⚙️ Setup)</span>` : ""}</div>
+    <h3>My info, night by night</h3>
+    <div class="list">${mine.map(infoItem).join("") || `<p class="hint">Nothing yet.</p>`}</div>
+    <button class="btn primary" data-act="new-info" data-v="me" ${S.me ? "" : "disabled"}>＋ Add my info</button></section>
+  <section class="card"><h2>The Storyteller said</h2>
+    <div class="list">${st.map(infoItem).join("") || `<p class="hint">Anything announced to everyone, like a public ability's result.</p>`}</div>
+    <button class="btn" data-act="new-info" data-v="st">＋ Add</button></section>
+  </div><div class="list">
+  <section class="card"><h2>Town claims</h2>
+    <div class="list">${withClaims.map(p => `<div class="item"><div class="txt">${esc(P(p.id).name)}${isDead(p.id) ? ` <span class="hint">☠️</span>` : ""}</div>
+      <div class="row">${claimsOf(p.id).map(c => `<button class="btn tiny" data-act="edit-claim" data-id="${c.id}" title="Edit">${chip(c.role)} <span class="hint">${c.ph[0] === "D" ? "D" : "N"}${phNum(c.ph)}</span></button>`).join("")}</div>
+      ${claimsOf(p.id).filter(c => c.note).map(c => `<div class="note">${esc(c.role)}: ${esc(c.note)}</div>`).join("")}</div>`).join("") || `<p class="hint">Who says they're which character?</p>`}</div>
+    <button class="btn primary" data-act="new-claim">＋ Add a claim</button></section>
+  <section class="card"><h2>What players say they learnt</h2>
+    <div class="list">${theirs.map(infoItem).join("") || `<p class="hint">"I'm the Empath and got a 1": add it here.</p>`}</div>
+    <button class="btn" data-act="new-info" data-v="claim">＋ Add a player's info</button></section>
+  </div></div>`;
+}
+function actHtml() {
+  const evs = [...S.events].sort((a, b) => byOrd(a, b) || (a.at || 0) - (b.at || 0));
+  const phs = [...new Set(evs.map(e => e.ph))];
+  return `<p class="hint">📅 The Actual layer: what happened in front of everyone, whatever anyone says about it.</p>
+  <section class="card"><h2>Add to the timeline</h2>
+    <div class="row">${Object.entries(EV).map(([k, [ic, lab]]) => `<button class="btn small" data-act="new-event" data-v="${k}">${ic} ${lab}</button>`).join("")}</div></section>
+  ${phs.length ? phs.map(ph => `<section class="card"><h2>${phIco(ph)} ${phName(ph)}</h2><div class="list">${evs.filter(e => e.ph === ph).map(e =>
+      itemHtml(`${EV[e.kind][0]} ${esc(eventLine(e))}`, `<span>${EV[e.kind][1]}</span>`, e.kind === "other" ? "" : e.note, "edit-event", e.id)).join("")}</div></section>`).join("")
+    : `<div class="card empty">Nothing on the timeline yet.</div>`}
+  <section class="card"><h2>Who's alive</h2><div class="who">${S.players.map(p => `<span class="btn small ${isDead(p.id) ? "dead" : ""}" style="cursor:default">${isDead(p.id) ? "☠️ " : ""}${esc(p.name)}</span>`).join("")}</div>
+    <p class="hint">${S.players.filter(p => !isDead(p.id)).length} of ${S.players.length} alive.</p></section>`;
+}
+const countsHtml = c => `<span title="Explained">✅ ${c.ok}</span><span title="Needs an assumption">⚠️ ${c.assume}</span><span title="Contradicted">❌ ${c.bad}</span><span title="Not checked">— ${c.na}</span><span title="Assumptions">🧷 ${c.asm}</span>`;
+function realHtml() {
+  const ev = evidence(), pars = parsimonious(ev);
+  const cmp = S.worlds.length ? `<section class="card"><h2>Side by side</h2>
+    <div class="scroll"><table class="cmp"><thead><tr><th>World</th>${S.worlds.map(W => `<th>${esc(W.name)}</th>`).join("")}</tr></thead><tbody>
+      ${[["✅ Explained", "ok"], ["⚠️ Needs an assumption", "assume"], ["❌ Contradicted", "bad"], ["— Not checked", "na"], ["🧷 Assumptions", "asm"]].map(([lab, k]) => `<tr><td>${lab}</td>${S.worlds.map(W => `<td><b>${tally(W, ev)[k]}</b></td>`).join("")}</tr>`).join("")}
+      <tr><td>Most parsimonious</td>${S.worlds.map(W => `<td>${pars.has(W.id) ? "🪶" : ""}</td>`).join("")}</tr>
+      ${ev.map(x => `<tr><td class="ev">${esc(x.label)}</td>${S.worlds.map(W => `<td>${ICON[results(W, [x])[0].st]}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <p class="hint">🪶 marks the worlds with no ❌ and the fewest assumptions. Parsimony isn't proof: you decide.</p></section>` : "";
+  return `<p class="hint">🧩 The Real layer: what might really be going on. Each world says who's evil and what else you're assuming; the app checks every piece of evidence against it. It never picks a world for you.</p>
+  ${cmp}
+  ${S.worlds.map(W => worldHtml(W, ev, pars)).join("")}
+  <button class="btn primary" data-act="new-world">＋ New world</button>`;
+}
+function worldHtml(W, ev, pars) {
+  const c = tally(W, ev), open = ui.open === W.id;
+  const head = `<div class="head"><b>${esc(W.name)}</b>${pars.has(W.id) ? `<span class="pars">🪶 Most parsimonious</span>` : ""}<span class="spacer"></span><button class="btn small" data-act="open-world" data-id="${W.id}">${open ? "Close" : "Open"}</button></div>
+    <div class="counts">${countsHtml(c)}</div>
+    <p class="hint">${W.demon ? `Demon: <b>${esc(nm(W.demon))}</b>` : "No Demon chosen"}${(W.minions || []).length ? ` · Minions: <b>${esc(W.minions.map(nm).join(", "))}</b>` : ""}${(W.assumptions || []).length ? ` · ${plural(W.assumptions.length, "assumption")}` : ""}</p>`;
+  if (!open) return `<section class="card world">${head}</section>`;
+  const comp = COMP[Math.min(15, Math.max(5, S.players.length))], res = results(W, ev);
+  const row = (x, r) => `<div class="ck ${r.st}"><span class="st" aria-label="${r.st}">${ICON[r.st]}</span><div><div>${esc(x.label)} <span class="hint" style="white-space:nowrap">· ${phName(x.ph)}</span></div>
+      <div class="why ${r.st}">${r.manual ? "✋ " : ""}${esc(r.why || "")}${(r.uses || []).length ? "" : ""}</div></div>
+      <div class="more">${!r.manual && (r.fixes || []).length ? `<span class="hint">Would fit if:</span>${r.fixes.slice(0, 5).map((f, j) => `<button class="btn tiny fix" data-act="fix" data-w="${W.id}" data-k="${esc(x.key)}" data-j="${j}">＋ ${esc(asText(f))}</button>`).join("")}` : ""}
+        <span class="marks" aria-label="Mark by hand">${["ok", "assume", "bad"].map(s => `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="${s}" aria-pressed="${(W.marks || {})[x.key] === s}" aria-label="Mark ${s}">${ICON[s]}</button>`).join("")}${(W.marks || {})[x.key] ? `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="" aria-label="Back to automatic">↺</button>` : ""}</span></div></div>`;
+  return `<section class="card world open">${head}
+    <label><h3>Name</h3><input data-act="w-name" data-w="${W.id}" value="${esc(W.name)}" maxlength="40"></label>
+    <h3>The Demon</h3><div class="who">${S.players.map(p => `<button class="btn" data-act="w-demon" data-w="${W.id}" data-pid="${p.id}" aria-pressed="${W.demon === p.id}">${esc(p.name)}</button>`).join("")}</div>
+    <h3>The Minions <span class="hint">(${comp ? `${S.players.length} players usually means ${plural(comp[2], "Minion")}` : ""})</span></h3>
+    <div class="who">${S.players.filter(p => p.id !== W.demon).map(p => `<button class="btn" data-act="w-min" data-w="${W.id}" data-pid="${p.id}" aria-pressed="${(W.minions || []).includes(p.id)}">${esc(p.name)}</button>`).join("")}</div>
+    <h3>Assumptions</h3>
+    <div class="list">${(W.assumptions || []).map(a => `<div class="asm"><span>🧷 ${esc(asText(a))}</span><button class="btn tiny danger" data-act="w-unasm" data-w="${W.id}" data-id="${a.id}" aria-label="Remove">✕</button></div>`).join("") || `<p class="hint">None: everyone good is telling the truth and their info is right.</p>`}</div>
+    <details id="asmForm"><summary class="hint">＋ Add an assumption</summary>
+      <div class="list" style="margin-top:8px">
+        <select id="aKind">${[["drunk", "…is the Drunk"], ["poisoned", "…was poisoned"], ["lying", "…is lying about their character"], ["role", "…is really this character"], ["misreg", "…registers falsely (Recluse or Spy)"], ["redherring", "…is the Fortune Teller's red herring"], ["free", "Something else (write it)"]].map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
+        <select id="aPid"><option value="">Who?</option>${S.players.map(p => `<option value="${p.id}">${esc(nm(p.id))}</option>`).join("")}</select>
+        <select id="aNight"><option value="">Every night</option>${phases().filter(p => p[0] === "N").map(p => `<option value="${phNum(p)}">Night ${phNum(p)}</option>`).join("")}</select>
+        <select id="aRole"><option value="">Which character?</option>${groups().map(([lab, list]) => `<optgroup label="${esc(lab)}">${list.map(([r]) => `<option>${esc(r)}</option>`).join("")}</optgroup>`).join("")}</select>
+        <input id="aText" placeholder="What else are you assuming?" maxlength="120">
+        <button class="btn" data-act="w-asm" data-w="${W.id}">Add assumption</button></div></details>
+    <h3>The evidence in this world</h3>
+    <div class="list">${ev.map((x, j) => row(x, res[j])).join("") || `<p class="hint">No evidence yet: add notes in 📥 Empirical and 📅 Actual.</p>`}</div>
+    <div class="row"><button class="btn small" data-act="w-copy" data-w="${W.id}">⧉ Copy this world</button><span class="spacer"></span><button class="btn small danger" data-act="w-del" data-w="${W.id}">Delete</button></div></section>`;
+}
+function retroHtml() {
+  const seg = `<div class="seg"><button class="btn small" data-act="retro" data-v="sur" aria-pressed="${ui.retro === "sur"}">⚡ Surprises</button><button class="btn small" data-act="retro" data-v="by" aria-pressed="${ui.retro === "by"}">👤 By player</button></div>`;
+  return `<p class="hint">🔎 Retroduction: start from what surprised you, and ask what would have to be true for it to happen. Your answers can become worlds to test in 🧩 Real.</p>${seg}` + (ui.retro === "by" ? byPlayerHtml() : surprisesHtml());
+}
+function surprisesHtml() {
+  const list = surprises(evidence());
+  if (!list.length) return `<div class="card empty">No surprises yet. Double claims, deaths a claim should have stopped, and info that disagrees with claims will show up here.</div>`;
+  return `<div class="cols">${list.map(s => { const ans = (S.answers || {})[s.key] || [];
+    return `<section class="card sur"><p><b>${esc(s.text)}</b></p><p class="q">What would have to be true for this to happen?</p>
+      <div class="list">${ans.map(a => `<div class="ans"><span>${esc(a.text)}</span><button class="btn tiny" data-act="ans-world" data-k="${esc(s.key)}" data-id="${a.id}">🧩 Make a world</button><button class="btn tiny danger" data-act="ans-del" data-k="${esc(s.key)}" data-id="${a.id}" aria-label="Remove">✕</button></div>`).join("")}</div>
+      ${s.ideas.filter(x => !ans.some(a => a.text === x.text)).length ? `<details><summary class="hint">Ideas to consider</summary><div class="row" style="margin-top:6px">${s.ideas.map((x, j) => ans.some(a => a.text === x.text) ? "" : `<button class="btn tiny fix" data-act="ans-idea" data-k="${esc(s.key)}" data-j="${j}">＋ ${esc(x.text)}</button>`).join("")}</div></details>` : ""}
+      <div class="row"><input data-ans="${esc(s.key)}" placeholder="Your answer" maxlength="140" style="flex:1;width:auto"><button class="btn small" data-act="ans-add" data-k="${esc(s.key)}">Add</button></div></section>`; }).join("")}</div>`;
+}
+function byPlayerHtml() {
+  return `<div class="cols">${S.players.map(p => {
+    const cl = claimsOf(p.id), told = S.info.filter(i => i.src === "claim" && i.pid === p.id), about = S.info.filter(i => (i.players || []).includes(p.id) || (roleOfInfo(i) === "Undertaker" && (execBefore(i.ph) || {}).pid === p.id));
+    const evs = S.events.filter(e => e.pid === p.id || e.by === p.id).sort(byOrd);
+    return `<section class="card"><h2>${esc(nm(p.id))}${isDead(p.id) ? " ☠️" : ""}</h2>
+      ${p.id === S.me ? `<div class="row">${S.myRole ? chip(S.myRole) : ""}</div>` : `<div class="row">${cl.map(c => `${chip(c.role)}<span class="hint">${phName(c.ph)}</span>`).join(" ") || `<span class="hint">No claim yet</span>`}</div>`}
+      ${told.length ? `<h3>What they say they learnt</h3><ul>${told.map(i => `<li>${esc(phName(i.ph))}: ${esc(infoText(i) || i.note || "")}</li>`).join("")}</ul>` : ""}
+      ${about.length ? `<h3>What others said about them</h3><ul>${about.map(i => `<li>${esc(phName(i.ph))}: ${esc(infoLine(i))}</li>`).join("")}</ul>` : ""}
+      ${evs.length ? `<h3>What happened to them</h3><ul>${evs.map(e => `<li>${esc(phName(e.ph))}: ${EV[e.kind][0]} ${esc(eventLine(e))}</li>`).join("")}</ul>` : ""}</section>`; }).join("")}</div>`;
+}
+function whispers() { try { const w = JSON.parse(localStorage.getItem(WHISPERS)); return w && Array.isArray(w.players) && w.players.length ? w : null; } catch (e) { return null; } }
+function setupHtml() {
+  const w = whispers(), sc = scriptOf(S.script);
+  return `<div class="cols"><div class="list">
+  ${w ? `<section class="card"><h2>From Whisper Notes</h2><p class="hint">Bring in Whisper Notes' players, claims, deaths and your night info (${plural(w.players.length, "player")}, ${plural((w.notes || []).length, "note")}). Anything you added here yourself is kept.</p>
+    <button class="btn primary" data-act="import">🤫 Import from Whisper Notes</button></section>` : ""}
+  <section class="card"><h2>The script</h2>
+    <select data-act="script">${allScripts().map(([k, v]) => `<option value="${k}" ${S.script === k ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
+    <p class="hint">Info from the Trouble Brewing characters (Empath, Chef, Fortune Teller, Washerwoman, Librarian, Investigator, Undertaker, Ravenkeeper, Monk, Soldier, Slayer, Virgin) is checked automatically, on any script. Everything else you mark by hand.</p></section>
+  <section class="card"><h2>The players</h2>
+    <label><span class="hint">One per line, in seat order (clockwise).</span><textarea id="names" style="min-height:180px">${esc(S.players.map(p => p.name).join("\n"))}</textarea></label>
+    <button class="btn primary" data-act="players">Save players</button></section>
+  </div><div class="list">
+  ${S.players.length ? `<section class="card"><h2>You</h2>
+    <label><h3>Which one is you?</h3><select data-act="me"><option value="">Not set</option>${S.players.map(p => `<option value="${p.id}" ${S.me === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+    <label><h3>Your character</h3><select data-act="my-role"><option value="">Not set</option>${groups().map(([lab, list]) => `<optgroup label="${esc(lab)}">${list.map(([r]) => `<option ${S.myRole === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</optgroup>`).join("")}</select></label></section>` : ""}
+  <section class="card"><h2>New game</h2><p class="hint">Clears your notes, the timeline, the worlds and your answers. Keeps the players and the script.</p>
+    <button class="btn danger" data-act="new-game">Start a new game</button></section>
+  <section class="card"><h2>How it works</h2><p class="hint">Casebook sorts what you know into three layers. 📥 <b>Empirical</b>: what you saw and were told. 📅 <b>Actual</b>: what happened in front of everyone. 🧩 <b>Real</b>: the hidden truth, which you can't see: you make worlds (who's evil, who's drunk, who's lying) and the app shows which evidence each world explains ✅, explains only with an assumption ⚠️, or contradicts ❌. 🔎 <b>Retroduction</b> starts from what surprised you and asks what would have to be true for it to happen. You make the judgements: the app never says who the Demon is.</p></section>
+  </div></div>`;
+}
+
+/* ---------- The edit sheet: one claim, one piece of info, or one event ---------- */
+function openSheet(d) { ui.d = d; drawSheet(); $("sheet").hidden = false; $("sheet").scrollTop = 0; }
+function closeSheet() { $("sheet").hidden = true; ui.d = null; }
+const whoPick = (f, sel, many, except) => `<div class="who">${S.players.filter(p => !(except || []).includes(p.id)).map(p => `<button class="btn ${isDead(p.id) ? "dead" : ""}" data-act="d-${many ? "tog" : "set"}" data-f="${f}" data-v="${p.id}" aria-pressed="${many ? (sel || []).includes(p.id) : sel === p.id}">${esc(p.name)}</button>`).join("")}</div>`;
+const charPick = (sel, team) => groups().filter(([, , t]) => !team || t === team || t === "other").map(([lab, list]) => `<h3>${esc(lab)}</h3><div class="chars">${list.map(([r, ic]) => `<button class="ch" data-act="d-char" data-v="${esc(r)}" aria-pressed="${(sel || []).includes(r)}"><span class="ico">${ic}</span>${esc(r)}</button>`).join("")}</div>`).join("");
+function drawSheet() {
+  const d = ui.d; let body = "", title = "";
+  if (d.type === "claim") {
+    title = d.id ? "Edit claim" : "Add a claim";
+    body = `<h3>Who?</h3>${whoPick("pid", d.pid, false, [S.me])}<label><h3>When did they say it?</h3>${phSelect(d.ph)}</label>
+      <h3>Which character?</h3>${charPick(d.role ? [d.role] : [])}`;
+  } else if (d.type === "info") {
+    const r = roleOfInfo(d), f = formOf(r);
+    title = d.src === "me" ? "My info" : d.src === "st" ? "The Storyteller said" : "A player's info";
+    body = `${d.src === "claim" ? `<h3>Whose info?</h3>${whoPick("pid", d.pid, false, [S.me])}` : ""}
+      <label><h3>When?</h3>${phSelect(d.ph)}</label>
+      ${d.src !== "st" ? `<label><h3>As the…</h3><select id="dRole"><option value="">${d.src === "me" ? `${S.myRole ? `My character (${esc(S.myRole)})` : "Choose"}` : d.pid && lastClaim(d.pid) ? `Their claim (${esc(lastClaim(d.pid))})` : "Choose"}</option>${groups().map(([lab, list]) => `<optgroup label="${esc(lab)}">${list.map(([x]) => `<option ${d.role === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</optgroup>`).join("")}</select></label>` : ""}
+      ${d.src === "st" ? "" : f.none ? `<p class="hint">The ${esc(r)} has no night info to note here.${["Slayer", "Virgin"].includes(r) ? ` Put the ${esc(r)}'s moment on the 📅 Actual timeline instead.` : ""} You can still write a note.</p>` : `<p class="hint">${esc(f.say || "")}</p>`}
+      ${d.src !== "st" && !f.none && f.p ? `<h3>${f.p === 1 ? "Player" : f.p === 2 ? "The two players" : "Players"}</h3>${whoPick("players", d.players, true)}` : ""}
+      ${d.src !== "st" && f.zero ? `<button class="btn small" data-act="d-zero" aria-pressed="${!!d.zero}">No Outsiders in play</button>` : ""}
+      ${d.src !== "st" && !f.none && f.num ? `<h3>Number</h3><div class="nums">${[0, 1, 2, 3, 4, 5].map(n => `<button class="btn" data-act="d-num" data-v="${n}" aria-pressed="${d.num === n}">${n}</button>`).join("")}</div>` : ""}
+      ${d.src !== "st" && !f.none && f.yes ? `<h3>Yes or No?</h3><div class="seg"><button class="btn" data-act="d-yes" data-v="1" aria-pressed="${d.yes === true}">👍 Yes</button><button class="btn" data-act="d-yes" data-v="0" aria-pressed="${d.yes === false}">👎 No</button></div>` : ""}
+      ${d.src !== "st" && !f.none && f.c && !d.zero ? `<details ${(d.chars || []).length || f.ct ? "open" : ""}><summary><h3 style="display:inline">Character${f.c > 1 ? "s" : ""}</h3> <span class="hint">${esc((d.chars || []).join(", ") || "(tap to pick)")}</span></summary>${charPick(d.chars, f.ct)}</details>` : ""}`;
+  } else {
+    const k = d.kind; title = `${EV[k][0]} ${EV[k][1]}`;
+    const lab = { death: ["Who died?"], exec: ["Who was executed?"], nom: ["Who was nominated?", "Who nominated?"], slayer: ["Who was shot?", "Who shot (the Slayer)?"], virgin: ["Who is the Virgin?", "Who nominated them?"] }[k];
+    body = `<label><h3>When?</h3>${phSelect(d.ph, k === "death" ? "N" : k === "other" ? "" : "D")}</label>
+      ${lab && lab[1] ? `<h3>${lab[1]}</h3>${whoPick("by", d.by)}` : ""}
+      ${lab ? `<h3>${lab[0]}</h3>${whoPick("pid", d.pid)}` : ""}
+      ${k === "nom" || k === "exec" ? `<h3>Votes</h3><div class="nums">${Array.from({ length: Math.max(6, S.players.length + 1) }, (_, n) => `<button class="btn" data-act="d-num" data-v="${n}" aria-pressed="${d.votes === n}">${n}</button>`).join("")}</div>` : ""}
+      ${k === "slayer" ? `<h3>What happened?</h3><div class="seg"><button class="btn" data-act="d-died" data-v="1" aria-pressed="${d.died === true}">💀 They died</button><button class="btn" data-act="d-died" data-v="0" aria-pressed="${d.died === false}">Nothing</button></div>` : ""}
+      ${k === "virgin" ? `<h3>What happened?</h3><div class="seg"><button class="btn" data-act="d-died" data-v="1" aria-pressed="${d.died === true}">⚖️ Nominator executed</button><button class="btn" data-act="d-died" data-v="0" aria-pressed="${d.died === false}">Nothing</button></div>` : ""}`;
+  }
+  $("sheet").innerHTML = `<div class="wrap"><div class="row"><button class="btn small" data-act="close">✕ Close</button><span class="spacer"></span><b style="font-size:1.15rem">${esc(title)}</b><span class="spacer"></span></div>
+    <section class="card">${body}<label><h3>${d.type === "event" && d.kind === "other" ? "What happened?" : "Note (optional)"}</h3><textarea id="dNote" maxlength="600">${esc(d.note || "")}</textarea></label></section>
+    <div class="row"><button class="btn primary" data-act="d-save" style="flex:1">Save</button>${d.id ? `<button class="btn danger" data-act="d-del">Delete</button>` : ""}</div></div>`;
+}
+// Keep what's been typed and chosen when the sheet redraws
+function grab() { const d = ui.d; if (!d) return; if ($("dPh")) d.ph = $("dPh").value; if ($("dNote")) d.note = $("dNote").value; if ($("dRole")) d.role = $("dRole").value; }
+function saveDraft() {
+  grab(); const d = ui.d;
+  if (d.type === "claim") {
+    if (!d.pid || !d.role) return toast("Choose the player and the character");
+    const c = { id: d.id || uid(), pid: d.pid, role: d.role, ph: d.ph, note: (d.note || "").trim() };
+    S.claims = S.claims.filter(x => x.id !== c.id).concat(c);
+  } else if (d.type === "info") {
+    if (d.src === "claim" && !d.pid) return toast("Whose info is it?");
+    const f = formOf(d.role || (d.src === "me" ? S.myRole : d.src === "claim" ? lastClaim(d.pid) : ""));
+    const i = { id: d.id || uid(), src: d.src, pid: d.src === "claim" ? d.pid : d.src === "me" ? S.me : null, role: d.role || "", ph: d.ph, players: (d.players || []).slice(0, f.p || 3), chars: d.zero ? [] : (d.chars || []).slice(0, f.c || 2), num: d.num ?? null, yes: d.yes ?? null, zero: !!d.zero, note: (d.note || "").trim() };
+    if (i.src === "st" && !i.note) return toast("Write what the Storyteller said");
+    S.info = S.info.filter(x => x.id !== i.id).concat(i);
+  } else {
+    const k = d.kind, needs = { death: ["pid"], exec: ["pid"], nom: ["by", "pid"], slayer: ["by", "pid"], virgin: ["by", "pid"] }[k] || [];
+    if (needs.some(f => !d[f])) return toast("Choose the players");
+    if (k === "other" && !(d.note || "").trim()) return toast("Write what happened");
+    if ((k === "slayer" || k === "virgin") && d.died == null) return toast("What happened?");
+    const e = { id: d.id || uid(), kind: k, ph: d.ph, pid: d.pid || null, by: d.by || null, votes: d.votes ?? null, died: d.died ?? null, note: (d.note || "").trim(), at: d.at || Date.now() };
+    S.events = S.events.filter(x => x.id !== e.id).concat(e);
+  }
+  S.lastPh = d.ph; save(); closeSheet(); render(); toast("Saved");
+}
+const dayOf = ph => "D" + phNum(ph), nightOf = ph => "N" + phNum(ph);
+
+/* ---------- Importing from Whisper Notes ---------- */
+function importWhispers() {
+  const w = whispers(); if (!w) return toast("Nothing in Whisper Notes yet");
+  if ((S.info.length || S.claims.length || S.events.length) && !confirm("Replace the players with Whisper Notes' and bring in its claims, deaths and your info? What you added here yourself is kept.")) return;
+  S.players = w.players.map(p => ({ id: p.id, name: p.name }));
+  if (w.script && (SCRIPTS[w.script] || (w.custom || {})[w.script])) { if (!SCRIPTS[w.script]) { S.custom = S.custom || {}; S.custom[w.script] = w.custom[w.script]; } S.script = w.script; }
+  if (w.me && S.players.some(p => p.id === w.me)) S.me = w.me;
+  const ids = new Set(S.players.map(p => p.id)), mine = x => String(x.id || "").startsWith("wn-");
+  S.claims = S.claims.filter(c => !mine(c) && ids.has(c.pid)); S.events = S.events.filter(e => !mine(e)); S.info = S.info.filter(i => !mine(i));
+  // Claims: each character a player said, from the day they first said it
+  for (const p of w.players) { const seen = new Set(); for (const n of (w.notes || []).filter(n => n.pid === p.id).sort((a, b) => a.day - b.day || a.at - b.at)) for (const r of n.claims || []) if (!seen.has(r)) { seen.add(r); S.claims.push({ id: "wn-" + uid(), pid: p.id, role: r, ph: "D" + (n.day || 1), note: "" }); } }
+  // Deaths
+  for (const p of w.players) { if (p.dead && p.died) S.events.push({ id: "wn-" + uid(), kind: "death", ph: "N" + p.died, pid: p.id, at: 0 }); else if (p.dead && p.executed) S.events.push({ id: "wn-" + uid(), kind: "exec", ph: "D" + p.executed, pid: p.id, at: 0 }); }
+  // Your nights
+  let role = "";
+  for (const k of Object.keys(w.mine || {}).map(Number).sort((a, b) => a - b)) {
+    const m = w.mine[k]; if (!m || m.none) { if (m && m.role) role = m.role; continue; }
+    if (m.role) role = m.role;
+    const fortune = role === "Fortune Teller" && (m.num === 0 || m.num === 1);
+    S.info.push({ id: "wn-" + uid(), src: "me", pid: S.me || null, role: m.role || role || "", ph: "N" + k, players: (m.players || []).filter(x => ids.has(x)), chars: m.chars || [], num: fortune ? null : m.num ?? null, yes: fortune ? m.num === 1 : null, zero: false, note: m.text || "" });
+  }
+  if (role && !S.myRole) S.myRole = role;
+  for (const W of S.worlds) { if (!ids.has(W.demon)) W.demon = null; W.minions = (W.minions || []).filter(x => ids.has(x)); }
+  save(); ui.tab = "emp"; render();
+  toast(`Imported ${plural(S.players.length, "player")}, ${plural(S.claims.filter(mine).length, "claim")}, ${plural(S.events.filter(mine).length, "death")}`);
+}
+
+/* ---------- Taps ---------- */
+const W_ = id => S.worlds.find(W => W.id === id);
+function newWorld(from) {
+  const n = S.worlds.length + 1, W = { id: uid(), name: `World ${String.fromCharCode(64 + Math.min(26, n))}`, demon: null, minions: [], assumptions: [], marks: {}, ...(from || {}) };
+  S.worlds.push(W); ui.open = W.id; return W;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
+  const act = b.dataset.act, d = ui.d;
+  switch (act) {
+    case "tab": ui.tab = b.dataset.v; closeSheet(); $("toast").hidden = true; window.scrollTo(0, 0); break;
+    case "retro": ui.retro = b.dataset.v; break;
+    case "close": return closeSheet();
+    case "new-claim": return openSheet({ type: "claim", ph: dayOf(S.lastPh), pid: null, role: "" });
+    case "edit-claim": { const c = S.claims.find(x => x.id === b.dataset.id); return openSheet({ type: "claim", ...c }); }
+    case "new-info": return openSheet({ type: "info", src: b.dataset.v, ph: b.dataset.v === "me" ? nightOf(S.lastPh) : S.lastPh, pid: null, role: "", players: [], chars: [], num: null, yes: null });
+    case "edit-info": { const i = S.info.find(x => x.id === b.dataset.id); return openSheet({ type: "info", ...JSON.parse(JSON.stringify(i)) }); }
+    case "new-event": { const k = b.dataset.v; return openSheet({ type: "event", kind: k, ph: k === "death" ? nightOf(S.lastPh) : k === "other" ? S.lastPh : dayOf(S.lastPh), pid: null, by: null, votes: null, died: null }); }
+    case "edit-event": { const x = S.events.find(y => y.id === b.dataset.id); return openSheet({ type: "event", ...x }); }
+    case "d-set": grab(); d[b.dataset.f] = d[b.dataset.f] === b.dataset.v ? null : b.dataset.v; if (d.type === "info" && b.dataset.f === "pid") d.role = ""; return drawSheet();
+    case "d-tog": { grab(); const f = formOf(roleOfInfo(d)), l = d[b.dataset.f] = d[b.dataset.f] || [], v = b.dataset.v;
+      if (l.includes(v)) l.splice(l.indexOf(v), 1); else { l.push(v); while (l.length > (f.p || 3)) l.shift(); } return drawSheet(); }
+    case "d-char": { grab(); const v = b.dataset.v;
+      if (d.type === "claim") d.role = d.role === v ? "" : v;
+      else { const f = formOf(roleOfInfo(d)), l = d.chars = d.chars || []; if (l.includes(v)) l.splice(l.indexOf(v), 1); else { l.push(v); while (l.length > (f.c || 2)) l.shift(); } }
+      return drawSheet(); }
+    case "d-num": grab(); if (d.type === "event") d.votes = d.votes === +b.dataset.v ? null : +b.dataset.v; else d.num = d.num === +b.dataset.v ? null : +b.dataset.v; return drawSheet();
+    case "d-yes": grab(); d.yes = d.yes === (b.dataset.v === "1") ? null : b.dataset.v === "1"; return drawSheet();
+    case "d-died": grab(); d.died = d.died === (b.dataset.v === "1") ? null : b.dataset.v === "1"; return drawSheet();
+    case "d-zero": grab(); d.zero = !d.zero; if (d.zero) { d.players = []; d.chars = []; } return drawSheet();
+    case "d-save": return saveDraft();
+    case "d-del": { if (!confirm("Delete this?")) return; const k = { claim: "claims", info: "info", event: "events" }[d.type]; S[k] = S[k].filter(x => x.id !== d.id); save(); closeSheet(); toast("Deleted"); break; }
+    case "new-world": newWorld(); save(); break;
+    case "open-world": ui.open = ui.open === b.dataset.id ? null : b.dataset.id; break;
+    case "w-demon": { const W = W_(b.dataset.w), p = b.dataset.pid; W.demon = W.demon === p ? null : p; W.minions = (W.minions || []).filter(x => x !== W.demon); save(); break; }
+    case "w-min": { const W = W_(b.dataset.w), p = b.dataset.pid; W.minions = (W.minions || []).includes(p) ? W.minions.filter(x => x !== p) : [...(W.minions || []), p]; save(); break; }
+    case "w-asm": { const W = W_(b.dataset.w), a = { id: uid(), kind: $("aKind").value, pid: $("aPid").value || null, night: $("aNight").value ? +$("aNight").value : null, role: $("aRole").value || "", text: $("aText").value.trim() };
+      if (a.kind === "free" ? !a.text : !a.pid) return toast(a.kind === "free" ? "Write the assumption" : "Choose who");
+      if (a.kind === "role" && !a.role) return toast("Choose the character");
+      if (a.kind !== "poisoned") a.night = null; if (a.kind !== "role") a.role = ""; if (a.kind !== "free") a.text = "";
+      W.assumptions.push(a); save(); toast(`Added: ${asText(a)}`); break; }
+    case "w-unasm": { const W = W_(b.dataset.w); W.assumptions = W.assumptions.filter(a => a.id !== b.dataset.id); save(); break; }
+    case "w-copy": { const W = W_(b.dataset.w), c = JSON.parse(JSON.stringify(W)); delete c.id; c.name = (W.name + " (copy)").slice(0, 40); c.assumptions.forEach(a => a.id = uid()); newWorld(c); save(); toast("Copied"); break; }
+    case "w-del": if (!confirm("Delete this world?")) return; S.worlds = S.worlds.filter(W => W.id !== b.dataset.w); save(); break;
+    case "mark": { const W = W_(b.dataset.w); W.marks = W.marks || {}; if (!b.dataset.v || W.marks[b.dataset.k] === b.dataset.v) delete W.marks[b.dataset.k]; else W.marks[b.dataset.k] = b.dataset.v; save(); break; }
+    case "fix": { const W = W_(b.dataset.w), x = evidence().find(y => y.key === b.dataset.k); if (!x) return; const f = (x.test(W).fixes || [])[+b.dataset.j]; if (!f) return;
+      const a = { id: uid(), kind: f.kind, pid: f.pid || null, night: f.night || null, role: f.role || "", text: f.text || "" };
+      W.assumptions.push(a); if (f.mark) { W.marks = W.marks || {}; W.marks[x.key] = "assume"; } save(); toast(`Added: ${asText(a)}`); break; }
+    case "ans-add": { const inp = document.querySelector(`[data-ans="${CSS.escape(b.dataset.k)}"]`), t = inp.value.trim(); if (!t) return toast("Write an answer first");
+      (S.answers[b.dataset.k] = S.answers[b.dataset.k] || []).push({ id: uid(), text: t }); save(); break; }
+    case "ans-idea": { const s = surprises(evidence()).find(y => y.key === b.dataset.k), x = s && s.ideas[+b.dataset.j]; if (!x) return;
+      (S.answers[s.key] = S.answers[s.key] || []).push({ id: uid(), ...JSON.parse(JSON.stringify(x)) }); save(); break; }
+    case "ans-del": S.answers[b.dataset.k] = (S.answers[b.dataset.k] || []).filter(a => a.id !== b.dataset.id); save(); break;
+    case "ans-world": { const a = (S.answers[b.dataset.k] || []).find(y => y.id === b.dataset.id); if (!a) return;
+      const W = newWorld({ name: a.text.slice(0, 40), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
+      save(); ui.tab = "real"; window.scrollTo(0, 0); render(); return toast(`New world: ${W.name}. Choose the Demon and Minions.`); }
+    case "import": return importWhispers();
+    case "players": {
+      const list = $("names").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 20);
+      if (list.length < 3) return toast("Add at least 3 players");
+      const old = [...S.players];
+      S.players = list.map(n => { const i = old.findIndex(p => p.name === n); return i >= 0 ? old.splice(i, 1)[0] : { id: uid(), name: n }; });
+      const ids = new Set(S.players.map(p => p.id));
+      if (S.me && !ids.has(S.me)) delete S.me;
+      S.claims = S.claims.filter(c => ids.has(c.pid));
+      for (const W of S.worlds) { if (!ids.has(W.demon)) W.demon = null; W.minions = (W.minions || []).filter(x => ids.has(x)); }
+      save(); toast(`${S.players.length} players saved`); break; }
+    case "new-game": if (!confirm("Clear your notes, timeline, worlds and answers, and start a new game?")) return;
+      Object.assign(S, { info: [], claims: [], events: [], worlds: [], answers: {}, lastPh: "N1" }); delete S.myRole; ui.open = null; save(); toast("New game: notes cleared"); break;
+    default: return;
+  }
+  render();
+});
+document.addEventListener("change", e => {
+  const t = e.target, act = t.dataset.act;
+  if (act === "script") { S.script = t.value; save(); render(); }
+  if (act === "me") { if (t.value) S.me = t.value; else delete S.me; save(); toast(S.me ? `You're ${P(S.me).name}` : "Not set"); render(); }
+  if (act === "my-role") { if (t.value) S.myRole = t.value; else delete S.myRole; save(); render(); }
+  if (act === "w-name") { const W = W_(t.dataset.w); W.name = t.value.trim().slice(0, 40) || W.name; save(); render(); }
+  if (t.id === "dRole" && ui.d) { grab(); drawSheet(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.ans) { e.preventDefault(); e.target.nextElementSibling.click(); } });
+render();
+</script>
+</body>
+</html>
