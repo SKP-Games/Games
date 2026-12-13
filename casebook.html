@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 196;</script>
-<script src="update.js?v=196"></script>
+<script>window.APP_V = 197;</script>
+<script src="update.js?v=197"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -21,10 +21,11 @@
   --townsfolk: #6aa6f0; --outsider: #7cc8f0; --minion: #ec6a7e; --demon: #e0465f; --traveller: #c8a6f0; --ok: #7fd49a; --warn: #f0c35a; --bad: #ff8a9b; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { min-height: 100vh; background: radial-gradient(circle at 50% 0%, #2e1d45 0%, var(--bg) 60%) fixed; background-color: var(--bg); color: var(--fg);
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 0%, #2e1d45 0%, var(--bg) 60%) fixed; background-color: var(--bg); color: var(--fg);
   font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; font-size: 18px; line-height: 1.35; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
-.wrap { width: min(560px, 100%); margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 14px calc(110px + env(safe-area-inset-bottom)); display: grid; gap: 12px; align-content: start; }
+.wrap { width: min(560px, 100%); margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 14px 24px; display: grid; gap: 12px; align-content: start; }
+#app { flex: 1; }
 .cols { display: grid; gap: 12px; align-items: start; }
 @media (min-width: 820px) { .wrap { width: min(1040px, 100%); padding-left: 22px; padding-right: 22px; } .cols { grid-template-columns: 1fr 1fr; } nav { padding-left: max(8px, calc(50% - 420px)); padding-right: max(8px, calc(50% - 420px)); } }
 header { display: flex; align-items: center; gap: 10px; }
@@ -96,6 +97,33 @@ table.cmp th, table.cmp td { border-bottom: 1px solid var(--line); padding: 6px 
 table.cmp th { color: var(--brass); font-weight: 800; min-width: 74px; }
 table.cmp td:first-child, table.cmp th:first-child { text-align: left; min-width: 150px; color: var(--fg); position: sticky; left: 0; background: var(--surface); }
 table.cmp td.ev { font-weight: 500; font-size: .86rem; }
+/* The grimoire: the players in a circle, clockwise from the top, as they sit */
+:root { --parch: #efe4c9; --parch-ink: #2a2118; }
+.circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
+  background: url(img/circle-ring.svg?v=197) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+.seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
+.seat:disabled { cursor: default; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=197) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+  text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
+.seat.dead .disc { filter: grayscale(1) brightness(.65); }
+.seat.me .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
+.seat.demon .disc { box-shadow: 0 0 0 5px var(--demon), 0 2px 6px rgba(0,0,0,.35); }
+.seat.minion .disc { box-shadow: 0 0 0 5px var(--minion), 0 2px 6px rgba(0,0,0,.35); }
+.disc .star { font-size: calc(var(--tok) * .34); color: #b08a2e; line-height: 1; }
+.disc .nm { font-weight: 800; font-size: calc(var(--tok) * .17); }
+.disc .q { font-family: "IM Fell English SC", Georgia, serif; font-size: calc(var(--tok) * .34); color: #8d826f; }
+.disc .skull { font-size: calc(var(--tok) * .38); }
+.plate { color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-weight: 800; font-size: clamp(.7rem, 3cqi, .95rem); max-width: calc(var(--tok) * 1.6);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat.dead .plate { text-decoration: line-through; color: var(--muted); }
+.badge { position: absolute; top: -2px; left: calc(50% + var(--tok) * .22); font-size: clamp(.6rem, 2.6cqi, .78rem); font-weight: 800; border-radius: 999px; padding: 0 6px;
+  white-space: nowrap; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.badge.x { background: var(--demon); color: #fff; border-color: var(--demon); }
+.badge.m { background: var(--minion); color: #fff; border-color: var(--minion); }
+.badge.n { background: var(--brass); color: var(--on-brass); border-color: var(--brass); }
+.center { position: absolute; inset: 27%; display: grid; place-content: center; justify-items: center; text-align: center; gap: 6px; }
+.center .ph { font-family: "IM Fell English SC", Georgia, serif; color: var(--brass); font-size: clamp(1.1rem, 6cqi, 1.8rem); }
+.center .hint { font-size: clamp(.75rem, 3.4cqi, .95rem); }
 /* Surprises */
 .sur { border-left: 4px solid var(--warn); }
 .q { font-family: "IM Fell English SC", Georgia, serif; color: var(--brass); font-size: 1rem; }
@@ -103,7 +131,7 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 .ans span { flex: 1; }
 details summary { cursor: pointer; }
 /* The tab bar */
-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); background: #120a1c; border-top: 1px solid var(--line);
+nav { position: sticky; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); background: #120a1c; border-top: 1px solid var(--line);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 2px; }
 nav button { background: none; border: 0; border-radius: 12px; padding: 5px 2px; display: grid; justify-items: center; gap: 1px; font-weight: 800; font-size: .8rem; color: var(--muted); cursor: pointer; min-width: 0; }
 nav button span { font-size: 1.35rem; }
@@ -112,7 +140,7 @@ nav button[aria-current="page"] { color: var(--brass); background: #2a1a3d; }
 #sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow: auto; }
 #sheet[hidden] { display: none; }
 #sheet .wrap { width: min(620px, 100%); padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
-.toast { position: fixed; z-index: 30; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #120a1c; border: 1px solid var(--brass); border-radius: 99px; padding: 8px 16px; font-weight: 800; max-width: 92vw; text-align: center; }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #120a1c; border: 1px solid var(--brass); border-radius: 99px; padding: 8px 16px; font-weight: 800; max-width: 92vw; text-align: center; }
 .toast[hidden] { display: none; }
 footer { color: var(--muted); font-size: .78rem; text-align: center; }
 footer a { color: var(--muted); }
@@ -123,7 +151,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=196"></script>
+<script src="characters.js?v=197"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -490,6 +518,26 @@ function surprises(ev) {
   return out;
 }
 
+/* ---------- The grimoire ---------- */
+// how(p) gives each seat its tap action, extra classes, whether it can be tapped, and its badge
+function grimHtml(how, centre) {
+  const n = S.players.length, tok = n <= 7 ? 19 : n <= 10 ? 16.5 : n <= 13 ? 14 : n <= 16 ? 12 : 9.5, r = n <= 10 ? 39 : 41;
+  const seats = S.players.map((p, i) => {
+    const a = (i / n) * 2 * Math.PI - Math.PI / 2, x = 50 + r * Math.cos(a), y = 50 + r * Math.sin(a);
+    const me = p.id === S.me, role = lastClaim(p.id), many = !me && claimsOf(p.id).length > 1, dead = isDead(p.id), h = how(p);
+    return `<button class="seat ${role ? "t-" + teamR(role) : ""} ${dead ? "dead" : ""} ${me ? "me" : ""} ${h.cls || ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" ${h.act ? `data-act="${h.act}"` : ""} data-pid="${p.id}" ${h.w ? `data-w="${h.w}"` : ""}
+      ${h.act ? "" : "disabled"} aria-label="${esc(p.name)}${me ? " (you)" : ""}${role ? `, ${me ? "" : "says they're "}the ${esc(role)}` : ""}${dead ? ", dead" : ""}${h.label ? ", " + esc(h.label) : ""}">
+      <span class="disc ${role ? "tf" : ""}">${role ? tokenFace(role, role + (many ? " +" : "")) : me ? `<span class="star" aria-hidden="true">★</span><span class="nm">You</span>` : dead ? `<span class="skull" aria-hidden="true">☠️</span>` : `<span class="q">?</span>`}</span>
+      <span class="plate">${esc(p.name)}</span>${h.badge || ""}</button>`;
+  }).join("");
+  return `<div class="circle" style="--tok:min(96px, ${tok}cqi)">${seats}<div class="center">${centre || ""}</div></div>`;
+}
+function deathBadge(pid) {
+  const o = deathOrd(pid); if (o === Infinity) return "";
+  return `<span class="badge">☠️ ${o % 2 ? "D" : "N"}${Math.floor(o / 2)}</span>`;
+}
+const aliveLine = () => { const a = S.players.filter(p => !isDead(p.id)).length; return `${a} of ${S.players.length} alive`; };
+
 /* ---------- The screens ---------- */
 const TAB = { emp: ["📥", "Empirical", "What you saw and were told"], act: ["📅", "Actual", "What happened"], real: ["🧩", "Real", "What might be behind it"], retro: ["🔎", "Retroduction", "What would have to be true?"], setup: ["⚙️", "Setup", ""] };
 const FOOT = `<footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your casebook stays on this device. <a href="privacy.html">Privacy notice</a></footer>`;
@@ -508,6 +556,9 @@ function empHtml() {
   const mine = S.info.filter(i => i.src === "me").sort(byOrd), theirs = S.info.filter(i => i.src === "claim").sort(byOrd), st = S.info.filter(i => i.src === "st").sort(byOrd);
   const withClaims = S.players.filter(p => p.id !== S.me && claimsOf(p.id).length);
   return `<p class="hint">📥 The Empirical layer: what you experienced yourself, what players claimed, and what the Storyteller said. Each note keeps where it came from and when.</p>
+  <section class="card"><h2>The table</h2>
+    ${grimHtml(p => ({ act: p.id === S.me ? "" : "claim-for", badge: deathBadge(p.id) }), `<span class="ph">📥</span><span class="hint">${aliveLine()}</span>`)}
+    <p class="hint">Each token shows the character that player last claimed. Tap a player to add a claim for them.</p></section>
   <div class="cols"><div class="list">
   <section class="card"><h2>My character</h2>
     <div class="row">${S.me ? `<b>★ ${esc(P(S.me).name)}</b>` : `<span class="hint">Who are you? Set it in ⚙️ Setup.</span>`}${S.myRole ? chip(S.myRole) : S.me ? `<span class="hint">No character set (⚙️ Setup)</span>` : ""}</div>
@@ -537,8 +588,8 @@ function actHtml() {
   ${phs.length ? phs.map(ph => `<section class="card"><h2>${phIco(ph)} ${phName(ph)}</h2><div class="list">${evs.filter(e => e.ph === ph).map(e =>
       itemHtml(`${EV[e.kind][0]} ${esc(eventLine(e))}`, `<span>${EV[e.kind][1]}</span>`, e.kind === "other" ? "" : e.note, "edit-event", e.id)).join("")}</div></section>`).join("")
     : `<div class="card empty">Nothing on the timeline yet.</div>`}
-  <section class="card"><h2>Who's alive</h2><div class="who">${S.players.map(p => `<span class="btn small ${isDead(p.id) ? "dead" : ""}" style="cursor:default">${isDead(p.id) ? "☠️ " : ""}${esc(p.name)}</span>`).join("")}</div>
-    <p class="hint">${S.players.filter(p => !isDead(p.id)).length} of ${S.players.length} alive.</p></section>`;
+  <section class="card"><h2>Who's alive</h2>${grimHtml(p => ({ badge: deathBadge(p.id) }), `<span class="ph">📅</span><span class="hint">${aliveLine()}</span>`)}
+    <p class="hint">☠️ N2 means died in Night 2; D1 means died on Day 1.</p></section>`;
 }
 const countsHtml = c => `<span title="Explained">✅ ${c.ok}</span><span title="Needs an assumption">⚠️ ${c.assume}</span><span title="Contradicted">❌ ${c.bad}</span><span title="Not checked">— ${c.na}</span><span title="Assumptions">🧷 ${c.asm}</span>`;
 function realHtml() {
@@ -555,6 +606,8 @@ function realHtml() {
   ${S.worlds.map(W => worldHtml(W, ev, pars)).join("")}
   <button class="btn primary" data-act="new-world">＋ New world</button>`;
 }
+// What tapping a seat does: set the Demon until there is one, then Minions (or whichever you chose)
+const pickMode = W => ui.pick && ui.pick[W.id] || (W.demon ? "minion" : "demon");
 function worldHtml(W, ev, pars) {
   const c = tally(W, ev), open = ui.open === W.id;
   const head = `<div class="head"><b>${esc(W.name)}</b>${pars.has(W.id) ? `<span class="pars">🪶 Most parsimonious</span>` : ""}<span class="spacer"></span><button class="btn small" data-act="open-world" data-id="${W.id}">${open ? "Close" : "Open"}</button></div>
@@ -568,9 +621,13 @@ function worldHtml(W, ev, pars) {
         <span class="marks" aria-label="Mark by hand">${["ok", "assume", "bad"].map(s => `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="${s}" aria-pressed="${(W.marks || {})[x.key] === s}" aria-label="Mark ${s}">${ICON[s]}</button>`).join("")}${(W.marks || {})[x.key] ? `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="" aria-label="Back to automatic">↺</button>` : ""}</span></div></div>`;
   return `<section class="card world open">${head}
     <label><h3>Name</h3><input data-act="w-name" data-w="${W.id}" value="${esc(W.name)}" maxlength="40"></label>
-    <h3>The Demon</h3><div class="who">${S.players.map(p => `<button class="btn" data-act="w-demon" data-w="${W.id}" data-pid="${p.id}" aria-pressed="${W.demon === p.id}">${esc(p.name)}</button>`).join("")}</div>
-    <h3>The Minions <span class="hint">(${comp ? `${S.players.length} players usually means ${plural(comp[2], "Minion")}` : ""})</span></h3>
-    <div class="who">${S.players.filter(p => p.id !== W.demon).map(p => `<button class="btn" data-act="w-min" data-w="${W.id}" data-pid="${p.id}" aria-pressed="${(W.minions || []).includes(p.id)}">${esc(p.name)}</button>`).join("")}</div>
+    <h3>Who's evil in this world?</h3>
+    <div class="seg"><button class="btn small" data-act="pick" data-w="${W.id}" data-v="demon" aria-pressed="${pickMode(W) === "demon"}">Tap sets the Demon</button><button class="btn small" data-act="pick" data-w="${W.id}" data-v="minion" aria-pressed="${pickMode(W) === "minion"}">Tap sets a Minion</button></div>
+    ${grimHtml(p => { const dem = W.demon === p.id, min = (W.minions || []).includes(p.id), asm = (W.assumptions || []).filter(a => a.pid === p.id).length;
+      return { act: "w-seat", w: W.id, cls: dem ? "demon" : min ? "minion" : "", label: dem ? "the Demon in this world" : min ? "a Minion in this world" : "",
+        badge: dem ? `<span class="badge x">Demon</span>` : min ? `<span class="badge m">Minion</span>` : asm ? `<span class="badge n">🧷 ${asm}</span>` : deathBadge(p.id) }; },
+      `<span class="ph">🧩</span><span class="hint">Tap a player to make them ${pickMode(W) === "demon" ? "the Demon" : "a Minion"}; tap again to undo</span>`)}
+    <p class="hint">${comp ? `${S.players.length} players usually means ${plural(comp[2], "Minion")}. ` : ""}🧷 shows how many assumptions are about that player.</p>
     <h3>Assumptions</h3>
     <div class="list">${(W.assumptions || []).map(a => `<div class="asm"><span>🧷 ${esc(asText(a))}</span><button class="btn tiny danger" data-act="w-unasm" data-w="${W.id}" data-id="${a.id}" aria-label="Remove">✕</button></div>`).join("") || `<p class="hint">None: everyone good is telling the truth and their info is right.</p>`}</div>
     <details id="asmForm"><summary class="hint">＋ Add an assumption</summary>
@@ -755,6 +812,12 @@ document.addEventListener("click", e => {
     case "new-world": newWorld(); save(); break;
     case "open-world": ui.open = ui.open === b.dataset.id ? null : b.dataset.id; break;
     case "w-demon": { const W = W_(b.dataset.w), p = b.dataset.pid; W.demon = W.demon === p ? null : p; W.minions = (W.minions || []).filter(x => x !== W.demon); save(); break; }
+    case "w-seat": { const W = W_(b.dataset.w), p = b.dataset.pid, mode = pickMode(W); W.minions = W.minions || [];
+      if (mode === "demon") { W.demon = W.demon === p ? null : p; W.minions = W.minions.filter(x => x !== p); ui.pick = { ...ui.pick, [W.id]: W.demon ? "minion" : "demon" }; }
+      else { if (W.minions.includes(p)) W.minions = W.minions.filter(x => x !== p); else { W.minions.push(p); if (W.demon === p) W.demon = null; } }
+      save(); break; }
+    case "pick": ui.pick = { ...ui.pick, [b.dataset.w]: b.dataset.v }; break;
+    case "claim-for": return openSheet({ type: "claim", ph: dayOf(S.lastPh), pid: b.dataset.pid, role: "" });
     case "w-min": { const W = W_(b.dataset.w), p = b.dataset.pid; W.minions = (W.minions || []).includes(p) ? W.minions.filter(x => x !== p) : [...(W.minions || []), p]; save(); break; }
     case "w-asm": { const W = W_(b.dataset.w), a = { id: uid(), kind: $("aKind").value, pid: $("aPid").value || null, night: $("aNight").value ? +$("aNight").value : null, role: $("aRole").value || "", text: $("aText").value.trim() };
       if (a.kind === "free" ? !a.text : !a.pid) return toast(a.kind === "free" ? "Write the assumption" : "Choose who");
