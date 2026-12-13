@@ -440,7 +440,7 @@ function revealHtml() {
     <button class="btn primary huge" data-act="peek">Show me</button></section>${unseatHint()}`;
   return `<section class="card reveal">
     <p class="lead">You are the</p>
-    <div class="token-big tf ${evil ? "evil" : c.team}">${tokenFace(S.role)}</div>
+    <div class="token-big tf ${evil ? "evil" : c.team}">${tokenFace(S.role, "", S.side)}</div>
     <p class="lead"><span class="t-${c.team}" style="font-weight:800">${TEAM_LABEL[c.team] ? TEAM_LABEL[c.team].replace(/s$/, "") : ""}</span> · <b style="color:var(--${evil ? "evil" : "good"})">${evil ? "Evil" : "Good"}</b></p>
     ${c.text ? `<p class="ability">${esc(c.text)}${c.text.includes("night*") ? "<small>* not the first night</small>" : ""}</p>` : ""}
     <div class="row" style="justify-content:center"><button class="btn" data-act="unpeek">Hide it</button><button class="btn primary" data-act="to-grim">Open my Grimoire →</button></div>
@@ -1098,7 +1098,7 @@ function overHtml(lb, me) {
     const ang = (i / n) * 2 * Math.PI - Math.PI / 2, x = 50 + 39 * Math.cos(ang), y = 50 + 39 * Math.sin(ang), r = byId[p.id], c = r && CHAR[r.role];
     const word = r ? Math.max(...r.role.split(/\s+/).map(w => w.length)) : 1, dead = r ? r.dead : p.dead;
     return `<span class="seat ${r ? (r.side === "evil" ? "suspect" : "trust") : ""} ${p.id === me ? "me" : ""} ${dead ? "dead" : ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
-      <span class="disc ${r ? "tf" : ""}">${r ? tokenFace(r.role) : `<span class="q">?</span>`}</span>
+      <span class="disc ${r ? "tf" : ""}">${r ? tokenFace(r.role, "", r.side) : `<span class="q">?</span>`}</span>
       <span class="plate">${p.id === me ? "★ " : ""}${nm(p.id)}</span></span>`; }).join("");
   // Until the Storyteller announces the winner (o.winner is empty), the phone only says the game is over
   const W = o.winner;

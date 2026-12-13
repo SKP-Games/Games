@@ -553,7 +553,7 @@ function circleHtml(opts = {}) {
     const rems = [...(p.id === S.redHerring ? ["Red herring"] : []), ...remsOf(p.id)];
     const hl = opts.hl && opts.hl.includes(p.id);
     return `<button class="seat ${sideOf(p.id)} ${S.dead[p.id] ? "dead" : ""} ${ui.sel === p.id || hl ? "sel" : ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" data-act="sel" data-pid="${p.id}" aria-label="Seat ${i + 1}: ${esc(nameOf(p.id))}, ${esc(role || "no character")}">
-      <span class="disc ${role ? "tf" : ""}">${role ? `${tokenFace(role)}${shownOf(p.id) ? `<span class="th">${esc(shownOf(p.id))}</span>` : ""}` : `<span class="nm" style="--fs:.12">?</span>`}</span>
+      <span class="disc ${role ? "tf" : ""}">${role ? `${tokenFace(role, "", sideOf(p.id))}${shownOf(p.id) ? `<span class="th">${esc(shownOf(p.id))}</span>` : ""}` : `<span class="nm" style="--fs:.12">?</span>`}</span>
       <span class="plate">${isTrav(p.id) ? "✈️ " : ""}${esc(nameOf(p.id))}</span>
       ${rems.length ? `<span class="rems">${rems.map(r => `<span class="rem ${REM_CLS[r] ?? "info"}">${esc(r)}</span>`).join("")}</span>` : ""}
     </button>`;
@@ -2282,7 +2282,7 @@ function tokenHtml(role, shown, side) {
   const align = side || alignOf(seen);
   const word = Math.max(...seen.split(/\s+/).map(w => w.length));
   return `<p class="lead">You are the</p>
-    <div class="big-tok tf ${align === "evil" ? "evil" : c.team}">${tokenFace(seen)}</div>
+    <div class="big-tok tf ${align === "evil" ? "evil" : c.team}">${tokenFace(seen, "", align)}</div>
     <p class="lead"><span class="t-${c.team}" style="font-weight:800">${TEAM_ONE[c.team]}</span> · <span class="al-${align}">${align === "evil" ? "Evil" : "Good"}</span></p>
     ${c.text ? `<p class="ability">${esc(c.text)}${c.text.includes("night*") ? "<small>* not the first night</small>" : ""}</p>` : ""}`;
 }
