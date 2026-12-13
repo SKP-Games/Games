@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 198;</script>
-<script src="update.js?v=198"></script>
+<script>window.APP_V = 199;</script>
+<script src="update.js?v=199"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=198) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=199) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=198) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=199) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=198"></script>
+<script src="characters.js?v=199"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -222,10 +222,20 @@ function softNow(pid) {
   const l = claimsOf(pid), last = l[l.length - 1];
   return last && last.soft ? last : null;
 }
-const SOFT_TEAM = { townsfolk: "a Townsfolk", outsider: "an Outsider", good: "good", info: "an information character" };
+const SOFT_TEAM = { townsfolk: "a Townsfolk", outsider: "an Outsider", good: "good", info: "an information character", ongoing: "an ongoing info character", start: "a starting info character" };
+// What a character's ability says, from the built-in list or an added script
+function abilityOf(r) { if (CHAR[r] && CHAR[r].text) return CHAR[r].text; for (const sc of Object.values(S.custom || {})) for (const l of [...Object.values(sc.roles || {}), sc.travellers || []]) { const x = (l || []).find(y => y[0] === r); if (x) return x[2] || ""; } return ""; }
+// Information characters: good characters whose ability tells them something. Ongoing ones learn it each night (or day); starting ones once, at the start.
+const isInfo = r => ["townsfolk", "outsider"].includes(teamR(r)) && /\b(learn|learns|start knowing)\b/i.test(abilityOf(r));
+const isOngoing = r => isInfo(r) && /\beach (night|day|dawn)/i.test(abilityOf(r));
+const isStart = r => isInfo(r) && /you start knowing/i.test(abilityOf(r));
+const TYPE_FITS = { townsfolk: r => teamR(r) === "townsfolk", outsider: r => teamR(r) === "outsider", good: r => ["townsfolk", "outsider"].includes(teamR(r)), info: isInfo, ongoing: isOngoing, start: isStart };
+// Could this character be what the soft claim hinted at?
+const softFits = (c, X) => (c.roles || []).includes(X) || (!!c.team && !!TYPE_FITS[c.team] && TYPE_FITS[c.team](X));
+const typeRoles = t => groups().flatMap(([, list]) => list.map(x => x[0])).filter(r => TYPE_FITS[t] && TYPE_FITS[t](r));
 const softText = c => [(c.roles || []).join(" or "), c.team ? ((c.roles || []).length ? "or " : "") + SOFT_TEAM[c.team] : ""].filter(Boolean).join(" ") || "something";
 // The team a soft claim points to, if it's clear
-function softTeam(c) { const t = [...new Set((c.roles || []).map(teamR))]; if (c.team === "townsfolk" || c.team === "outsider") t.push(c.team); const u = [...new Set(t)]; return u.length === 1 ? u[0] : c.team === "info" && !t.length ? "townsfolk" : ""; }
+function softTeam(c) { const t = [...new Set((c.roles || []).map(teamR))]; if (c.team === "townsfolk" || c.team === "outsider") t.push(c.team); const u = [...new Set(t)]; return u.length === 1 ? u[0] : ["info", "ongoing", "start"].includes(c.team) && !t.length ? "townsfolk" : c.team === "info" && !t.length ? "townsfolk" : ""; }
 const claimChip = c => c.soft ? `<span class="chip soft" title="Soft claim">🤔 ${esc(softText(c))}</span>` : chip(c.role);
 const holderOf = i => i.src === "me" ? S.me : i.src === "claim" ? i.pid : null;
 const roleOfInfo = i => i.role || (i.src === "me" ? S.myRole : i.src === "claim" ? lastClaim(i.pid) || ((softNow(i.pid) || {}).roles || [])[0] : "") || "";
@@ -342,7 +352,7 @@ function roleMatch(W, p, X) {
   if (W.demon === p) { const r = (A(W, "role", p)[0] || {}).role || onlyOne("demon"); return t === "demon" ? (r ? r === X : true) : false; }
   if ((W.minions || []).includes(p)) { const r = (A(W, "role", p)[0] || {}).role || onlyOne("minion"); return t === "minion" ? (r ? r === X : true) : false; }
   const r = actual(W, p);
-  if (!r) { const s = !A(W, "lying", p).length && !A(W, "drunk", p).length && softNow(p); return s && (s.roles || []).includes(X) ? true : null; }
+  if (!r) { const s = !A(W, "lying", p).length && !A(W, "drunk", p).length && softNow(p); return s && softFits(s, X) ? true : null; }
   return r === X;
 }
 function oneOf(W, ids, X) {
@@ -531,7 +541,7 @@ function surprises(ev) {
         ...(h && h !== S.me ? [{ text: `${P(h).name} is evil and made this up`, evil: h }] : [])] });
   }
   for (const p of S.players) for (const sc of claimsOf(p.id).filter(c => c.soft)) {
-    const all = claimsOf(p.id), h = all.slice(all.indexOf(sc) + 1).find(c => !c.soft && !(sc.roles || []).includes(c.role) && !(!(sc.roles || []).length && softTeam(sc) === teamR(c.role)));
+    const all = claimsOf(p.id), h = all.slice(all.indexOf(sc) + 1).find(c => !c.soft && !softFits(sc, c.role));
     if (h) out.push({ key: "soft:" + sc.id + h.id, text: `${nm(p.id)} hinted ${softText(sc)} (${phName(sc.ph)}), then claimed the ${h.role} (${phName(h.ph)}).`,
       ideas: [{ text: `${P(p.id).name} is evil and changed their story`, evil: p.id }, { text: `${P(p.id).name} is good and was hiding their character at first`, a: { kind: "role", pid: p.id, role: h.role } }, { text: `${P(p.id).name} is the Drunk`, a: { kind: "drunk", pid: p.id } }] });
   }
@@ -721,6 +731,7 @@ function drawSheet() {
       <h3>How sure was it?</h3><div class="seg"><button class="btn" data-act="d-soft" data-v="0" aria-pressed="${!d.soft}">Hard claim</button><button class="btn" data-act="d-soft" data-v="1" aria-pressed="${!!d.soft}">🤔 Soft claim</button></div>
       ${d.soft ? `<p class="hint">A hint: "I'm one of these", "I'm an Outsider", "I've got info". Pick up to 4 characters, a type, or both.</p>
         <div class="row">${Object.entries(SOFT_TEAM).map(([k, l]) => `<button class="btn small" data-act="d-team" data-v="${k}" aria-pressed="${d.team === k}">${esc(l[0].toUpperCase() + l.slice(1))}</button>`).join("")}</div>
+        ${d.team && typeRoles(d.team).length ? `<p class="hint">On this script, ${esc(SOFT_TEAM[d.team])} could be: ${esc(typeRoles(d.team).join(", "))}.</p>` : ""}
         <h3>Which characters might it be?</h3>${charPick(d.roles || [])}` : `<h3>Which character?</h3>${charPick(d.role ? [d.role] : [])}`}`;
   } else if (d.type === "info") {
     const r = roleOfInfo(d), f = formOf(r);
