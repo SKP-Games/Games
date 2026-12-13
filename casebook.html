@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 206;</script>
-<script src="update.js?v=206"></script>
+<script>window.APP_V = 207;</script>
+<script src="update.js?v=207"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=206) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=207) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=206) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=207) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=206"></script>
+<script src="characters.js?v=207"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -779,7 +779,8 @@ function actHtml() {
 const countsHtml = c => `<span title="Explained">✅ ${c.ok}</span><span title="Needs an assumption">⚠️ ${c.assume}</span><span title="Contradicted">❌ ${c.bad}</span><span title="Not checked">— ${c.na}</span>${c.skip ? `<span title="Set aside">⊘ ${c.skip}</span>` : ""}<span title="Assumptions">🧷 ${c.asm}</span>`;
 function realHtml() {
   const ev = evidence(), pars = parsimonious(ev);
-  const L = live(), shut = S.worlds.filter(W => W.closed);
+  // The most parsimonious worlds go first; the rest keep the order you made them in
+  const L = [...live().filter(W => pars.has(W.id)), ...live().filter(W => !pars.has(W.id))], shut = S.worlds.filter(W => W.closed);
   const cmp = L.length ? `<section class="card"><h2>Side by side</h2>
     <div class="scroll"><table class="cmp"><thead><tr><th>World</th>${L.map(W => `<th>${esc(W.name)}</th>`).join("")}</tr></thead><tbody>
       ${[["✅ Explained", "ok"], ["⚠️ Needs an assumption", "assume"], ["❌ Contradicted", "bad"], ["— Not checked", "na"], ["⊘ Set aside", "skip"], ["🧷 Assumptions", "asm"]].map(([lab, k]) => `<tr><td>${lab}</td>${L.map(W => `<td><b>${tally(W, ev)[k]}</b></td>`).join("")}</tr>`).join("")}
@@ -1079,7 +1080,7 @@ document.addEventListener("click", e => {
       (S.answers[s.key] = S.answers[s.key] || []).push({ id: uid(), ...JSON.parse(JSON.stringify(x)) }); save(); break; }
     case "ans-del": S.answers[b.dataset.k] = (S.answers[b.dataset.k] || []).filter(a => a.id !== b.dataset.id); save(); break;
     case "ans-world": { const a = (S.answers[b.dataset.k] || []).find(y => y.id === b.dataset.id); if (!a) return;
-      const W = newWorld({ name: a.text.replace(/ \(.*\)$/, "").slice(0, 40), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
+      const W = newWorld({ name: a.text.replace(/ \(.*\)$/, "").slice(0, 60), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
       save(); ui.tab = "real"; window.scrollTo(0, 0); render(); return toast(`New world: ${W.name}. Choose the Demon and Minions.`); }
     case "import": return importWhispers();
     case "players": {
