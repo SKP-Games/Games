@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 212;</script>
-<script src="update.js?v=212"></script>
+<script>window.APP_V = 213;</script>
+<script src="update.js?v=213"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -106,10 +106,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=212) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=213) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=212) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=213) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -158,7 +158,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=212"></script>
+<script src="characters.js?v=213"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -317,6 +317,7 @@ function asText(a) {
     case "misreg": return `${who} registers falsely (the Recluse or the Spy)`;
     case "redherring": return `${who} is the Fortune Teller's red herring`;
     case "role": return `${who} is really the ${a.role || "?"}`;
+    case "claim": return `${who} really is ${a.role ? "the " + a.role : a.text || "what they claimed"}, as ${a.pid === S.me ? "you were told" : "claimed"}${a.info ? ", and the info is right" : ""}`;
   }
   return a.text || "Something else is true";
 }
@@ -988,8 +989,18 @@ function combineHtml(ev) {
     <p class="hint">A world that explains more isn't proved: you decide.</p></section>`;
 }
 // Choosing several "Would fit if" options as one either/or assumption
+// The either/or choices: the "Would fit if" fixes, plus each player's original claim being true after all
+function eitherOpts(W, x) {
+  const fx = (x.test(W).fixes || []).slice(0, 6), out = [...fx], seen = new Set();
+  for (const f of fx) {
+    const p = f.pid; if (!p || seen.has(p) || isEvil(W, p)) continue; seen.add(p);
+    const role = p === S.me ? S.myRole || "" : lastClaim(p), soft = !role && p !== S.me && softNow(p);
+    if (role || soft) out.push({ kind: "claim", pid: p, role, text: soft ? softText(soft) : "", info: x.holder === p });
+  }
+  return out;
+}
 function eitherBar(W, x, r) {
-  const e = ui.either && ui.either.w === W.id && ui.either.k === x.key ? ui.either : null, fx = r.fixes.slice(0, 6);
+  const e = ui.either && ui.either.w === W.id && ui.either.k === x.key ? ui.either : null, fx = eitherOpts(W, x);
   if (!e) return fx.length > 1 ? `<button class="btn tiny" data-act="either-start" data-w="${W.id}" data-k="${esc(x.key)}">⚖️ Either/or…</button>` : "";
   return `<span class="hint">Tap the ones that could be true:</span>${fx.map((f, j) => `<button class="btn tiny fix" data-act="either-tog" data-j="${j}" aria-pressed="${e.sel.includes(j)}">${esc(asText(f))}</button>`).join("")}
     <button class="btn tiny" data-act="either-add" data-w="${W.id}" data-k="${esc(x.key)}" ${e.sel.length > 1 ? "" : "disabled"}>＋ Add as either/or</button><button class="btn tiny" data-act="either-cancel">Cancel</button>`;
@@ -1313,8 +1324,8 @@ document.addEventListener("click", e => {
     case "either-start": ui.either = { w: b.dataset.w, k: b.dataset.k, sel: [] }; break;
     case "either-cancel": ui.either = null; break;
     case "either-tog": { const j = +b.dataset.j, l = ui.either.sel; if (l.includes(j)) l.splice(l.indexOf(j), 1); else l.push(j); break; }
-    case "either-add": { const W = W_(b.dataset.w), x = evidence().find(y => y.key === b.dataset.k); if (!x) return; const fx = x.test(W).fixes || [];
-      const options = ui.either.sel.sort((p, q) => p - q).map(j => fx[j]).filter(Boolean).map(f => ({ kind: f.kind, pid: f.pid || null, night: f.night || null, role: f.role || "", text: f.text || "" }));
+    case "either-add": { const W = W_(b.dataset.w), x = evidence().find(y => y.key === b.dataset.k); if (!x) return; const fx = eitherOpts(W, x);
+      const options = ui.either.sel.sort((p, q) => p - q).map(j => fx[j]).filter(Boolean).map(f => ({ kind: f.kind, pid: f.pid || null, night: f.night || null, role: f.role || "", text: f.text || "", ...(f.info ? { info: true } : {}) }));
       if (options.length < 2) return toast("Pick at least two");
       const a = { id: uid(), kind: "either", options }; W.assumptions.push(a); ui.either = null; save(); toast(`Added: ${asText(a)}`); break; }
     case "fix": { const W = W_(b.dataset.w), x = evidence().find(y => y.key === b.dataset.k); if (!x) return; const f = (x.test(W).fixes || [])[+b.dataset.j]; if (!f) return;
