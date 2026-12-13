@@ -117,9 +117,9 @@ label.field, .field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.15fr) minmax(330px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=218) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=219) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=218) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--unsure); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=219) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--unsure); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.trust .disc { border-color: var(--good); } .seat.suspect .disc { border-color: var(--evil); } .seat.demon .disc { border-color: var(--demon); border-width: 6px; }
 .seat.me .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.sel .disc { box-shadow: 0 0 0 4px var(--fg); }
@@ -140,6 +140,10 @@ label.field, .field { display: grid; gap: 6px; }
 .ability small { display: block; color: var(--muted); margin-top: 4px; }
 .mine { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
 .mine .big { font-size: 2.6rem; }
+.tips { background: var(--surface-2); border-radius: 10px; padding: 10px 14px; margin: 0; text-align: left; }
+.tips h3 { margin: 0 0 6px; font-size: 1rem; }
+.tips ul { margin: 0 0 8px; padding-left: 1.2em; display: grid; gap: 4px; }
+.tips ul:last-child { margin-bottom: 0; }
 .log { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .log li { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; display: flex; gap: 8px; align-items: baseline; }
 .log li .ph { color: var(--brass); font-weight: 800; font-size: .85rem; white-space: nowrap; }
@@ -228,7 +232,7 @@ label.field, .field { display: grid; gap: 6px; }
 .night-ov .tiles { width: 100%; }
 .night-ov .tile { color: inherit; } .night-ov .tile[aria-pressed="true"] { color: var(--parch-ink); }
 .night-ov .btn.huge { font-size: 1.4rem; min-height: 70px; padding: 14px 32px; }
-.night-ov .big-tok { width: min(280px, 72vw); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=218) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; font-family: var(--font-display); font-size: 1.8rem; }
+.night-ov .big-tok { width: min(280px, 72vw); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=219) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; font-family: var(--font-display); font-size: 1.8rem; }
 .night-ov .big-tok .ico { font-size: 4rem; line-height: 1.1; }
 .night-ov .ability { background: var(--surface); border-radius: 12px; padding: 12px 16px; max-width: 520px; font-size: 1.15rem; }
 .night-ov .spy .circle { max-width: 100%; }
@@ -271,7 +275,7 @@ body.has-handbar .wrap { padding-bottom: 160px; }
 .reveal { text-align: center; justify-items: center; }
 .reveal .lead { font-size: 1.3rem; }
 .btn.huge { font-size: 1.2rem; min-height: 60px; padding: 12px 28px; }
-.token-big { width: min(300px, 74vw); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=218) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 6px; font-family: var(--font-display); font-size: 2rem; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .45s ease; }
+.token-big { width: min(300px, 74vw); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=219) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 6px; font-family: var(--font-display); font-size: 2rem; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .45s ease; }
 .token-big .ico { font-size: 5rem; line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
 .welcome { text-align: center; justify-items: center; padding: 28px 18px; }
@@ -315,11 +319,12 @@ header h1 { line-height: 0; }
   <div id="nightBox" class="night-ov" hidden role="dialog" aria-modal="true" aria-label="Night"></div>
   <footer class="brand"><img class="wordmark" style="width:min(300px,80%);height:auto" src="img/botc-logo.webp" alt="Blood on the Clocktower" width="1200" height="262"><img class="ccc" style="width:130px;max-width:45%;height:auto" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><span><i>Blood on the Clocktower</i> and its character names belong to The Pandemonium Institute. Unofficial fan-made tool; the symbols are our own. <a href="privacy.html">Privacy notice</a></span></footer>
 </div>
-<script>window.APP_V = 218;</script>
-<script src="update.js?v=218"></script>
-<script src="characters.js?v=218"></script>
+<script>window.APP_V = 219;</script>
+<script src="update.js?v=219"></script>
+<script src="characters.js?v=219"></script>
+<script src="role-tips.js?v=219"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=218"></script>
+<script src="net.js?v=219"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -433,6 +438,17 @@ function waitHtml() {
 // The token arrives: tap to see it, so nobody nearby catches a glimpse
 // Picked the wrong name when joining? Change seat, before (or after) looking at the token
 const unseatHint = () => { const lb = link.lobby; return lb && lb.you ? `<p class="hint" style="text-align:center">Joined as <b>${esc(lname(lb.you))}</b>. <button class="btn small" data-act="link-unseat">Not you? Change seat</button></p>` : ""; };
+// "Not sure how to play?": hints for your character and your side, opened with a button
+function tipsHtml() {
+  if (!S.role || !ROLE_TIPS[S.role]) return "";
+  if (!ui.tips) return `<div class="row" style="justify-content:center"><button class="btn" data-act="tips">🤔 Not sure how to play this?</button></div>`;
+  const side = S.side === "evil" ? "evil" : "good", moved = S.side && alignOf(S.role) !== S.side;
+  const li = a => `<ul>${a.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+  return `<div class="tips"><h3>Playing the ${esc(S.role)}</h3>${li(ROLE_TIPS[S.role])}
+    ${moved ? `<p class="hint">Your side has changed: you now play for the <b>${side}</b> team, whatever your character usually is.</p>` : ""}
+    <h3>Playing for the ${side} team</h3>${li(SIDE_TIPS[side])}
+    <div class="row" style="justify-content:center"><button class="btn small" data-act="tips">Hide tips</button></div></div>`;
+}
 function revealHtml() {
   const c = CHAR[S.role] || { icon: "", text: "", team: "townsfolk", name: S.role }, evil = S.side === "evil";
   if (!ui.peek) return `<section class="card reveal"><h2>Your token has arrived</h2>
@@ -443,6 +459,7 @@ function revealHtml() {
     <div class="token-big tf ${evil ? "evil" : c.team}">${tokenFace(S.role, "", S.side)}</div>
     <p class="lead"><span class="t-${c.team}" style="font-weight:800">${TEAM_LABEL[c.team] ? TEAM_LABEL[c.team].replace(/s$/, "") : ""}</span> · <b style="color:var(--${evil ? "evil" : "good"})">${evil ? "Evil" : "Good"}</b></p>
     ${c.text ? `<p class="ability">${esc(c.text)}${c.text.includes("night*") ? "<small>* not the first night</small>" : ""}</p>` : ""}
+    ${tipsHtml()}
     <div class="row" style="justify-content:center"><button class="btn" data-act="unpeek">Hide it</button><button class="btn primary" data-act="to-grim">Open my Grimoire →</button></div>
   </section>${unseatHint()}`;
 }
@@ -518,7 +535,7 @@ function myCard() {
   const mine = S.info.slice().sort((a, b) => a.ph - b.ph);
   return `<section class="card">
     <h2>My info</h2>
-    ${c ? `<div class="mine"><span class="big" aria-hidden="true">${c.icon}</span><div><b>${esc(c.name)}</b> · <span class="${S.side === "evil" ? "t-demon" : "t-townsfolk"}" style="font-weight:800">${S.side === "evil" ? "Evil" : "Good"}</span><p class="hint">${esc(c.text)}</p></div></div>` : `<p class="hint">You haven't picked your character.</p>`}
+    ${c ? `<div class="mine"><span class="big" aria-hidden="true">${c.icon}</span><div><b>${esc(c.name)}</b> · <span class="${S.side === "evil" ? "t-demon" : "t-townsfolk"}" style="font-weight:800">${S.side === "evil" ? "Evil" : "Good"}</span><p class="hint">${esc(c.text)}</p></div></div>${tipsHtml()}` : `<p class="hint">You haven't picked your character.</p>`}
     <div class="add"><input type="text" id="newInfo" placeholder="What did you learn on ${phaseName(S.ph)}?" autocomplete="off" enterkeyhint="done" aria-label="New info"><button class="btn primary" data-act="info-add">Add</button></div>
     ${mine.length ? `<ul class="log">${mine.map(e => `<li><span class="ph">${phaseName(e.ph)}</span><span class="t">${esc(e.text)}</span><button class="x" data-act="info-del" data-id="${e.id}" aria-label="Delete">×</button></li>`).join("")}</ul>` : `<p class="hint">Write down what you learn each night, so you can share it, or keep it to yourself.</p>`}
   </section>`;
@@ -613,7 +630,7 @@ function teamCard() {
   const ids = team(), c = CHAR[S.role];
   return `<section class="card">
     <h2>My team</h2>
-    ${c ? `<div class="mine"><span class="big" aria-hidden="true">${c.icon}</span><div><b>${esc(c.name)}</b> · <span class="t-demon" style="font-weight:800">Evil</span><p class="hint">${esc(c.text)}</p></div></div>` : ""}
+    ${c ? `<div class="mine"><span class="big" aria-hidden="true">${c.icon}</span><div><b>${esc(c.name)}</b> · <span class="t-demon" style="font-weight:800">Evil</span><p class="hint">${esc(c.text)}</p></div></div>${tipsHtml()}` : ""}
     <div class="claims">${ids.map(q => { const r = realOf(q), cc = CHAR[r]; return `<div class="claim"><span class="ico">${cc ? cc.icon : "😈"}</span><span style="flex:1"><b>${esc(nameOf(q))}</b>${q === S.me ? " (you)" : ""}: ${r ? `<span class="t-${teamOf(r)}" style="font-weight:800">${esc(r)}</span>` : `<span class="hint">character unknown</span>`}${claimOf(q) ? ` <span class="hint">· bluffing as the ${esc(claimOf(q))}</span>` : ""}${about(q).dead ? ` <span class="hint">(dead)</span>` : ""}</span></div>`; }).join("")}</div>
     ${ids.length < 2 ? `<p class="hint">Tap your teammates on the circle and mark them as on your team.</p>` : ""}
   </section>`;
@@ -1244,7 +1261,8 @@ document.addEventListener("click", ev => {
     case "threat": { const A = about(pid); A.threat = A.threat === el.dataset.v ? "" : el.dataset.v; break; }
     case "kind": ui.kind = el.dataset.v; break;
     case "peek": ui.peek = true; break;
-    case "unpeek": ui.peek = false; break;
+    case "unpeek": ui.peek = false; ui.tips = false; break;
+    case "tips": ui.tips = !ui.tips; render(); return;
     case "pick-own": ui.pickOwn = true; break;
     case "link-join": { const c = ($("joinCode").value || "").trim().toUpperCase(); if (!c) return; L.code = c; L.pid = ""; saveLink(); link.asked = false; linkStart(); return; }
     case "link-leave": if (!confirm("Leave the Storyteller's game? You can join again with the code.")) return; linkStop(); if (S.step === "token" && !S.role) S.step = "players"; break;
