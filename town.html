@@ -138,8 +138,11 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
-.lobby { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4vmin; align-items: center; }
-@media (orientation: portrait) { .lobby { grid-template-columns: 1fr; } }
+.lobby { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto minmax(0, 1fr); gap: 2vmin 4vmin; align-items: center; }
+/* The logo and the script's name, centred across the whole screen */
+.lobby-head { grid-column: 1 / -1; display: grid; gap: 1vmin; justify-items: center; text-align: center; }
+.lobby-head h1 { font-size: clamp(2rem, 5vw, 4rem); line-height: 1.1; }
+@media (orientation: portrait) { .lobby { grid-template-columns: 1fr; grid-template-rows: auto; } }
 .lobby-join { display: grid; gap: 1.6vmin; justify-items: center; text-align: center; }
 .lobby-join h1 { font-size: clamp(2rem, 5vw, 4rem); }
 .qr { background: #fff; padding: 1.4vmin; border-radius: 16px; width: min(40vmin, 420px); }
@@ -321,9 +324,10 @@ function lobbyHtml() {
   let qr = "";
   try { const q = qrcode(0, "M"); q.addData(url); q.make(); qr = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) {}
   const joined = new Set(G.joined || []);
-  return `<div class="screen lobby"><div class="lobby-join">
+  return `<div class="screen lobby"><div class="lobby-head">
       <img class="tv-logo" style="width:min(560px,70vw);height:auto;display:block;margin:0 auto" src="img/botc-logo.webp" alt="Blood on the Clocktower" width="1200" height="262">
       <h1>${esc(G.script)}</h1>
+    </div><div class="lobby-join">
       <p class="big">Join on your phone</p>
       ${qr ? `<div class="qr">${qr}</div>` : ""}
       <p class="muted">or go to <b>${esc(base.replace(/^https?:\/\//, ""))}player.html</b> and enter</p>
