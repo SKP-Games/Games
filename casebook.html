@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 207;</script>
-<script src="update.js?v=207"></script>
+<script>window.APP_V = 208;</script>
+<script src="update.js?v=208"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=207) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=208) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=207) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=208) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=207"></script>
+<script src="characters.js?v=208"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -863,13 +863,23 @@ function retroHtml() {
   const seg = `<div class="seg"><button class="btn small" data-act="retro" data-v="sur" aria-pressed="${ui.retro === "sur"}">⚡ Surprises</button><button class="btn small" data-act="retro" data-v="by" aria-pressed="${ui.retro === "by"}">👤 By player</button></div>`;
   return `<p class="hint">🔎 Retroduction: start from what surprised you, and ask what would have to be true for it to happen. Your answers can become worlds to test in 🧩 Real.</p>${seg}` + (ui.retro === "by" ? byPlayerHtml() : surprisesHtml());
 }
+// An idea's meaning, whatever its wording: its assumption, who it makes evil or the Demon, or (for a written idea) its text
+const normText = t => String(t || "").toLowerCase().replace(/ \(.*\)$/, "").trim();
+const ideaKey = x => (x.a || x.evil || x.demon) ? [x.a ? asmKey(x.a) : "", x.evil || "", x.demon || ""].join("#") : "t:" + normText(x.text);
+// The world made from this idea or answer, if there is one (newer worlds remember it; older ones are matched by name)
+function worldOfIdea(x) {
+  const k = ideaKey(x), t = normText(x.text);
+  return S.worlds.find(W => W.idea === k) || S.worlds.find(W => !W.idea && W.name.length >= 10 && t.startsWith(normText(W.name)));
+}
+// Hide an idea once it's an answer here, or once a world made from it has been closed
+const ideaUsed = (x, ans) => ans.some(a => ideaKey(a) === ideaKey(x)) || ((worldOfIdea(x) || {}).closed);
 function surprisesHtml() {
   const list = surprises(evidence());
   if (!list.length) return `<div class="card empty">No surprises yet. Double claims, deaths a claim should have stopped, and info that disagrees with claims will show up here.</div>`;
   return `<div class="cols">${list.map(s => { const ans = (S.answers || {})[s.key] || [];
     return `<section class="card sur"><p><b>${esc(s.text)}</b></p><p class="q">What would have to be true for this to happen?</p>
-      <div class="list">${ans.map(a => `<div class="ans"><span>${esc(a.text)}</span><button class="btn tiny" data-act="ans-world" data-k="${esc(s.key)}" data-id="${a.id}">🧩 Make a world</button><button class="btn tiny danger" data-act="ans-del" data-k="${esc(s.key)}" data-id="${a.id}" aria-label="Remove">✕</button></div>`).join("")}</div>
-      ${s.ideas.filter(x => !ans.some(a => a.text === x.text)).length ? `<details><summary class="hint">Ideas to consider</summary><div class="row" style="margin-top:6px">${s.ideas.map((x, j) => ans.some(a => a.text === x.text) ? "" : `<button class="btn tiny fix" data-act="ans-idea" data-k="${esc(s.key)}" data-j="${j}">＋ ${esc(x.text)}</button>`).join("")}</div></details>` : ""}
+      <div class="list">${ans.map(a => `<div class="ans"><span>${esc(a.text)}${(worldOfIdea(a) || {}).closed ? ` <span class="tag">🚫 world closed</span>` : ""}</span><button class="btn tiny" data-act="ans-world" data-k="${esc(s.key)}" data-id="${a.id}">🧩 Make a world</button><button class="btn tiny danger" data-act="ans-del" data-k="${esc(s.key)}" data-id="${a.id}" aria-label="Remove">✕</button></div>`).join("")}</div>
+      ${s.ideas.filter(x => !ideaUsed(x, ans)).length ? `<details><summary class="hint">Ideas to consider</summary><div class="row" style="margin-top:6px">${s.ideas.map((x, j) => ideaUsed(x, ans) ? "" : `<button class="btn tiny fix" data-act="ans-idea" data-k="${esc(s.key)}" data-j="${j}">＋ ${esc(x.text)}</button>`).join("")}</div></details>` : ""}
       <div class="row"><input data-ans="${esc(s.key)}" placeholder="Your answer" maxlength="140" style="flex:1;width:auto"><button class="btn small" data-act="ans-add" data-k="${esc(s.key)}">Add</button></div></section>`; }).join("")}</div>`;
 }
 function byPlayerHtml() {
@@ -1061,7 +1071,7 @@ document.addEventListener("click", e => {
       const W = newWorld(merged(A, B));
       if (b.dataset.close) for (const X of [A, B]) X.closed = { why: `Combined into ${W.name}`, ph: S.lastPh, at: Date.now() };
       save(); window.scrollTo(0, 0); toast(`New world: ${W.name}`); break; }
-    case "w-copy": { const W = W_(b.dataset.w), c = JSON.parse(JSON.stringify(W)); delete c.id; delete c.closed; c.name = (W.name + " (copy)").slice(0, 40); c.assumptions.forEach(a => a.id = uid()); newWorld(c); save(); toast("Copied"); break; }
+    case "w-copy": { const W = W_(b.dataset.w), c = JSON.parse(JSON.stringify(W)); delete c.id; delete c.closed; delete c.idea; c.name = (W.name + " (copy)").slice(0, 40); c.assumptions.forEach(a => a.id = uid()); newWorld(c); save(); toast("Copied"); break; }
     case "w-del": if (!confirm("Delete this world?")) return; S.worlds = S.worlds.filter(W => W.id !== b.dataset.w); save(); break;
     case "mark": { const W = W_(b.dataset.w); W.marks = W.marks || {}; if (!b.dataset.v || W.marks[b.dataset.k] === b.dataset.v) delete W.marks[b.dataset.k]; else W.marks[b.dataset.k] = b.dataset.v; save(); break; }
     case "either-start": ui.either = { w: b.dataset.w, k: b.dataset.k, sel: [] }; break;
@@ -1080,7 +1090,7 @@ document.addEventListener("click", e => {
       (S.answers[s.key] = S.answers[s.key] || []).push({ id: uid(), ...JSON.parse(JSON.stringify(x)) }); save(); break; }
     case "ans-del": S.answers[b.dataset.k] = (S.answers[b.dataset.k] || []).filter(a => a.id !== b.dataset.id); save(); break;
     case "ans-world": { const a = (S.answers[b.dataset.k] || []).find(y => y.id === b.dataset.id); if (!a) return;
-      const W = newWorld({ name: a.text.replace(/ \(.*\)$/, "").slice(0, 60), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
+      const W = newWorld({ idea: ideaKey(a), name: a.text.replace(/ \(.*\)$/, "").slice(0, 60), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
       save(); ui.tab = "real"; window.scrollTo(0, 0); render(); return toast(`New world: ${W.name}. Choose the Demon and Minions.`); }
     case "import": return importWhispers();
     case "players": {
