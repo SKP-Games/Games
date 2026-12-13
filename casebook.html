@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 197;</script>
-<script src="update.js?v=197"></script>
+<script>window.APP_V = 198;</script>
+<script src="update.js?v=198"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -57,6 +57,7 @@ label { display: grid; gap: 4px; }
 .ico .ri { width: 1.3em; height: 1.3em; vertical-align: -.25em; }
 .t-townsfolk { color: var(--townsfolk); } .t-outsider { color: var(--outsider); } .t-minion { color: var(--minion); } .t-demon { color: var(--demon); } .t-traveller { color: var(--traveller); }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); background: #160d22; font-size: .88rem; white-space: nowrap; }
+.chip.soft { border-style: dashed; color: var(--muted); white-space: normal; }
 .chip .ico { width: 1.2em; } .chip .ico .ri { width: 1.15em; height: 1.15em; }
 .who { display: flex; flex-wrap: wrap; gap: 6px; }
 .who .btn { min-height: 38px; padding: 4px 10px; font-weight: 700; }
@@ -100,12 +101,13 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=197) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=198) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=197) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=198) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
+.seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
 .seat.me .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.demon .disc { box-shadow: 0 0 0 5px var(--demon), 0 2px 6px rgba(0,0,0,.35); }
 .seat.minion .disc { box-shadow: 0 0 0 5px var(--minion), 0 2px 6px rgba(0,0,0,.35); }
@@ -151,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=197"></script>
+<script src="characters.js?v=198"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -211,10 +213,22 @@ function deathOrd(pid) {
 // Alive when this happened? (Someone killed tonight is already dead when the Empath wakes.)
 const aliveAt = (pid, ord) => deathOrd(pid) > ord;
 const isDead = pid => deathOrd(pid) < Infinity;
-const claimsOf = pid => S.claims.filter(c => c.pid === pid).sort(byOrd);
-const lastClaim = pid => pid === S.me ? S.myRole || "" : (claimsOf(pid).slice(-1)[0] || {}).role || "";
+const claimsOf = pid => S.claims.filter(c => c.pid === pid).sort((a, b) => byOrd(a, b) || (a.at || 0) - (b.at || 0));
+const hardOf = pid => claimsOf(pid).filter(c => !c.soft);
+const lastClaim = pid => pid === S.me ? S.myRole || "" : (hardOf(pid).slice(-1)[0] || {}).role || "";
+// A soft claim: a hint ("I'm the Chef or the Empath", "I'm an Outsider"). It counts only if it's newer than their last hard claim.
+function softNow(pid) {
+  if (pid === S.me) return null;
+  const l = claimsOf(pid), last = l[l.length - 1];
+  return last && last.soft ? last : null;
+}
+const SOFT_TEAM = { townsfolk: "a Townsfolk", outsider: "an Outsider", good: "good", info: "an information character" };
+const softText = c => [(c.roles || []).join(" or "), c.team ? ((c.roles || []).length ? "or " : "") + SOFT_TEAM[c.team] : ""].filter(Boolean).join(" ") || "something";
+// The team a soft claim points to, if it's clear
+function softTeam(c) { const t = [...new Set((c.roles || []).map(teamR))]; if (c.team === "townsfolk" || c.team === "outsider") t.push(c.team); const u = [...new Set(t)]; return u.length === 1 ? u[0] : c.team === "info" && !t.length ? "townsfolk" : ""; }
+const claimChip = c => c.soft ? `<span class="chip soft" title="Soft claim">🤔 ${esc(softText(c))}</span>` : chip(c.role);
 const holderOf = i => i.src === "me" ? S.me : i.src === "claim" ? i.pid : null;
-const roleOfInfo = i => i.role || (i.src === "me" ? S.myRole : i.src === "claim" ? lastClaim(i.pid) : "") || "";
+const roleOfInfo = i => i.role || (i.src === "me" ? S.myRole : i.src === "claim" ? lastClaim(i.pid) || ((softNow(i.pid) || {}).roles || [])[0] : "") || "";
 
 /* ---------- What each character learns, and how to write it ---------- */
 const FORM = {
@@ -288,7 +302,8 @@ function actual(W, p) {
   if (A(W, "lying", p).length) return "";
   return lastClaim(p);
 }
-const teamIn = (W, p) => W.demon === p ? "demon" : (W.minions || []).includes(p) ? "minion" : teamR(actual(W, p));
+const teamIn = (W, p) => { if (W.demon === p) return "demon"; if ((W.minions || []).includes(p)) return "minion"; const r = actual(W, p); if (r) return teamR(r);
+  const s = !A(W, "lying", p).length && !A(W, "drunk", p).length && softNow(p); return s ? softTeam(s) : ""; };
 // Is this player's information untrustworthy in this world, and why?
 function unreliable(W, h, ph) {
   if (!h) return null;
@@ -326,7 +341,8 @@ function roleMatch(W, p, X) {
   const t = teamR(X);
   if (W.demon === p) { const r = (A(W, "role", p)[0] || {}).role || onlyOne("demon"); return t === "demon" ? (r ? r === X : true) : false; }
   if ((W.minions || []).includes(p)) { const r = (A(W, "role", p)[0] || {}).role || onlyOne("minion"); return t === "minion" ? (r ? r === X : true) : false; }
-  const r = actual(W, p); if (!r) return null;
+  const r = actual(W, p);
+  if (!r) { const s = !A(W, "lying", p).length && !A(W, "drunk", p).length && softNow(p); return s && (s.roles || []).includes(X) ? true : null; }
   return r === X;
 }
 function oneOf(W, ids, X) {
@@ -427,7 +443,7 @@ function checkSlayer(e, W) {
 }
 function checkVirgin(e, W) {
   const n = phNum(e.ph), real = actual(W, e.pid) === "Virgin" && !isEvil(W, e.pid), vu = A(W, "poisoned", e.pid).find(a => !a.night || +a.night === n);
-  const nt = isEvil(W, e.by) ? "evil" : teamR(actual(W, e.by));
+  const nt = isEvil(W, e.by) ? "evil" : teamIn(W, e.by);
   if (e.died) {
     if (!real) return { st: "bad", why: `${nm(e.pid)} isn't the real Virgin here, but the nominator was executed`, fixes: [{ kind: "role", pid: e.pid, role: "Virgin" }] };
     if (vu) return { st: "bad", why: `A poisoned Virgin can't do this (${asText(vu)})` };
@@ -444,7 +460,7 @@ function checkVirgin(e, W) {
 // Two or more players claim the same character: all but one of them must be explained
 function dupClaims() {
   const by = {};
-  for (const p of S.players) { const seen = new Set([...claimsOf(p.id).map(c => c.role), ...(p.id === S.me && S.myRole ? [S.myRole] : [])]); for (const r of seen) (by[r] = by[r] || []).push(p.id); }
+  for (const p of S.players) { const seen = new Set([...hardOf(p.id).map(c => c.role), ...(p.id === S.me && S.myRole ? [S.myRole] : [])]); for (const r of seen) (by[r] = by[r] || []).push(p.id); }
   return Object.entries(by).filter(([, ids]) => ids.length > 1).map(([role, ids]) => ({ role, ids }));
 }
 function checkDup(d, W) {
@@ -463,7 +479,7 @@ function evidence() {
     if (e.kind === "slayer") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🎯 ${eventLine(e)}`, test: W => checkSlayer(e, W) });
     if (e.kind === "virgin") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🌸 ${eventLine(e)}`, test: W => checkVirgin(e, W) });
   }
-  for (const d of dupClaims()) out.push({ key: "dup:" + d.role, ph: (claimsOf(d.ids.find(p => p !== S.me) || d.ids[0]).find(c => c.role === d.role) || {}).ph || "D1", src: "claim", label: `👥 ${allOf(d.ids)} claim the ${d.role}`, test: W => checkDup(d, W) });
+  for (const d of dupClaims()) out.push({ key: "dup:" + d.role, ph: (hardOf(d.ids.find(p => p !== S.me) || d.ids[0]).find(c => c.role === d.role) || {}).ph || "D1", src: "claim", label: `👥 ${allOf(d.ids)} claim the ${d.role}`, test: W => checkDup(d, W) });
   return out.sort(byOrd);
 }
 const MARK_WHY = { ok: "You marked this ✅ explained", assume: "You marked this ⚠️ needs an assumption", bad: "You marked this ❌ contradicted" };
@@ -514,6 +530,11 @@ function surprises(ev) {
         ...(h ? [{ text: `${P(h).name} is the Drunk`, a: { kind: "drunk", pid: h } }, { text: `${P(h).name} was poisoned on ${phName(i.ph)}`, a: { kind: "poisoned", pid: h, night: phNum(i.ph) } }] : []),
         ...(h && h !== S.me ? [{ text: `${P(h).name} is evil and made this up`, evil: h }] : [])] });
   }
+  for (const p of S.players) for (const sc of claimsOf(p.id).filter(c => c.soft)) {
+    const all = claimsOf(p.id), h = all.slice(all.indexOf(sc) + 1).find(c => !c.soft && !(sc.roles || []).includes(c.role) && !(!(sc.roles || []).length && softTeam(sc) === teamR(c.role)));
+    if (h) out.push({ key: "soft:" + sc.id + h.id, text: `${nm(p.id)} hinted ${softText(sc)} (${phName(sc.ph)}), then claimed the ${h.role} (${phName(h.ph)}).`,
+      ideas: [{ text: `${P(p.id).name} is evil and changed their story`, evil: p.id }, { text: `${P(p.id).name} is good and was hiding their character at first`, a: { kind: "role", pid: p.id, role: h.role } }, { text: `${P(p.id).name} is the Drunk`, a: { kind: "drunk", pid: p.id } }] });
+  }
   if (S.worlds.length) for (const x of ev) if (S.worlds.every(W => results(W, [x])[0].st === "bad") && !out.some(s => s.key === x.key)) out.push({ key: "none:" + x.key, text: `Nothing explains this yet: ${x.label}.`, ideas: [] });
   return out;
 }
@@ -524,10 +545,10 @@ function grimHtml(how, centre) {
   const n = S.players.length, tok = n <= 7 ? 19 : n <= 10 ? 16.5 : n <= 13 ? 14 : n <= 16 ? 12 : 9.5, r = n <= 10 ? 39 : 41;
   const seats = S.players.map((p, i) => {
     const a = (i / n) * 2 * Math.PI - Math.PI / 2, x = 50 + r * Math.cos(a), y = 50 + r * Math.sin(a);
-    const me = p.id === S.me, role = lastClaim(p.id), many = !me && claimsOf(p.id).length > 1, dead = isDead(p.id), h = how(p);
-    return `<button class="seat ${role ? "t-" + teamR(role) : ""} ${dead ? "dead" : ""} ${me ? "me" : ""} ${h.cls || ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" ${h.act ? `data-act="${h.act}"` : ""} data-pid="${p.id}" ${h.w ? `data-w="${h.w}"` : ""}
-      ${h.act ? "" : "disabled"} aria-label="${esc(p.name)}${me ? " (you)" : ""}${role ? `, ${me ? "" : "says they're "}the ${esc(role)}` : ""}${dead ? ", dead" : ""}${h.label ? ", " + esc(h.label) : ""}">
-      <span class="disc ${role ? "tf" : ""}">${role ? tokenFace(role, role + (many ? " +" : "")) : me ? `<span class="star" aria-hidden="true">★</span><span class="nm">You</span>` : dead ? `<span class="skull" aria-hidden="true">☠️</span>` : `<span class="q">?</span>`}</span>
+    const me = p.id === S.me, soft = !me && softNow(p.id), role = lastClaim(p.id) || (soft && (soft.roles || []).length === 1 ? soft.roles[0] : ""), many = !me && !soft && hardOf(p.id).length > 1, dead = isDead(p.id), h = how(p);
+    return `<button class="seat ${role ? "t-" + teamR(role) : ""} ${soft ? "soft" : ""} ${dead ? "dead" : ""} ${me ? "me" : ""} ${h.cls || ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" ${h.act ? `data-act="${h.act}"` : ""} data-pid="${p.id}" ${h.w ? `data-w="${h.w}"` : ""}
+      ${h.act ? "" : "disabled"} aria-label="${esc(p.name)}${me ? " (you)" : ""}${soft ? `, hints they're ${esc(softText(soft))}` : role ? `, ${me ? "" : "says they're "}the ${esc(role)}` : ""}${dead ? ", dead" : ""}${h.label ? ", " + esc(h.label) : ""}">
+      <span class="disc ${role ? "tf" : ""}">${role ? tokenFace(role, role + (soft ? "?" : many ? " +" : "")) : soft ? `<span class="q">?</span><span class="nm" style="font-size:calc(var(--tok) * .12)">${esc(softText(soft))}</span>` : me ? `<span class="star" aria-hidden="true">★</span><span class="nm">You</span>` : dead ? `<span class="skull" aria-hidden="true">☠️</span>` : `<span class="q">?</span>`}</span>
       <span class="plate">${esc(p.name)}</span>${h.badge || ""}</button>`;
   }).join("");
   return `<div class="circle" style="--tok:min(96px, ${tok}cqi)">${seats}<div class="center">${centre || ""}</div></div>`;
@@ -558,7 +579,7 @@ function empHtml() {
   return `<p class="hint">📥 The Empirical layer: what you experienced yourself, what players claimed, and what the Storyteller said. Each note keeps where it came from and when.</p>
   <section class="card"><h2>The table</h2>
     ${grimHtml(p => ({ act: p.id === S.me ? "" : "claim-for", badge: deathBadge(p.id) }), `<span class="ph">📥</span><span class="hint">${aliveLine()}</span>`)}
-    <p class="hint">Each token shows the character that player last claimed. Tap a player to add a claim for them.</p></section>
+    <p class="hint">Each token shows the character that player last claimed. A faded token with a dashed ring is a soft claim (a hint). Tap a player to add a claim for them.</p></section>
   <div class="cols"><div class="list">
   <section class="card"><h2>My character</h2>
     <div class="row">${S.me ? `<b>★ ${esc(P(S.me).name)}</b>` : `<span class="hint">Who are you? Set it in ⚙️ Setup.</span>`}${S.myRole ? chip(S.myRole) : S.me ? `<span class="hint">No character set (⚙️ Setup)</span>` : ""}</div>
@@ -571,8 +592,8 @@ function empHtml() {
   </div><div class="list">
   <section class="card"><h2>Town claims</h2>
     <div class="list">${withClaims.map(p => `<div class="item"><div class="txt">${esc(P(p.id).name)}${isDead(p.id) ? ` <span class="hint">☠️</span>` : ""}</div>
-      <div class="row">${claimsOf(p.id).map(c => `<button class="btn tiny" data-act="edit-claim" data-id="${c.id}" title="Edit">${chip(c.role)} <span class="hint">${c.ph[0] === "D" ? "D" : "N"}${phNum(c.ph)}</span></button>`).join("")}</div>
-      ${claimsOf(p.id).filter(c => c.note).map(c => `<div class="note">${esc(c.role)}: ${esc(c.note)}</div>`).join("")}</div>`).join("") || `<p class="hint">Who says they're which character?</p>`}</div>
+      <div class="row">${claimsOf(p.id).map(c => `<button class="btn tiny" data-act="edit-claim" data-id="${c.id}" title="Edit">${claimChip(c)} <span class="hint">${c.ph[0] === "D" ? "D" : "N"}${phNum(c.ph)}</span></button>`).join("")}</div>
+      ${claimsOf(p.id).filter(c => c.note).map(c => `<div class="note">${esc(c.soft ? "Hint" : c.role)}: ${esc(c.note)}</div>`).join("")}</div>`).join("") || `<p class="hint">Who says they're which character? A hint counts too: add it as a soft claim.</p>`}</div>
     <button class="btn primary" data-act="new-claim">＋ Add a claim</button></section>
   <section class="card"><h2>What players say they learnt</h2>
     <div class="list">${theirs.map(infoItem).join("") || `<p class="hint">"I'm the Empath and got a 1": add it here.</p>`}</div>
@@ -660,7 +681,7 @@ function byPlayerHtml() {
     const cl = claimsOf(p.id), told = S.info.filter(i => i.src === "claim" && i.pid === p.id), about = S.info.filter(i => (i.players || []).includes(p.id) || (roleOfInfo(i) === "Undertaker" && (execBefore(i.ph) || {}).pid === p.id));
     const evs = S.events.filter(e => e.pid === p.id || e.by === p.id).sort(byOrd);
     return `<section class="card"><h2>${esc(nm(p.id))}${isDead(p.id) ? " ☠️" : ""}</h2>
-      ${p.id === S.me ? `<div class="row">${S.myRole ? chip(S.myRole) : ""}</div>` : `<div class="row">${cl.map(c => `${chip(c.role)}<span class="hint">${phName(c.ph)}</span>`).join(" ") || `<span class="hint">No claim yet</span>`}</div>`}
+      ${p.id === S.me ? `<div class="row">${S.myRole ? chip(S.myRole) : ""}</div>` : `<div class="row">${cl.map(c => `${claimChip(c)}<span class="hint">${phName(c.ph)}</span>`).join(" ") || `<span class="hint">No claim yet</span>`}</div>`}
       ${told.length ? `<h3>What they say they learnt</h3><ul>${told.map(i => `<li>${esc(phName(i.ph))}: ${esc(infoText(i) || i.note || "")}</li>`).join("")}</ul>` : ""}
       ${about.length ? `<h3>What others said about them</h3><ul>${about.map(i => `<li>${esc(phName(i.ph))}: ${esc(infoLine(i))}</li>`).join("")}</ul>` : ""}
       ${evs.length ? `<h3>What happened to them</h3><ul>${evs.map(e => `<li>${esc(phName(e.ph))}: ${EV[e.kind][0]} ${esc(eventLine(e))}</li>`).join("")}</ul>` : ""}</section>`; }).join("")}</div>`;
@@ -697,7 +718,10 @@ function drawSheet() {
   if (d.type === "claim") {
     title = d.id ? "Edit claim" : "Add a claim";
     body = `<h3>Who?</h3>${whoPick("pid", d.pid, false, [S.me])}<label><h3>When did they say it?</h3>${phSelect(d.ph)}</label>
-      <h3>Which character?</h3>${charPick(d.role ? [d.role] : [])}`;
+      <h3>How sure was it?</h3><div class="seg"><button class="btn" data-act="d-soft" data-v="0" aria-pressed="${!d.soft}">Hard claim</button><button class="btn" data-act="d-soft" data-v="1" aria-pressed="${!!d.soft}">🤔 Soft claim</button></div>
+      ${d.soft ? `<p class="hint">A hint: "I'm one of these", "I'm an Outsider", "I've got info". Pick up to 4 characters, a type, or both.</p>
+        <div class="row">${Object.entries(SOFT_TEAM).map(([k, l]) => `<button class="btn small" data-act="d-team" data-v="${k}" aria-pressed="${d.team === k}">${esc(l[0].toUpperCase() + l.slice(1))}</button>`).join("")}</div>
+        <h3>Which characters might it be?</h3>${charPick(d.roles || [])}` : `<h3>Which character?</h3>${charPick(d.role ? [d.role] : [])}`}`;
   } else if (d.type === "info") {
     const r = roleOfInfo(d), f = formOf(r);
     title = d.src === "me" ? "My info" : d.src === "st" ? "The Storyteller said" : "A player's info";
@@ -729,8 +753,11 @@ function grab() { const d = ui.d; if (!d) return; if ($("dPh")) d.ph = $("dPh").
 function saveDraft() {
   grab(); const d = ui.d;
   if (d.type === "claim") {
-    if (!d.pid || !d.role) return toast("Choose the player and the character");
-    const c = { id: d.id || uid(), pid: d.pid, role: d.role, ph: d.ph, note: (d.note || "").trim() };
+    if (!d.pid) return toast("Choose the player");
+    if (d.soft ? !(d.roles || []).length && !d.team : !d.role) return toast(d.soft ? "Pick what they hinted at" : "Choose the character");
+    const at = d.at || Date.now();
+    const c = d.soft ? { id: d.id || uid(), at, pid: d.pid, soft: true, roles: d.roles || [], team: d.team || "", role: "", ph: d.ph, note: (d.note || "").trim() }
+      : { id: d.id || uid(), at, pid: d.pid, role: d.role, ph: d.ph, note: (d.note || "").trim() };
     S.claims = S.claims.filter(x => x.id !== c.id).concat(c);
   } else if (d.type === "info") {
     if (d.src === "claim" && !d.pid) return toast("Whose info is it?");
@@ -791,7 +818,7 @@ document.addEventListener("click", e => {
     case "retro": ui.retro = b.dataset.v; break;
     case "close": return closeSheet();
     case "new-claim": return openSheet({ type: "claim", ph: dayOf(S.lastPh), pid: null, role: "" });
-    case "edit-claim": { const c = S.claims.find(x => x.id === b.dataset.id); return openSheet({ type: "claim", ...c }); }
+    case "edit-claim": { const c = S.claims.find(x => x.id === b.dataset.id); return openSheet({ type: "claim", ...JSON.parse(JSON.stringify(c)) }); }
     case "new-info": return openSheet({ type: "info", src: b.dataset.v, ph: b.dataset.v === "me" ? nightOf(S.lastPh) : S.lastPh, pid: null, role: "", players: [], chars: [], num: null, yes: null });
     case "edit-info": { const i = S.info.find(x => x.id === b.dataset.id); return openSheet({ type: "info", ...JSON.parse(JSON.stringify(i)) }); }
     case "new-event": { const k = b.dataset.v; return openSheet({ type: "event", kind: k, ph: k === "death" ? nightOf(S.lastPh) : k === "other" ? S.lastPh : dayOf(S.lastPh), pid: null, by: null, votes: null, died: null }); }
@@ -800,9 +827,12 @@ document.addEventListener("click", e => {
     case "d-tog": { grab(); const f = formOf(roleOfInfo(d)), l = d[b.dataset.f] = d[b.dataset.f] || [], v = b.dataset.v;
       if (l.includes(v)) l.splice(l.indexOf(v), 1); else { l.push(v); while (l.length > (f.p || 3)) l.shift(); } return drawSheet(); }
     case "d-char": { grab(); const v = b.dataset.v;
-      if (d.type === "claim") d.role = d.role === v ? "" : v;
+      if (d.type === "claim" && d.soft) { const l = d.roles = d.roles || []; if (l.includes(v)) l.splice(l.indexOf(v), 1); else { l.push(v); while (l.length > 4) l.shift(); } }
+      else if (d.type === "claim") d.role = d.role === v ? "" : v;
       else { const f = formOf(roleOfInfo(d)), l = d.chars = d.chars || []; if (l.includes(v)) l.splice(l.indexOf(v), 1); else { l.push(v); while (l.length > (f.c || 2)) l.shift(); } }
       return drawSheet(); }
+    case "d-soft": grab(); d.soft = b.dataset.v === "1"; if (d.soft && !(d.roles || []).length && d.role) d.roles = [d.role]; if (!d.soft && !d.role && (d.roles || []).length) d.role = d.roles[0]; return drawSheet();
+    case "d-team": grab(); d.team = d.team === b.dataset.v ? "" : b.dataset.v; return drawSheet();
     case "d-num": grab(); if (d.type === "event") d.votes = d.votes === +b.dataset.v ? null : +b.dataset.v; else d.num = d.num === +b.dataset.v ? null : +b.dataset.v; return drawSheet();
     case "d-yes": grab(); d.yes = d.yes === (b.dataset.v === "1") ? null : b.dataset.v === "1"; return drawSheet();
     case "d-died": grab(); d.died = d.died === (b.dataset.v === "1") ? null : b.dataset.v === "1"; return drawSheet();
