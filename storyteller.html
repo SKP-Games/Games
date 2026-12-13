@@ -111,7 +111,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=215) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=216) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -131,9 +131,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=215) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=216) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=215) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=216) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -301,12 +301,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 215;</script>
-<script src="update.js?v=215"></script>
-<script src="characters.js?v=215"></script>
+<script>window.APP_V = 216;</script>
+<script src="update.js?v=216"></script>
+<script src="characters.js?v=216"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=215"></script>
+<script src="net.js?v=216"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -553,7 +553,7 @@ function circleHtml(opts = {}) {
     const rems = [...(p.id === S.redHerring ? ["Red herring"] : []), ...remsOf(p.id)];
     const hl = opts.hl && opts.hl.includes(p.id);
     return `<button class="seat ${sideOf(p.id)} ${S.dead[p.id] ? "dead" : ""} ${ui.sel === p.id || hl ? "sel" : ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%" data-act="sel" data-pid="${p.id}" aria-label="Seat ${i + 1}: ${esc(nameOf(p.id))}, ${esc(role || "no character")}">
-      <span class="disc ${role ? "tf" : ""}">${role ? `${tokenFace(role)}${shownOf(p.id) ? `<span class="th">${esc(shownOf(p.id))}</span>` : ""}` : `<span class="nm" style="--fs:.12">?</span>`}</span>
+      <span class="disc ${role ? "tf" : ""}">${role ? `${tokenFace(role, "", sideOf(p.id))}${shownOf(p.id) ? `<span class="th">${esc(shownOf(p.id))}</span>` : ""}` : `<span class="nm" style="--fs:.12">?</span>`}</span>
       <span class="plate">${isTrav(p.id) ? "✈️ " : ""}${esc(nameOf(p.id))}</span>
       ${rems.length ? `<span class="rems">${rems.map(r => `<span class="rem ${REM_CLS[r] ?? "info"}">${esc(r)}</span>`).join("")}</span>` : ""}
     </button>`;
@@ -1050,8 +1050,12 @@ function killHtml(st, c) {
     : kind === "gamble" ? (c.kills.length ? "The Gambler guessed wrong:" : "The Gambler guessed right (or their ability didn't work), so they live.")
     : c.kills.length ? `The ${esc(roleOf(st.pid))} chose:` : `The ${esc(roleOf(st.pid))} chose no-one.`;
   return `<p>${lead}</p>${rows}
-    ${self ? (ms.length ? `<label class="field"><span class="label">The Imp killed themselves: which Minion becomes the Imp?</span>${playerSel("data-starpass", c.starpass, ms, "New Imp")}</label>` : `<p class="notice">No Minion is alive to become the Imp.</p>`) : ""}`;
+    ${self ? (ms.length ? `<label class="field"><span class="label">The Imp killed themselves: which Minion becomes the Imp?</span>${playerSel("data-starpass", c.starpass, ms, "New Imp")}</label>`
+      : passRecluses().length ? `<label class="field"><span class="label">The Imp killed themselves, and no Minion is alive: the Recluse becomes the Imp, and stays good</span>${playerSel("data-starpass", c.starpass, passRecluses(), "New Imp")}</label>`
+      : `<p class="notice">No Minion or Recluse is alive to become the Imp.</p>`) : ""}`;
 }
+// With no Minion alive, a living Recluse (who can register as a Minion) catches the Imp's star pass, staying good
+const passRecluses = () => inPlay().filter(q => roleOf(q) === "Recluse" && alive(q));
 function playerSel(attr, val, ids, label) {
   return `<select ${attr} aria-label="${label}">${ids.map(q => `<option value="${q}" ${q === val ? "selected" : ""}>${esc(nameOf(q))} (${esc(roleOf(q))})</option>`).join("")}</select>`;
 }
@@ -1093,7 +1097,8 @@ function nightTint() {
   const seen = st.key === "TOLD" ? roleOf(st.pid) : roleOf(st.pid) === "Lunatic" ? shownOf(st.pid) : wakesAs(st.pid);
   const t = teamOf(seen);
   if (t === "traveller" || st.key === "TRAVEL") return sideOf(st.pid) === "evil" ? "evil" : "townsfolk";
-  return t === "minion" || t === "demon" || (st.key === "TOLD" && sideOf(st.pid) === "evil") ? "evil" : t;
+  if (st.key === "TOLD") return sideOf(st.pid) === "evil" ? "evil" : t === "minion" || t === "demon" ? "townsfolk" : t;
+  return t === "minion" || t === "demon" ? "evil" : t;
 }
 // The Grimoire as a list, for the Spy's phone: the circle only lays out in this app
 function grimListHtml() {
@@ -1118,7 +1123,7 @@ function nightPlayerHtml(phone) {
   const done = phone && stCloses() ? `<p class="lead">😴 Close your eyes when the Storyteller tells you.</p>` : `<button class="btn primary huge" data-act="night-done">Close your eyes</button>`;
   let body;
   if (N.exorcised === st.pid && a.kill) body = `<p class="lead">The Exorcist chose you. The Exorcist is</p>${nameList([N.exorcisedBy])}<p class="lead">You don't act tonight.</p>${done}`;
-  else if (a.info === "told") body = `${tokenHtml(roleOf(st.pid), shownOf(st.pid)).replace("You are the", "You are now the")}${done}`;
+  else if (a.info === "told") body = `${tokenHtml(roleOf(st.pid), shownOf(st.pid), sideOf(st.pid)).replace("You are the", "You are now the")}${done}`;
   else if (a.info === "number") body = `<p class="lead">${esc(sayOf(a))}:</p><div class="answer">${I.n}</div>${done}`;
   else if (a.info === "yesno") body = `<p class="lead">${esc(sayOf(a))}</p><div class="answer">${I.yes ? "Yes" : "No"}</div>${done}`;
   else if (a.info === "undertaker") body = `<p class="lead">The player executed today was the</p>${chars([I.role])}${done}`;
@@ -1164,7 +1169,7 @@ function workResult(st, c) {
     });
     if (N_isExorcised(st)) c.kills = [];
     const ms = minions().filter(alive);
-    c.starpass = (ms.find(q => roleOf(q) === "Scarlet Woman") || ms[0] || "");
+    c.starpass = (ms.find(q => roleOf(q) === "Scarlet Woman") || ms[0] || passRecluses()[0] || "");
   }
   if (a.result === "ft") { const yes = P.some(q => teamOf(roleOf(q)) === "demon" || q === S.redHerring); c.answer = t ? yes : !yes; }
   if (a.result === "ogre") { const t = P[0]; c.ogre = roleOf(t) === "Spy" ? "evil" : roleOf(t) === "Recluse" ? "good" : sideOf(t); }
@@ -1286,7 +1291,7 @@ function applyChoice(st, c) {
     const v = k.instead || k.pid;
     die(v, a.result === "gamble" ? "guessed wrong" : byDemon ? "killed by the Demon" : `killed by the ${roleOf(st.pid)}`, byDemon, v === st.pid && byDemon);
     if (byDemon && remsOf(v).includes("Grandchild")) inPlay().filter(q => roleOf(q) === "Grandmother" && alive(q)).forEach(g => die(g, "their grandchild was killed", false));
-    if (v === st.pid && roleOf(st.pid) === "Imp" && c.starpass) { S.drawn[c.starpass] = { ...S.drawn[c.starpass], role: "Imp" }; tell(c.starpass); }
+    if (v === st.pid && roleOf(st.pid) === "Imp" && c.starpass) { const rec = roleOf(c.starpass) === "Recluse"; S.drawn[c.starpass] = { ...S.drawn[c.starpass], role: "Imp", ...(rec ? { align: "good" } : {}) }; tell(c.starpass); }
   }
 }
 // Move on. A snapshot lets Back undo the step, deaths, reminders and log included.
@@ -1870,7 +1875,7 @@ function storyStep(r, ref, nm) {
   if (ks.length === 1 && ks[0].died && !ks[0].jump && !ks[0].instead && !(ks[0].pid === r.pid && r.starpass) && !["Pukka", "Gambler"].includes(r.key)) return t.slice(0, -1) + ", killing them.";
   for (const k of ks) {
     if (k.jump) t += ` ${cap(ref(k.pid, R))} was an Outsider: the Fang Gu jumped into them, and the old Fang Gu died in their place.`;
-    else if (k.died && k.pid === r.pid && r.starpass) t += " The Imp died by their own hand, and a Minion rose as the new Imp.";
+    else if (k.died && k.pid === r.pid && r.starpass) t += (r.roles || {})[r.starpass] === "Recluse" ? ` The Imp died by their own hand. With no Minion left, ${ref(r.starpass, R) === "the Recluse" ? "the Recluse" : `${ref(r.starpass, R)}, the Recluse,`} rose as the new Imp, though still good.` : " The Imp died by their own hand, and a Minion rose as the new Imp.";
     else if (k.died && k.instead) t += ` But the Mayor's luck held, and ${ref(k.instead, R)} died instead.`;
     else if (k.died) t += r.key === "Gambler" ? " They guessed wrong, and died." : ` ${r.key === "Pukka" ? `The poison took ${ref(k.pid, R)}` : `${cap(ref(k.pid, R))} died`}.`;
     else if (k.why) t += ` But ${ref(k.pid, R)} survived: ${esc(k.why)}.`;
@@ -2272,12 +2277,12 @@ document.addEventListener("change", e => { if (e.target.id === "tvVol") { S.tvMu
 function renderTown() { const box = $("townBox"); if (box) box.innerHTML = ui.townOpen ? townCard() : ""; $("townBtn").classList.toggle("live", !!S.townOn); }
 
 /* ---------- Pass and play ---------- */
-function tokenHtml(role, shown) {
+function tokenHtml(role, shown, side) {
   const seen = shown || role, c = CHAR[seen] || { icon: "", text: "", team: "townsfolk" };
-  const align = alignOf(seen);
+  const align = side || alignOf(seen);
   const word = Math.max(...seen.split(/\s+/).map(w => w.length));
   return `<p class="lead">You are the</p>
-    <div class="big-tok tf ${align === "evil" ? "evil" : c.team}">${tokenFace(seen)}</div>
+    <div class="big-tok tf ${align === "evil" ? "evil" : c.team}">${tokenFace(seen, "", align)}</div>
     <p class="lead"><span class="t-${c.team}" style="font-weight:800">${TEAM_ONE[c.team]}</span> · <span class="al-${align}">${align === "evil" ? "Evil" : "Good"}</span></p>
     ${c.text ? `<p class="ability">${esc(c.text)}${c.text.includes("night*") ? "<small>* not the first night</small>" : ""}</p>` : ""}`;
 }

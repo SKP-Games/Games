@@ -229,7 +229,7 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   "Clockmaker", "Grandmother", "Gambler", "Artist", "Fool", "Innkeeper", "Moonchild", "Klutz", "Evil Twin", "Witch", "Cerenovus", "Pit-Hag", "Marionette",
   "Assassin", "Devil's Advocate", "Godfather", "Fang Gu", "Vigormortis", "No Dashii", "Vortox", "Bone Collector", "Apprentice", "Judge"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=215" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=216" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
@@ -249,18 +249,24 @@ if (typeof document !== "undefined") document.head.insertAdjacentHTML("beforeend
   .ri { width: 1.3em; height: 1.3em; vertical-align: -.3em; object-fit: contain; border-radius: 50%; box-sizing: border-box; padding: .06em;
     background: radial-gradient(circle at 40% 32%, #fdf7e8 0%, #efe4c9 55%, #d8c69c 100%); }
   .disc .ri { background: none; padding: 0; width: 1.35em; height: 1.35em; }
-  .hue { display: inline-block; } .hue-tf { filter: url(#hue-tf); } .hue-os { filter: url(#hue-os); } .hue-ev { filter: url(#hue-ev); }
+  .hue { display: inline-block; } .hue-tf { filter: url(#hue-tf); } .ri.hue-tf { filter: url(#hue-tf); } .hue-os { filter: url(#hue-os); } .hue-ev { filter: url(#hue-ev); }
   /* A token face: a big character picture (no white circle), with the name curved along the bottom edge */
   .tf.tf { position: relative; container-type: inline-size; padding: 0; flex-shrink: 0; }
   .tf > .ico.tf-ico { font-size: 43cqi; line-height: 1; transform: translateY(-10cqi); }
   .tf > .ico.tf-ico .ri { background: none; padding: 0; width: 1.3em; height: 1.3em; vertical-align: top; filter: drop-shadow(0 .6cqi .5cqi rgba(60, 40, 10, .35)); }
+  .tf > .ico.tf-ico .ri.hue-tf { filter: url(#hue-tf) drop-shadow(0 .6cqi .5cqi rgba(60, 40, 10, .35)); }
   .tf > .tf-name { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .tf-name text { fill: currentColor; font-family: var(--font-display), "IM Fell English SC", Georgia, serif; font-weight: 700; letter-spacing: .03em; }
 </style>`);
 // The character's picture and its name curved along the bottom of a round token (the token gets class "tf")
 let tfN = 0;
-function tokenFace(role, label) {
-  const c = CHAR[role] || {}, name = label || role || "", id = "tfa" + (++tfN);
+// side "good" on an evil character (the Recluse who caught the Imp's star pass): its picture turns blue
+function goodIcon(icon, role) {
+  if (role === "Imp") return icon.replace("/imp.svg", "/imp-good.svg");
+  return icon.includes('class="ri"') ? icon.replace('class="ri"', 'class="ri hue-tf"') : `<span class="hue hue-tf">${icon}</span>`;
+}
+function tokenFace(role, label, side) {
+  const c0 = CHAR[role] || {}, c = side === "good" && c0.icon && alignOf(role) === "evil" ? { ...c0, icon: goodIcon(c0.icon, role) } : c0, name = label || role || "", id = "tfa" + (++tfN);
   const fs = Math.min(22, 125 / Math.max(5, name.length * .55)).toFixed(1);
   const safe = name.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
   return `${c.icon ? `<span class="ico tf-ico" aria-hidden="true">${c.icon}</span>` : ""}<svg class="tf-name" viewBox="0 0 100 100" role="img" aria-label="${safe}"><path id="${id}" d="M 8 50 A 42 42 0 0 0 92 50" fill="none"/><text font-size="${fs}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${safe}</textPath></text></svg>`;
