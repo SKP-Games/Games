@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 202;</script>
-<script src="update.js?v=202"></script>
+<script>window.APP_V = 203;</script>
+<script src="update.js?v=203"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=202) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=203) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=202) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=203) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=202"></script>
+<script src="characters.js?v=203"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -275,7 +275,14 @@ function infoText(i) {
 }
 const whoText = i => i.src === "me" ? "You" : i.src === "st" ? "Storyteller" : nm(i.pid);
 const infoLine = i => { const r = roleOfInfo(i), t = infoText(i); return `${whoText(i)}${r && i.src !== "st" ? ` (${r})` : ""}${t ? `: ${t}` : ""}`; };
-const execBefore = ph => S.events.find(e => e.kind === "exec" && e.ph === "D" + (phNum(ph) - 1));
+// Who was executed on a day: by the town's vote, or straight away for nominating the Virgin (that is the day's execution too)
+function executedOn(day) {
+  const v = S.events.find(e => e.kind === "virgin" && e.died && e.ph === day && e.by);
+  if (v) return { kind: "exec", ph: day, pid: v.by, virgin: true };
+  return S.events.find(e => e.kind === "exec" && e.ph === day) || null;
+}
+const wasExecuted = pid => S.events.some(e => (e.kind === "exec" && e.pid === pid) || (e.kind === "virgin" && e.died && e.by === pid));
+const execBefore = ph => executedOn("D" + (phNum(ph) - 1));
 const EV = { death: ["💀", "Died in the night"], exec: ["⚖️", "Executed"], nom: ["☝️", "Nomination"], slayer: ["🎯", "Slayer shot"], virgin: ["🌸", "Virgin nominated"], other: ["✎", "Something else"] };
 function eventLine(e) {
   switch (e.kind) {
@@ -603,7 +610,7 @@ function surprises(ev) {
       }
       const pnb = neighbours(h, ordOf(prev.ph)), gone = pnb.filter(x => !nb.includes(x)), fresh = nb.filter(x => !pnb.includes(x));
       if (i.num === prev.num) return;
-      const went = g => S.events.some(e => e.kind === "exec" && e.pid === g) ? "was executed" : isDead(g) ? "died" : "left";
+      const went = g => wasExecuted(g) ? "was executed" : isDead(g) ? "died" : "left";
       const died = gone.map(g => `${P(g).name} ${went(g)}`).join(" and ");
       const text = `${who} Empath number went from ${prev.num} on ${phName(prev.ph)} to ${i.num} on ${phName(i.ph)}. ` + (fresh.length
         ? `Neighbours then: ${pnb.map(nm).join(" and ")}; now: ${nb.map(nm).join(" and ")} (${died}).`
