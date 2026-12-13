@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 214;</script>
-<script src="update.js?v=214"></script>
+<script>window.APP_V = 215;</script>
+<script src="update.js?v=215"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -110,10 +110,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=214) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=215) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=214) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=215) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -162,7 +162,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=214"></script>
+<script src="characters.js?v=215"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -876,10 +876,28 @@ function setupLine() {
 /* ---------- The screens ---------- */
 const TAB = { emp: ["📥", "Empirical", "What you saw and were told"], act: ["📅", "Actual", "What happened"], real: ["🧩", "Real", "What might be behind it"], retro: ["🔎", "Retroduction", "What would have to be true?"], setup: ["⚙️", "Setup", ""] };
 const FOOT = `<footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your casebook stays on this device. <a href="privacy.html">Privacy notice</a></footer>`;
+// The Demon comes first: once a player has died, the game carries on only if they weren't the Demon, so a world
+// with a dead Demon is closed by itself. It reopens by itself if the death is taken off the timeline, and stays open
+// if you reopen it (for the Imp passing it on, or the Scarlet Woman taking over).
+function deadDemonWhy(W) {
+  const p = W.demon, ph = phOfOrd(deathOrd(p)), outs = [];
+  if (ph[0] === "N" && scriptRoles("demon").includes("Imp")) outs.push("the Imp killed themself at night and passed it on to a Minion");
+  if (scriptRoles("minion").includes("Scarlet Woman")) outs.push("the Scarlet Woman became the Demon");
+  return `Closed automatically: ${P(p).name}, the Demon in this world, died (${phName(ph)}), and the game carried on.${outs.length ? ` Reopen it if you think ${outs.join(", or ")}.` : ""}`;
+}
+function closeDeadDemons() {
+  const shut = [];
+  for (const W of S.worlds) {
+    const dead = !!W.demon && isDead(W.demon);
+    if (!W.closed && dead && W.keepOpen !== W.demon) { W.closed = { why: deadDemonWhy(W), ph: phOfOrd(deathOrd(W.demon)), at: Date.now(), auto: true }; if (ui.open === W.id) ui.open = null; shut.push(W.name); }
+    else if (W.closed && W.closed.auto && !dead) delete W.closed;
+  }
+  if (shut.length) { save(); setTimeout(() => toast(shut.length === 1 ? `Closed "${shut[0]}": its Demon has died` : `Closed ${shut.length} worlds: their Demon has died`), 0); }
+}
 function render() {
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v === ui.tab ? "page" : "false"));
   const t = TAB[ui.tab];
-  if (S.players.length) syncPatterns(evidence());
+  if (S.players.length) { syncPatterns(evidence()); closeDeadDemons(); }
   const head = `<header><a class="back" href="botc.html" aria-label="Back to the BoTC apps">←</a><h1>Casebook</h1><span class="layer">${t[0]} ${t[1]}</span></header>`;
   const body = !S.players.length && ui.tab !== "setup" ? `<div class="card empty">Add the players first, in ⚙️ Setup.</div>`
     : ui.tab === "act" ? actHtml() : ui.tab === "real" ? realHtml() : ui.tab === "retro" ? retroHtml() : ui.tab === "setup" ? setupHtml() : empHtml();
@@ -1304,6 +1322,7 @@ document.addEventListener("click", e => {
     case "goto-sbs": { const el = $("sbs"); if (el) el.scrollIntoView({ block: "start" }); } return;
     case "w-demon": { const W = W_(b.dataset.w), p = b.dataset.pid; W.demon = W.demon === p ? null : p; W.minions = (W.minions || []).filter(x => x !== W.demon); save(); break; }
     case "w-seat": { const W = W_(b.dataset.w), p = b.dataset.pid, mode = pickMode(W); W.minions = W.minions || [];
+      if (mode === "demon" && W.demon !== p && isDead(p)) return toast(`${P(p).name} has died, so can't still be the Demon. Choose a living player`);
       if (mode === "demon") { W.demon = W.demon === p ? null : p; W.minions = W.minions.filter(x => x !== p); ui.pick = { ...ui.pick, [W.id]: W.demon ? "minion" : "demon" }; }
       else { if (W.minions.includes(p)) W.minions = W.minions.filter(x => x !== p); else { W.minions.push(p); if (W.demon === p) W.demon = null; } }
       save(); break; }
@@ -1318,7 +1337,7 @@ document.addEventListener("click", e => {
     case "w-unasm": { const W = W_(b.dataset.w); W.assumptions = W.assumptions.filter(a => a.id !== b.dataset.id); save(); break; }
     case "w-close": { const W = W_(b.dataset.w), why = ($("why-" + W.id) || {}).value || "";
       W.closed = { why: why.trim(), ph: S.lastPh, at: Date.now() }; if (ui.open === W.id) ui.open = null; save(); toast(`Closed: ${W.name}`); break; }
-    case "w-reopen": { const W = W_(b.dataset.w); delete W.closed; ui.open = W.id; save(); toast(`Reopened: ${W.name}`); break; }
+    case "w-reopen": { const W = W_(b.dataset.w); if (W.closed && W.closed.auto) W.keepOpen = W.demon; delete W.closed; ui.open = W.id; save(); toast(`Reopened: ${W.name}`); break; }
     case "skip": { const W = W_(b.dataset.w); W.skip = [...new Set([...(W.skip || []), b.dataset.k])]; save(); toast("Set aside in this world"); break; }
     case "unskip": { const W = W_(b.dataset.w); W.skip = (W.skip || []).filter(k => k !== b.dataset.k); save(); toast("Brought back"); break; }
     case "combine": { const ws = b.dataset.ids.split(",").map(W_); if (ws.some(x => !x)) return; const why = clashAll(ws); if (why) return toast(`Can't combine: ${why}`);
