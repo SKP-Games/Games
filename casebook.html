@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 203;</script>
-<script src="update.js?v=203"></script>
+<script>window.APP_V = 204;</script>
+<script src="update.js?v=204"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=203) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=204) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=203) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=204) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=203"></script>
+<script src="characters.js?v=204"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -551,6 +551,49 @@ function parsimonious(ev) {
 }
 const ICON = { ok: "✅", assume: "⚠️", bad: "❌", na: "—" };
 
+/* ---------- Combining worlds ---------- */
+// Two worlds connect when they don't contradict each other and, put together, explain more than either does alone:
+// partial explanations joined into a fuller one (in the spirit of Wiltshire and Ronkainen's (2021) realist approach,
+// which builds from what was experienced, through inferences, to the deeper causes that explain them together).
+const asmKey = a => [a.kind, a.pid || "", a.night || "", a.role || "", (a.text || "").trim().toLowerCase()].join("|");
+function merged(A, B) {
+  const demon = A.demon || B.demon || null, minions = [...new Set([...(A.minions || []), ...(B.minions || [])])].filter(p => p !== demon);
+  const seen = new Set(), assumptions = [];
+  for (const a of [...(A.assumptions || []), ...(B.assumptions || [])]) { const k = asmKey(a); if (!seen.has(k)) { seen.add(k); assumptions.push({ ...a, id: uid() }); } }
+  const marks = {}; for (const [k, v] of Object.entries(A.marks || {})) if (!(B.marks || {})[k] || B.marks[k] === v) marks[k] = v; for (const [k, v] of Object.entries(B.marks || {})) if (!(k in (A.marks || {}))) marks[k] = v;
+  return { name: `${A.name} + ${B.name}`.slice(0, 60), demon, minions, assumptions, marks, from: [A.id, B.id] };
+}
+// Why two worlds can't both be true, or "" if they can
+function clash(A, B) {
+  if (A.demon && B.demon && A.demon !== B.demon) return "different Demons";
+  const M = merged(A, B), evil = new Set([M.demon, ...M.minions].filter(Boolean));
+  if ([A.demon, B.demon].some(d => d && M.minions.includes(d))) return "the Demon is a Minion in the other";
+  const bc = baseComp(); if (bc && M.minions.length > bc.comp[2]) return `too many Minions (${M.minions.length}; ${bc.n} players have ${bc.comp[2]})`;
+  const roles = {}, herrings = new Set();
+  for (const a of M.assumptions) {
+    if (!a.pid) continue;
+    if (["drunk", "redherring"].includes(a.kind) && evil.has(a.pid)) return `${P(a.pid).name} is good in one and evil in the other`;
+    if (a.kind === "redherring") herrings.add(a.pid);
+    if (a.kind === "role") { if (roles[a.pid] && roles[a.pid] !== a.role) return `${P(a.pid).name} is two different characters`; roles[a.pid] = a.role;
+      const t = teamR(a.role); if (evil.has(a.pid) !== (t === "minion" || t === "demon")) return `${P(a.pid).name}'s character doesn't match their side`; }
+    if (a.kind === "drunk" && roles[a.pid] && roles[a.pid] !== "Drunk") return `${P(a.pid).name} is two different characters`;
+  }
+  if (herrings.size > 1) return "two different red herrings";
+  return "";
+}
+const explained = c => c.ok + c.assume;
+// Pairs of open worlds that fit together and explain more than either alone
+function combinable(ev) {
+  const L = live(), out = [];
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const A = L[i], B = L[j]; if (clash(A, B)) continue;
+    const M = merged(A, B), cA = tally(A, ev), cB = tally(B, ev), cM = tally({ ...M, id: "tmp" }, ev);
+    if (S.worlds.some(W => !W.closed && [W.demon || "", [...(W.minions || [])].sort().join(), (W.assumptions || []).map(asmKey).sort().join()].join("#") === [M.demon || "", [...M.minions].sort().join(), M.assumptions.map(asmKey).sort().join()].join("#"))) continue;
+    if (explained(cM) > Math.max(explained(cA), explained(cB)) && cM.bad <= Math.min(cA.bad, cB.bad)) out.push({ A, B, M, cA, cB, cM });
+  }
+  return out.sort((x, y) => x.cM.bad - y.cM.bad || explained(y.cM) - explained(x.cM)).slice(0, 6);
+}
+
 /* ---------- Surprises: what doesn't fit, and what would have to be true for it to happen ---------- */
 function surprises(ev) {
   const out = [];
@@ -723,6 +766,7 @@ function realHtml() {
     <p class="hint">🪶 marks the worlds with no ❌ and the fewest assumptions. Parsimony isn't proof: you decide.</p></section>` : "";
   return `<p class="hint">🧩 The Real layer: what might really be going on. Each world says who's evil and what else you're assuming; the app checks every piece of evidence against it. It never picks a world for you.</p>
   ${cmp}
+  ${combineHtml(ev)}
   ${L.map(W => worldHtml(W, ev, pars)).join("")}
   <button class="btn primary" data-act="new-world">＋ New world</button>
   ${shut.length ? `<section class="card"><details ${ui.showShut ? "open" : ""} data-shut><summary><h2 style="display:inline">🚫 Closed worlds (${shut.length})</h2></summary>
@@ -730,6 +774,16 @@ function realHtml() {
     <div class="list">${shut.map(W => { const c = tally(W, ev); return `<div class="item"><div class="meta"><b style="color:var(--fg);font-size:1rem">${esc(W.name)}</b><span>${phIco(W.closed.ph || "D1")} closed${W.closed.ph ? " on " + phName(W.closed.ph) : ""}</span></div>
       <div class="counts" style="font-size:.9rem">${countsHtml(c)}</div>${W.closed.why ? `<div class="note">Why: ${esc(W.closed.why)}</div>` : ""}
       <div class="acts"><button class="btn tiny" data-act="w-reopen" data-w="${W.id}">↩ Reopen</button><button class="btn tiny danger" data-act="w-del" data-w="${W.id}">Delete</button></div></div>`; }).join("")}</div></details></section>` : ""}`;
+}
+function combineHtml(ev) {
+  const list = combinable(ev); if (!list.length) return "";
+  return `<section class="card" style="border-color:#6c8a3a"><h2>🔗 Worlds that connect</h2>
+    <p class="hint">These worlds don't contradict each other, and together they explain more than either does alone. Combining makes a new world; the originals stay until you close them.</p>
+    <div class="list">${list.map((x, k) => `<div class="item"><div class="txt">${esc(x.A.name)} <span class="hint">+</span> ${esc(x.B.name)}</div>
+      <div class="hint">Explains ${explained(x.cM)} of ${ev.length} together (${esc(x.A.name)}: ${explained(x.cA)}, ${esc(x.B.name)}: ${explained(x.cB)}) · ❌ ${x.cM.bad} · 🧷 ${x.cM.asm}</div>
+      <div class="hint">${x.M.demon ? `Demon: ${esc(nm(x.M.demon))}` : "No Demon yet"}${x.M.minions.length ? ` · Minions: ${esc(x.M.minions.map(nm).join(", "))}` : ""}${x.M.assumptions.length ? ` · ${esc(x.M.assumptions.map(asText).join("; "))}` : ""}</div>
+      <div class="acts"><button class="btn small" data-act="combine" data-a="${x.A.id}" data-b="${x.B.id}">🔗 Combine</button><button class="btn small" data-act="combine" data-a="${x.A.id}" data-b="${x.B.id}" data-close="1">🔗 Combine and close both</button></div></div>`).join("")}</div>
+    <p class="hint">A world that explains more isn't proved: you decide.</p></section>`;
 }
 // What tapping a seat does: set the Demon until there is one, then Minions (or whichever you chose)
 const pickMode = W => ui.pick && ui.pick[W.id] || (W.demon ? "minion" : "demon");
@@ -744,8 +798,9 @@ function worldHtml(W, ev, pars) {
       <div class="why ${r.st}">${r.manual ? "✋ " : ""}${esc(r.why || "")}${(r.uses || []).length ? "" : ""}</div></div>
       <div class="more">${!r.manual && (r.fixes || []).length ? `<span class="hint">Would fit if:</span>${r.fixes.slice(0, 5).map((f, j) => `<button class="btn tiny fix" data-act="fix" data-w="${W.id}" data-k="${esc(x.key)}" data-j="${j}">＋ ${esc(asText(f))}</button>`).join("")}` : ""}
         <span class="marks" aria-label="Mark by hand">${["ok", "assume", "bad"].map(s => `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="${s}" aria-pressed="${(W.marks || {})[x.key] === s}" aria-label="Mark ${s}">${ICON[s]}</button>`).join("")}${(W.marks || {})[x.key] ? `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="" aria-label="Back to automatic">↺</button>` : ""}</span></div></div>`;
-  return `<section class="card world open">${head}
-    <label><h3>Name</h3><input data-act="w-name" data-w="${W.id}" value="${esc(W.name)}" maxlength="40"></label>
+  const from = (W.from || []).map(id => (W_(id) || {}).name).filter(Boolean);
+  return `<section class="card world open">${head}${from.length ? `<p class="hint">🔗 Combined from ${esc(from.join(" and "))}.</p>` : ""}
+    <label><h3>Name</h3><input data-act="w-name" data-w="${W.id}" value="${esc(W.name)}" maxlength="60"></label>
     <h3>Who's evil in this world?</h3>
     <div class="seg"><button class="btn small" data-act="pick" data-w="${W.id}" data-v="demon" aria-pressed="${pickMode(W) === "demon"}">Tap sets the Demon</button><button class="btn small" data-act="pick" data-w="${W.id}" data-v="minion" aria-pressed="${pickMode(W) === "minion"}">Tap sets a Minion</button></div>
     ${grimHtml(p => { const dem = W.demon === p.id, min = (W.minions || []).includes(p.id), asm = (W.assumptions || []).filter(a => a.pid === p.id).length;
@@ -965,6 +1020,10 @@ document.addEventListener("click", e => {
     case "w-close": { const W = W_(b.dataset.w), why = ($("why-" + W.id) || {}).value || "";
       W.closed = { why: why.trim(), ph: S.lastPh, at: Date.now() }; if (ui.open === W.id) ui.open = null; save(); toast(`Closed: ${W.name}`); break; }
     case "w-reopen": { const W = W_(b.dataset.w); delete W.closed; ui.open = W.id; save(); toast(`Reopened: ${W.name}`); break; }
+    case "combine": { const A = W_(b.dataset.a), B = W_(b.dataset.b); if (!A || !B) return; const why = clash(A, B); if (why) return toast(`Can't combine: ${why}`);
+      const W = newWorld(merged(A, B));
+      if (b.dataset.close) for (const X of [A, B]) X.closed = { why: `Combined into ${W.name}`, ph: S.lastPh, at: Date.now() };
+      save(); window.scrollTo(0, 0); toast(`New world: ${W.name}`); break; }
     case "w-copy": { const W = W_(b.dataset.w), c = JSON.parse(JSON.stringify(W)); delete c.id; delete c.closed; c.name = (W.name + " (copy)").slice(0, 40); c.assumptions.forEach(a => a.id = uid()); newWorld(c); save(); toast("Copied"); break; }
     case "w-del": if (!confirm("Delete this world?")) return; S.worlds = S.worlds.filter(W => W.id !== b.dataset.w); save(); break;
     case "mark": { const W = W_(b.dataset.w); W.marks = W.marks || {}; if (!b.dataset.v || W.marks[b.dataset.k] === b.dataset.v) delete W.marks[b.dataset.k]; else W.marks[b.dataset.k] = b.dataset.v; save(); break; }
@@ -1001,7 +1060,7 @@ document.addEventListener("change", e => {
   if (act === "script") { S.script = t.value; save(); render(); }
   if (act === "me") { if (t.value) S.me = t.value; else delete S.me; save(); toast(S.me ? `You're ${P(S.me).name}` : "Not set"); render(); }
   if (act === "my-role") { if (t.value) S.myRole = t.value; else delete S.myRole; save(); render(); }
-  if (act === "w-name") { const W = W_(t.dataset.w); W.name = t.value.trim().slice(0, 40) || W.name; save(); render(); }
+  if (act === "w-name") { const W = W_(t.dataset.w); W.name = t.value.trim().slice(0, 60) || W.name; save(); render(); }
   if (t.id === "dRole" && ui.d) { grab(); drawSheet(); }
 });
 document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("[data-shut]")) ui.showShut = e.target.open; }, true);
