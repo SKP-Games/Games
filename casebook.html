@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 201;</script>
-<script src="update.js?v=201"></script>
+<script>window.APP_V = 202;</script>
+<script src="update.js?v=202"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=201) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=202) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=201) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=202) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=201"></script>
+<script src="characters.js?v=202"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -480,6 +480,39 @@ function checkDup(d, W) {
   return { st: "bad", why: `Not everyone can be the ${d.role}: ${d.ids.length - 1 - explained.length > 0 ? "make one of them evil, or" : ""} add an assumption`,
     fixes: d.ids.filter((p, j) => !ex[j]).flatMap(p => [...(teamR(d.role) === "townsfolk" ? [{ kind: "drunk", pid: p }] : []), ...(p !== S.me ? [{ kind: "lying", pid: p }] : [])]) };
 }
+/* ---------- How many Outsiders there should be ---------- */
+// Characters that change the Outsider count: each list holds the changes it can make
+const OUT_MODS = { Baron: [2], Godfather: [1, -1], "Fang Gu": [1], Vigormortis: [-1], Balloonist: [0, 1] };
+const modText = r => `${r} ${OUT_MODS[r].filter(x => x).map(x => (x > 0 ? "+" : "") + x).join(" or ")}`;
+const travellersIn = () => S.players.filter(p => teamR(lastClaim(p.id)) === "traveller").length;
+// The base setup for this many players (Travellers don't count): [Townsfolk, Outsiders, Minions, Demons]
+function baseComp() { const n = S.players.length - travellersIn(); return COMP[n] ? { n, comp: COMP[n] } : null; }
+const scriptMods = () => Object.keys(OUT_MODS).filter(r => groups().some(([, l]) => l.some(x => x[0] === r)));
+const sums = lists => lists.reduce((set, l) => new Set([...set].flatMap(a => l.map(b => a + b))), new Set([0]));
+function checkOutsiders(W) {
+  const bc = baseComp(); if (!bc) return { st: "na", why: "Needs 5 to 15 players" };
+  const base = bc.comp[1], ids = S.players.map(p => p.id).filter(p => teamR(lastClaim(p)) !== "traveller");
+  const outs = ids.filter(p => teamIn(W, p) === "outsider"), unknown = ids.filter(p => !isEvil(W, p) && !teamIn(W, p));
+  const known = [], open = [];
+  for (const p of ids) {
+    const evil = isEvil(W, p), team = W.demon === p ? "demon" : "minion";
+    const r = evil ? (A(W, "role", p)[0] || {}).role || onlyOne(team) : actual(W, p);
+    if (r && OUT_MODS[r]) known.push({ p, r });
+    else if (evil && !r) { const opts = scriptRoles(team).filter(x => OUT_MODS[x]); if (opts.length) open.push({ p, opts }); }
+  }
+  const fits = set => [...set].some(k => base + k >= outs.length && base + k <= outs.length + unknown.length);
+  const exp = sums(known.map(k => OUT_MODS[k.r]));
+  const counts = `${plural(outs.length, "Outsider")} here${outs.length ? ` (${outs.map(nm).join(", ")})` : ""}; ${bc.n} players start with ${base}`;
+  if (fits(exp)) return { st: "ok", why: counts + (known.length ? `, changed by ${known.map(k => modText(k.r)).join(", ")}` : "") };
+  // Would an unnamed Minion or Demon being the Baron (or similar) explain it?
+  for (const o of open) for (const r of o.opts) if (fits(sums([...known.map(k => OUT_MODS[k.r]), OUT_MODS[r]])))
+    return { st: "assume", why: `${counts}: fits only if ${nm(o.p)} is the ${r}`, fixes: [{ kind: "role", pid: o.p, role: r }] };
+  const max = Math.max(...[...exp].map(k => base + k));
+  if (outs.length > max) return { st: "bad", why: `${counts}: too many`, fixes: [
+    ...open.flatMap(o => o.opts.filter(r => OUT_MODS[r].some(x => x > 0)).map(r => ({ kind: "role", pid: o.p, role: r }))),
+    ...outs.filter(p => p !== S.me && !A(W, "drunk", p).length).map(p => ({ kind: "lying", pid: p }))] };
+  return { st: "bad", why: `${counts}: too few, even if everyone unclaimed is one`, fixes: ids.filter(p => !isEvil(W, p) && teamIn(W, p) === "townsfolk" && p !== S.me).slice(0, 5).map(p => ({ kind: "drunk", pid: p })) };
+}
 // Every piece of evidence the worlds are checked against
 function evidence() {
   const out = [];
@@ -489,6 +522,7 @@ function evidence() {
     if (e.kind === "slayer") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🎯 ${eventLine(e)}`, test: W => checkSlayer(e, W) });
     if (e.kind === "virgin") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🌸 ${eventLine(e)}`, test: W => checkVirgin(e, W) });
   }
+  if (baseComp() && S.claims.length) out.push({ key: "outs", ph: "D1", src: "act", label: `🧮 How many Outsiders (${baseComp().n} players start with ${baseComp().comp[1]})`, test: checkOutsiders });
   for (const d of dupClaims()) out.push({ key: "dup:" + d.role, ph: (hardOf(d.ids.find(p => p !== S.me) || d.ids[0]).find(c => c.role === d.role) || {}).ph || "D1", src: "claim", label: `👥 ${allOf(d.ids)} claim the ${d.role}`, test: W => checkDup(d, W) });
   return out.sort(byOrd);
 }
@@ -513,6 +547,16 @@ const ICON = { ok: "✅", assume: "⚠️", bad: "❌", na: "—" };
 /* ---------- Surprises: what doesn't fit, and what would have to be true for it to happen ---------- */
 function surprises(ev) {
   const out = [];
+  { const bc = baseComp();
+    if (bc) {
+      const base = bc.comp[1], claimers = S.players.map(p => p.id).filter(p => teamR(lastClaim(p)) === "outsider"), mods = scriptMods();
+      const everyone = S.players.every(p => p.id === S.me ? S.myRole : lastClaim(p.id) || softNow(p.id));
+      if (claimers.length > base) out.push({ key: "outs-more", text: `${plural(claimers.length, "player")} claim an Outsider (${claimers.map(p => `${P(p).name}: ${lastClaim(p)}`).join(", ")}), but ${bc.n} players start with ${base}.`,
+        ideas: [...mods.filter(r => OUT_MODS[r].some(x => x > 0)).map(r => ({ text: `The ${r} is in play (${modText(r).replace(r + " ", "")} Outsiders)` })), ...claimers.filter(p => p !== S.me).map(p => ({ text: `${P(p).name} is evil and bluffing an Outsider`, evil: p }))] });
+      else if (everyone && claimers.length < base) out.push({ key: "outs-less", text: `Everyone has claimed, but only ${plural(claimers.length, "Outsider")} ${claimers.length === 1 ? "is" : "are"} claimed, and ${bc.n} players start with ${base}.`,
+        ideas: [{ text: "Someone is the Drunk (they think they're a Townsfolk)" }, { text: "An Outsider is hiding as a Townsfolk" }, ...mods.filter(r => OUT_MODS[r].some(x => x < 0)).map(r => ({ text: `The ${r} is in play (one Outsider fewer)` }))] });
+    }
+  }
   for (const d of dupClaims()) out.push({ key: "dup:" + d.role, text: `${allOf(d.ids)} claim the ${d.role}.`,
     ideas: d.ids.filter(p => p !== S.me).flatMap(p => [{ text: `${P(p).name} is evil and bluffing`, evil: p }, ...(teamR(d.role) === "townsfolk" ? [{ text: `${P(p).name} is the Drunk`, a: { kind: "drunk", pid: p } }] : [])]) });
   for (const e of S.events.filter(e => e.kind === "death")) {
@@ -599,6 +643,13 @@ function deathBadge(pid) {
 }
 const aliveLine = () => { const a = S.players.filter(p => !isDead(p.id)).length; return `${a} of ${S.players.length} alive`; };
 
+// "8 players: 5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon", and how many Outsiders are claimed so far
+function setupLine() {
+  const bc = baseComp(); if (!bc) return "";
+  const [t, o, m, d] = bc.comp, mods = scriptMods(), claimed = S.players.filter(p => teamR(lastClaim(p.id)) === "outsider");
+  return `<p class="hint">🧮 <b>${bc.n} players</b>${travellersIn() ? ` (plus ${plural(travellersIn(), "Traveller")})` : ""}: ${t} Townsfolk, ${plural(o, "Outsider")}, ${plural(m, "Minion")}, ${d} Demon.${mods.length ? ` Changed by: ${mods.map(modText).join(", ")}.` : ""}
+    Outsiders claimed so far: <b>${claimed.length}</b>${claimed.length ? ` (${esc(claimed.map(p => P(p.id).name).join(", "))})` : ""}.</p>`;
+}
 /* ---------- The screens ---------- */
 const TAB = { emp: ["📥", "Empirical", "What you saw and were told"], act: ["📅", "Actual", "What happened"], real: ["🧩", "Real", "What might be behind it"], retro: ["🔎", "Retroduction", "What would have to be true?"], setup: ["⚙️", "Setup", ""] };
 const FOOT = `<footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Your casebook stays on this device. <a href="privacy.html">Privacy notice</a></footer>`;
@@ -630,7 +681,7 @@ function empHtml() {
     <div class="list">${st.map(infoItem).join("") || `<p class="hint">Anything announced to everyone, like a public ability's result.</p>`}</div>
     <button class="btn" data-act="new-info" data-v="st">＋ Add</button></section>
   </div><div class="list">
-  <section class="card"><h2>Town claims</h2>
+  <section class="card"><h2>Town claims</h2>${setupLine()}
     <div class="list">${withClaims.map(p => `<div class="item"><div class="txt">${esc(P(p.id).name)}${isDead(p.id) ? ` <span class="hint">☠️</span>` : ""}</div>
       <div class="row">${claimsOf(p.id).map(c => `<button class="btn tiny" data-act="edit-claim" data-id="${c.id}" title="Edit">${claimChip(c)} <span class="hint">${c.ph[0] === "D" ? "D" : "N"}${phNum(c.ph)}</span></button>`).join("")}</div>
       ${claimsOf(p.id).filter(c => c.note).map(c => `<div class="note">${esc(c.soft ? "Hint" : c.role)}: ${esc(c.note)}</div>`).join("")}</div>`).join("") || `<p class="hint">Who says they're which character? A hint counts too: add it as a soft claim.</p>`}</div>
@@ -694,7 +745,7 @@ function worldHtml(W, ev, pars) {
       return { act: "w-seat", w: W.id, cls: dem ? "demon" : min ? "minion" : "", label: dem ? "the Demon in this world" : min ? "a Minion in this world" : "",
         badge: dem ? `<span class="badge x">Demon</span>` : min ? `<span class="badge m">Minion</span>` : asm ? `<span class="badge n">🧷 ${asm}</span>` : deathBadge(p.id) }; },
       `<span class="ph">🧩</span><span class="hint">Tap a player to make them ${pickMode(W) === "demon" ? "the Demon" : "a Minion"}; tap again to undo</span>`)}
-    <p class="hint">${comp ? `${S.players.length} players usually means ${plural(comp[2], "Minion")}. ` : ""}🧷 shows how many assumptions are about that player.</p>
+    ${setupLine()}<p class="hint">🧷 shows how many assumptions are about that player.</p>
     <h3>Assumptions</h3>
     <div class="list">${(W.assumptions || []).map(a => `<div class="asm"><span>🧷 ${esc(asText(a))}</span><button class="btn tiny danger" data-act="w-unasm" data-w="${W.id}" data-id="${a.id}" aria-label="Remove">✕</button></div>`).join("") || `<p class="hint">None: everyone good is telling the truth and their info is right.</p>`}</div>
     <details id="asmForm"><summary class="hint">＋ Add an assumption</summary>
