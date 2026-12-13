@@ -111,7 +111,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=216) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=217) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -131,9 +131,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=216) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=217) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=216) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=217) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -301,12 +301,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 216;</script>
-<script src="update.js?v=216"></script>
-<script src="characters.js?v=216"></script>
+<script>window.APP_V = 217;</script>
+<script src="update.js?v=217"></script>
+<script src="characters.js?v=217"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=216"></script>
+<script src="net.js?v=217"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -646,7 +646,7 @@ const logHtml = () => S.log.length ? `<ol class="log">${S.log.map(l => `<li>${l}
 // First night wake order. MINION and DEMON are the evil team's info (7 or more players).
 const FIRST_NIGHT = ["TOLD", "TRAVEL", "Philosopher", "Barista", "Bureaucrat", "Thief", "Apprentice", "MINION", "Lunatic", "DEMON", "Sailor", "Courtier", "Poisoner", "Snake Charmer", "Godfather", "Devil's Advocate", "Evil Twin", "Witch", "Cerenovus", "Pukka", "Pixie", "Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Butler", "Grandmother", "Clockmaker", "Dreamer", "Seamstress", "Noble", "Spy", "Ogre", "Chambermaid", "Mathematician"];
 // Every other night. TOLD wakes a player whose character changed, to tell them.
-const OTHER_NIGHTS = ["TOLD", "Philosopher", "Barista", "Bureaucrat", "Thief", "Bone Collector", "Poisoner", "Sailor", "Courtier", "Innkeeper", "Gambler", "Snake Charmer", "Monk", "Devil's Advocate", "Witch", "Cerenovus", "Pit-Hag", "Exorcist", "Lunatic", "Imp", "Zombuul", "Pukka", "Shabaloth", "Po", "Fang Gu", "No Dashii", "Vortox", "Vigormortis", "Harlot", "Assassin", "Godfather", "Gossip", "Tinker", "Sage", "Professor", "Ravenkeeper", "Empath", "Fortune Teller", "Undertaker", "Dreamer", "Flowergirl", "Town Crier", "Oracle", "Seamstress", "Juggler", "Butler", "Spy", "Chambermaid", "Mathematician"];
+const OTHER_NIGHTS = ["TOLD", "Philosopher", "Barista", "Bureaucrat", "Thief", "Bone Collector", "Poisoner", "Sailor", "Courtier", "Innkeeper", "Gambler", "Snake Charmer", "Monk", "Devil's Advocate", "Witch", "Cerenovus", "Pit-Hag", "Exorcist", "Lunatic", "Imp", "Zombuul", "Pukka", "Shabaloth", "Po", "Fang Gu", "No Dashii", "Vortox", "Vigormortis", "Moonchild", "Harlot", "Assassin", "Godfather", "Gossip", "Tinker", "Sage", "Professor", "Ravenkeeper", "Empath", "Fortune Teller", "Undertaker", "Dreamer", "Flowergirl", "Town Crier", "Oracle", "Seamstress", "Juggler", "Butler", "Spy", "Chambermaid", "Mathematician"];
 // pick: how many players they choose. chars: they choose a character too. rem: the reminder their choice gets.
 // once: once per game. when: whether they wake (default: alive). kill: their choice can kill.
 const ACT = {
@@ -712,6 +712,8 @@ const ACT_LATER = {
   Assassin: { pick: 1, kill: "always", optional: true, once: true, say: "Once per game: you may choose a player. They die, even if they couldn't." },
   Gossip: { st: "gossip" },
   Tinker: { st: "tinker" },
+  // The Moonchild chose a player today (after learning they died): tonight, if that player is good, they die
+  Moonchild: { st: "moonchild", when: pid => !!S.mc && S.mc.by === pid && S.mc.day === S.n - 1 && !!S.mc.pick },
   Sage: { info: "sage", when: pid => S.night.demonKills.includes(pid) },
   Professor: { pick: 1, deadOnly: true, optional: true, once: true, result: "professor", when: pid => alive(pid) && S.players.some(p => S.dead[p.id]), say: "Once per game: you may choose a dead player. If they are a Townsfolk, they come back to life." },
   Ravenkeeper: { pick: 1, notSelf: true, result: "raven", when: pid => S.night.deaths.includes(pid), say: "You died tonight. Choose a player: you learn their character." },
@@ -1027,6 +1029,15 @@ function stOnlyHtml(st, c) {
     return `<p>The Apprentice is ${sideOf(st.pid)}, so they gain a ${team === "minion" ? "Minion" : "Townsfolk"} ability. Choose one, then wake them and tell them.</p>
       <label class="field"><span class="label">Their ability</span><select data-stchar>${opts.map(r => `<option ${r === c.stChar ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></label>${done}`;
   }
+  if (a.st === "moonchild") {
+    const t = S.mc.pick, good = sideOf(t) === "good", odd = ["Recluse", "Spy"].includes(roleOf(t));
+    c.stTarget = t;
+    if (!alive(t)) return `<p>The Moonchild chose <b>${esc(nameOf(t))}</b>, who has already died.</p><div class="row"><button class="btn" data-act="night-back">← Back</button><span class="spacer"></span><button class="btn primary" data-act="night-next">Next →</button></div>`;
+    return `<p>Today the Moonchild, <b>${esc(nameOf(st.pid))}</b>, chose <b>${esc(nameOf(t))}</b> (${esc(roleOf(t))}), who is <b class="al-${sideOf(t)}">${good ? "good" : "evil"}</b>. ${good ? "If it was a good player, they die tonight." : "They're evil, so nothing happens."}</p>
+      ${odd ? `<p class="hint">The ${esc(roleOf(t))} may register as ${roleOf(t) === "Recluse" ? "evil" : "good"}: you decide.</p>` : ""}
+      ${S.mc.why ? `<p class="warn">⚠ The Moonchild was ${esc(S.mc.why)} when they chose, so their ability may not work.</p>` : ""}
+      <div class="row"><button class="btn" data-act="night-back">← Back</button><span class="spacer"></span><button class="btn ${good && !S.mc.why ? "" : "primary"}" data-act="night-next">Nobody dies</button><button class="btn evil ${good && !S.mc.why ? "primary" : ""}" data-act="st-kill">${esc(nameOf(t))} dies</button></div>`;
+  }
   const text = a.st === "gossip" ? "If the Gossip's public statement today was true, a player of your choice dies tonight." : "The Tinker might die at any time. Kill them tonight?";
   const ids = a.st === "tinker" ? [st.pid] : aliveIds();
   c.stTarget = c.stTarget || ids[0];
@@ -1236,6 +1247,7 @@ function logLine(st, c) {
   if (a.info === "twin") return `${who} and ${esc(nameOf(I.pid))} learnt they are twins.`;
   if (a.info === "grim") return `${who} saw the Grimoire.`;
   if (a.info === "trav") return `${who} learnt they're ${sideOf(st.pid) === "evil" ? "evil" : "good"}.`;
+  if (a.st === "moonchild") return c.stKilled ? `${esc(nameOf(c.stTarget))} died: the Moonchild chose them.` : `The Moonchild chose ${esc(nameOf(S.mc.pick))}: nobody died.`;
   if (a.st) return c.stTarget && c.stKilled ? `${esc(nameOf(c.stTarget))} died (${a.st === "gossip" ? "the Gossip" : "the Tinker"}).` : "";
   if (S.night.exorcised === st.pid && a.kill) return `${who} was exorcised and didn't act.`;
   if (c.skipped) return a.kill ? `${who} chose no-one.` : `${who} chose not to use their ability.`;
@@ -1330,7 +1342,7 @@ function gameNotes() {
 }
 // The day as the story needs it, with characters as they were
 const dayRecord = () => ({ type: "day", n: S.day.n, noms: S.day.noms, shots: S.day.shots || [], exec: S.day.exec, roles: Object.fromEntries(inPlay().map(q => [q, roleOf(q)])) });
-const dayLines = () => [...shotLines(), ...S.day.noms.map(n => `<b>${esc(nameOf(n.by))}</b> nominated <b>${esc(nameOf(n.of))}</b>: ${n.virgin === "executed" ? "the Virgin's ability executed the nominator" : plural(n.count, "vote")}.`),
+const dayLines = () => [...shotLines(), ...(S.mc && S.mc.day === S.day.n && S.mc.pick ? [`🌙 <b>${esc(nameOf(S.mc.by))}</b>, the Moonchild, chose <b>${esc(nameOf(S.mc.pick))}</b>.`] : []), ...S.day.noms.map(n => `<b>${esc(nameOf(n.by))}</b> nominated <b>${esc(nameOf(n.of))}</b>: ${n.virgin === "executed" ? "the Virgin's ability executed the nominator" : plural(n.count, "vote")}.`),
   S.day.exec ? `<b>${esc(nameOf(S.day.exec.pid))}</b> was executed${S.day.exec.dies ? "" : " but didn't die"}.` : "Nobody was executed."];
 const historyHtml = (open = false) => (S.history || []).length ? `<details class="history" ${open ? "open" : ""}><summary class="label">The game so far</summary>${S.history.map(h => `<h3>${esc(h.h)}</h3><ol class="log">${h.lines.map(l => `<li>${l}</li>`).join("")}</ol>`).join("")}</details>` : "";
 
@@ -1392,7 +1404,7 @@ function seatMarionette() {
 }
 // A fresh Grimoire once every player has their token
 function resetGrim() {
-  Object.assign(S, { cannibalAs: "", cannibalNote: "", setupNote: "", bluffs: ["", "", ""], redHerring: "", rem: {}, dead: {}, log: [], phase: "", night: null, day: null, n: 1, used: {}, deathCause: {}, history: [], chron: [], toTell: [], today: null, ghostSpent: [], virginUsed: false, pukkaPrev: "", poCharged: false, fangJumped: false });
+  Object.assign(S, { cannibalAs: "", cannibalNote: "", setupNote: "", bluffs: ["", "", ""], redHerring: "", rem: {}, dead: {}, log: [], phase: "", night: null, day: null, n: 1, used: {}, deathCause: {}, history: [], chron: [], toTell: [], today: null, ghostSpent: [], virginUsed: false, pukkaPrev: "", poCharged: false, fangJumped: false, mc: null, mcUsed: {} });
 }
 // Send a player their token, privately, to their own phone: the character they were dealt
 // (as they believe it: the Drunk sees their Townsfolk, the Lunatic their Demon)
@@ -1573,6 +1585,19 @@ function exileHtml(d) {
     <div class="pickgrid">${ids.map(q => `<button class="pick" data-act="exile-do" data-pid="${q}">${esc(nameOf(q))}<small>${esc(roleOf(q) || "Traveller")}</small></button>`).join("")}</div>
     <div class="row"><button class="btn" data-act="nom-cancel">Cancel</button></div></section>`;
 }
+// The Moonchild, once they learn they died, publicly chooses an alive player; that night, if it was a good player, they die
+const mcWaiting = () => inPlay().filter(q => roleOf(q) === "Moonchild" && S.dead[q] && !(S.mcUsed || {})[q]);
+function moonchildHtml() {
+  const D = S.day, mine = S.mc && S.mc.day === D.n ? S.mc : null, w = mcWaiting()[0];
+  if (mine && mine.pick) return `<section class="card"><p class="notice">🌙 <b>${esc(nameOf(mine.by))}</b>, the Moonchild, chose <b>${esc(nameOf(mine.pick))}</b>. Tonight, if they're good, they die. <button class="x-inline" data-act="mc-undo" aria-label="Undo the Moonchild's choice">×</button></p></section>`;
+  if (!w) return "";
+  const why = unreliable(w);
+  return `<section class="card"><h2>🌙 The Moonchild has died</h2>
+    <p><b>${esc(nameOf(w))}</b> was the Moonchild. Now they know they died, they publicly choose 1 alive player. Tonight, if it was a good player, they die.</p>
+    ${why.length ? `<p class="warn">⚠ ${esc(cap(listJoin(why)))}: their ability may not work.</p>` : ""}
+    ${pickBtns(aliveIds(), "mc-pick")}
+    <div class="row"><span class="spacer"></span><button class="btn" data-act="mc-skip">They don't choose</button></div></section>`;
+}
 function dayHtml() {
   const D = S.day, d = D.draft, need = votesNeeded();
   let card;
@@ -1646,7 +1671,7 @@ function dayHtml() {
   }
   const hl = d ? [d.by, d.of].filter(Boolean) : D.exec ? [D.exec.pid] : [];
   return `<div class="grim-wrap">
-    <div>${card}${ui.reveal && ui.sel ? playerPanel(ui.sel) : ""}</div>
+    <div>${!d ? moonchildHtml() : ""}${card}${ui.reveal && ui.sel ? playerPanel(ui.sel) : ""}</div>
     <div>${ui.reveal ? circleHtml({ hl }) : townCircle(hl)}
       <div class="row" style="justify-content:center;margin-top:8px"><button class="btn" data-act="reveal">${ui.reveal ? "🙈 Hide the Grimoire" : "👁 Show the Grimoire"}</button></div>
       <p class="hint" style="text-align:center">${ui.reveal ? "Tap a player to change them. Hide it before players can see." : "The town view shows no characters, so it's safe if players see the screen."}</p>
@@ -1849,6 +1874,7 @@ function storyStep(r, ref, nm) {
   if (a.info === "grandchild") return `${who} met their grandchild, ${refs([I.pid])}.${lie}`;
   if (a.info === "twin") return `${who} and their twin, ${ref(I.pid, R)}, learnt who each other were.`;
   if (a.info === "grim") return `${who} crept a look at the Grimoire.`;
+  if (a.st === "moonchild") return r.stKilled ? `${cap(ref(r.stKilled, R))} died: the Moonchild's choice had fallen on a good player.` : "";
   if (a.st) return r.stKilled ? `${cap(ref(r.stKilled, R))} died${a.st === "gossip" ? ", because the Gossip's words that day had been true" : ": the Tinker's luck ran out"}.` : "";
   if (r.skipped) return a.kill ? `${who} chose to kill no-one.` : `${who} chose not to use their ability.`;
   if (a.fake) return `${who} chose to kill ${refs(r.picks)}… but nothing happened.`;
@@ -2460,6 +2486,9 @@ document.addEventListener("click", ev => {
     case "nb-only": S.nbOnly = el.dataset.v === "1"; S.notesOff = el.dataset.v === "off"; sendLobby(true); break;
     case "say-del": S.day.say = (S.day.say || []).filter(x => x.id !== el.dataset.id); break;
     case "nom-cancel": S.day.draft = null; break;
+    case "mc-pick": { const w = mcWaiting()[0]; if (!w) break; const why = unreliable(w); S.mc = { by: w, pick: el.dataset.pid, day: S.day.n, why: why.length ? listJoin(why) : "" }; S.mcUsed = { ...(S.mcUsed || {}), [w]: true }; break; }
+    case "mc-skip": { const w = mcWaiting()[0]; if (!w) break; S.mc = { by: w, pick: "", day: S.day.n }; S.mcUsed = { ...(S.mcUsed || {}), [w]: true }; break; }
+    case "mc-undo": { if (S.mc) { const u = { ...(S.mcUsed || {}) }; delete u[S.mc.by]; S.mcUsed = u; S.mc = null; } break; }
     case "nom-by": S.day.draft.by = el.dataset.pid; S.day.draft.stage = "of"; break;
     case "hand-start": { const h = validHands()[i]; if (h) startNomination(h.by, h.of); break; }
     case "hand-drop": { const h = validHands()[i]; if (h) { S.day.hands = S.day.hands.filter(x => x !== h); tellPlayer(h.by, { t: "note", why: "The Storyteller set your nomination aside." }); } break; }
