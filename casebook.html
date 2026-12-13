@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 199;</script>
-<script src="update.js?v=199"></script>
+<script>window.APP_V = 201;</script>
+<script src="update.js?v=201"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=199) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=201) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=199) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=201) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=199"></script>
+<script src="characters.js?v=201"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -500,8 +500,10 @@ function tally(W, ev) {
   c.asm = (W.assumptions || []).length; return c;
 }
 // Parsimony: no contradictions and the fewest assumptions. A tag, not a verdict.
+// Worlds you're still considering; a closed world is one you've ruled out (kept, and can be reopened)
+const live = () => S.worlds.filter(W => !W.closed);
 function parsimonious(ev) {
-  const t = S.worlds.map(W => [W.id, tally(W, ev)]).filter(([, c]) => !c.bad);
+  const t = live().map(W => [W.id, tally(W, ev)]).filter(([, c]) => !c.bad);
   if (!t.length) return new Set();
   const least = Math.min(...t.map(([, c]) => c.asm));
   return new Set(t.filter(([, c]) => c.asm === least).map(([id]) => id));
@@ -540,12 +542,40 @@ function surprises(ev) {
         ...(h ? [{ text: `${P(h).name} is the Drunk`, a: { kind: "drunk", pid: h } }, { text: `${P(h).name} was poisoned on ${phName(i.ph)}`, a: { kind: "poisoned", pid: h, night: phNum(i.ph) } }] : []),
         ...(h && h !== S.me ? [{ text: `${P(h).name} is evil and made this up`, evil: h }] : [])] });
   }
+  // The Empath: what each number points at, and what changed from one night to the next
+  for (const h of [...new Set(S.info.filter(i => roleOfInfo(i) === "Empath" && i.num != null).map(holderOf))].filter(Boolean)) {
+    const list = S.info.filter(i => holderOf(i) === h && roleOfInfo(i) === "Empath" && i.num != null && i.ph[0] === "N").sort(byOrd);
+    const who = h === S.me ? "Your" : `${P(h).name}'s`, nmH = h === S.me ? "You" : P(h).name;
+    const unsure = (i, extra) => [{ text: `${nmH} ${h === S.me ? "were" : "was"} drunk or poisoned on ${phName(i.ph)}`, a: { kind: "poisoned", pid: h, night: phNum(i.ph) } },
+      ...(h !== S.me ? [{ text: `${P(h).name} is evil and made the number up`, evil: h }] : []), ...(extra || [])];
+    const evilIdeas = ids => ids.flatMap(y => [{ text: `${P(y).name} is evil (a Minion)`, evil: y }, { text: `${P(y).name} is the Demon`, demon: y }, ...(lastClaim(y) === "Recluse" ? [{ text: `${P(y).name} is the Recluse, registering as evil`, a: { kind: "misreg", pid: y } }] : [])]);
+    list.forEach((i, k) => {
+      const nb = neighbours(h, ordOf(i.ph)), prev = list[k - 1];
+      if (!nb.length) return;
+      if (!prev) {
+        if (i.num > 0) out.push({ key: "emp:" + i.id, text: `${who} Empath number on ${phName(i.ph)} was ${i.num}: ${i.num >= nb.length ? `${nb.map(nm).join(" and ")} ${nb.length > 1 ? "are both" : "is"} evil` : `one of ${nb.map(nm).join(" or ")} is evil`}.`,
+          ideas: [...evilIdeas(nb), ...unsure(i)] });
+        return;
+      }
+      const pnb = neighbours(h, ordOf(prev.ph)), gone = pnb.filter(x => !nb.includes(x)), fresh = nb.filter(x => !pnb.includes(x));
+      if (i.num === prev.num) return;
+      const went = g => S.events.some(e => e.kind === "exec" && e.pid === g) ? "was executed" : isDead(g) ? "died" : "left";
+      const died = gone.map(g => `${P(g).name} ${went(g)}`).join(" and ");
+      const text = `${who} Empath number went from ${prev.num} on ${phName(prev.ph)} to ${i.num} on ${phName(i.ph)}. ` + (fresh.length
+        ? `Neighbours then: ${pnb.map(nm).join(" and ")}; now: ${nb.map(nm).join(" and ")} (${died}).`
+        : `The living neighbours are the same (${nb.map(nm).join(" and ")}): if a neighbour died or was executed, add it in 📅 Actual so the app knows.`);
+      const ideas = i.num > prev.num
+        ? [...(fresh.length ? evilIdeas(fresh).map(x => ({ ...x, text: x.text + ` (new neighbour since ${died})` })) : evilIdeas(nb)), ...unsure(prev), ...unsure(i).slice(0, 1)]
+        : [...gone.map(g => ({ text: `${P(g).name}, who ${went(g)}, was the evil one`, evil: g })), ...unsure(prev), ...unsure(i).slice(0, 1)];
+      out.push({ key: "empc:" + prev.id + i.id, text, ideas });
+    });
+  }
   for (const p of S.players) for (const sc of claimsOf(p.id).filter(c => c.soft)) {
     const all = claimsOf(p.id), h = all.slice(all.indexOf(sc) + 1).find(c => !c.soft && !softFits(sc, c.role));
     if (h) out.push({ key: "soft:" + sc.id + h.id, text: `${nm(p.id)} hinted ${softText(sc)} (${phName(sc.ph)}), then claimed the ${h.role} (${phName(h.ph)}).`,
       ideas: [{ text: `${P(p.id).name} is evil and changed their story`, evil: p.id }, { text: `${P(p.id).name} is good and was hiding their character at first`, a: { kind: "role", pid: p.id, role: h.role } }, { text: `${P(p.id).name} is the Drunk`, a: { kind: "drunk", pid: p.id } }] });
   }
-  if (S.worlds.length) for (const x of ev) if (S.worlds.every(W => results(W, [x])[0].st === "bad") && !out.some(s => s.key === x.key)) out.push({ key: "none:" + x.key, text: `Nothing explains this yet: ${x.label}.`, ideas: [] });
+  if (live().length) for (const x of ev) if (live().every(W => results(W, [x])[0].st === "bad") && !out.some(s => s.key === x.key)) out.push({ key: "none:" + x.key, text: `Nothing explains this yet: ${x.label}.`, ideas: [] });
   return out;
 }
 
@@ -625,23 +655,29 @@ function actHtml() {
 const countsHtml = c => `<span title="Explained">✅ ${c.ok}</span><span title="Needs an assumption">⚠️ ${c.assume}</span><span title="Contradicted">❌ ${c.bad}</span><span title="Not checked">— ${c.na}</span><span title="Assumptions">🧷 ${c.asm}</span>`;
 function realHtml() {
   const ev = evidence(), pars = parsimonious(ev);
-  const cmp = S.worlds.length ? `<section class="card"><h2>Side by side</h2>
-    <div class="scroll"><table class="cmp"><thead><tr><th>World</th>${S.worlds.map(W => `<th>${esc(W.name)}</th>`).join("")}</tr></thead><tbody>
-      ${[["✅ Explained", "ok"], ["⚠️ Needs an assumption", "assume"], ["❌ Contradicted", "bad"], ["— Not checked", "na"], ["🧷 Assumptions", "asm"]].map(([lab, k]) => `<tr><td>${lab}</td>${S.worlds.map(W => `<td><b>${tally(W, ev)[k]}</b></td>`).join("")}</tr>`).join("")}
-      <tr><td>Most parsimonious</td>${S.worlds.map(W => `<td>${pars.has(W.id) ? "🪶" : ""}</td>`).join("")}</tr>
-      ${ev.map(x => `<tr><td class="ev">${esc(x.label)}</td>${S.worlds.map(W => `<td>${ICON[results(W, [x])[0].st]}</td>`).join("")}</tr>`).join("")}
+  const L = live(), shut = S.worlds.filter(W => W.closed);
+  const cmp = L.length ? `<section class="card"><h2>Side by side</h2>
+    <div class="scroll"><table class="cmp"><thead><tr><th>World</th>${L.map(W => `<th>${esc(W.name)}</th>`).join("")}</tr></thead><tbody>
+      ${[["✅ Explained", "ok"], ["⚠️ Needs an assumption", "assume"], ["❌ Contradicted", "bad"], ["— Not checked", "na"], ["🧷 Assumptions", "asm"]].map(([lab, k]) => `<tr><td>${lab}</td>${L.map(W => `<td><b>${tally(W, ev)[k]}</b></td>`).join("")}</tr>`).join("")}
+      <tr><td>Most parsimonious</td>${L.map(W => `<td>${pars.has(W.id) ? "🪶" : ""}</td>`).join("")}</tr>
+      ${ev.map(x => `<tr><td class="ev">${esc(x.label)}</td>${L.map(W => `<td>${ICON[results(W, [x])[0].st]}</td>`).join("")}</tr>`).join("")}
     </tbody></table></div>
     <p class="hint">🪶 marks the worlds with no ❌ and the fewest assumptions. Parsimony isn't proof: you decide.</p></section>` : "";
   return `<p class="hint">🧩 The Real layer: what might really be going on. Each world says who's evil and what else you're assuming; the app checks every piece of evidence against it. It never picks a world for you.</p>
   ${cmp}
-  ${S.worlds.map(W => worldHtml(W, ev, pars)).join("")}
-  <button class="btn primary" data-act="new-world">＋ New world</button>`;
+  ${L.map(W => worldHtml(W, ev, pars)).join("")}
+  <button class="btn primary" data-act="new-world">＋ New world</button>
+  ${shut.length ? `<section class="card"><details ${ui.showShut ? "open" : ""} data-shut><summary><h2 style="display:inline">🚫 Closed worlds (${shut.length})</h2></summary>
+    <p class="hint" style="margin:6px 0">Worlds you've ruled out. They're left out of the comparison and the parsimony tag, and you can reopen them.</p>
+    <div class="list">${shut.map(W => { const c = tally(W, ev); return `<div class="item"><div class="meta"><b style="color:var(--fg);font-size:1rem">${esc(W.name)}</b><span>${phIco(W.closed.ph || "D1")} closed${W.closed.ph ? " on " + phName(W.closed.ph) : ""}</span></div>
+      <div class="counts" style="font-size:.9rem">${countsHtml(c)}</div>${W.closed.why ? `<div class="note">Why: ${esc(W.closed.why)}</div>` : ""}
+      <div class="acts"><button class="btn tiny" data-act="w-reopen" data-w="${W.id}">↩ Reopen</button><button class="btn tiny danger" data-act="w-del" data-w="${W.id}">Delete</button></div></div>`; }).join("")}</div></details></section>` : ""}`;
 }
 // What tapping a seat does: set the Demon until there is one, then Minions (or whichever you chose)
 const pickMode = W => ui.pick && ui.pick[W.id] || (W.demon ? "minion" : "demon");
 function worldHtml(W, ev, pars) {
   const c = tally(W, ev), open = ui.open === W.id;
-  const head = `<div class="head"><b>${esc(W.name)}</b>${pars.has(W.id) ? `<span class="pars">🪶 Most parsimonious</span>` : ""}<span class="spacer"></span><button class="btn small" data-act="open-world" data-id="${W.id}">${open ? "Close" : "Open"}</button></div>
+  const head = `<div class="head"><b>${esc(W.name)}</b>${pars.has(W.id) ? `<span class="pars">🪶 Most parsimonious</span>` : ""}<span class="spacer"></span><button class="btn small" data-act="open-world" data-id="${W.id}">${open ? "▴ Hide" : "▾ Show"}</button></div>
     <div class="counts">${countsHtml(c)}</div>
     <p class="hint">${W.demon ? `Demon: <b>${esc(nm(W.demon))}</b>` : "No Demon chosen"}${(W.minions || []).length ? ` · Minions: <b>${esc(W.minions.map(nm).join(", "))}</b>` : ""}${(W.assumptions || []).length ? ` · ${plural(W.assumptions.length, "assumption")}` : ""}</p>`;
   if (!open) return `<section class="card world">${head}</section>`;
@@ -671,6 +707,8 @@ function worldHtml(W, ev, pars) {
         <button class="btn" data-act="w-asm" data-w="${W.id}">Add assumption</button></div></details>
     <h3>The evidence in this world</h3>
     <div class="list">${ev.map((x, j) => row(x, res[j])).join("") || `<p class="hint">No evidence yet: add notes in 📥 Empirical and 📅 Actual.</p>`}</div>
+    <details class="card" style="background:#1f1430;padding:10px"><summary><b>🚫 Close this world</b> <span class="hint">(rule it out)</span></summary>
+      <div class="row" style="margin-top:8px"><input id="why-${W.id}" placeholder="Why? (optional)" maxlength="140" style="flex:1;width:auto"><button class="btn small" data-act="w-close" data-w="${W.id}">Close it</button></div></details>
     <div class="row"><button class="btn small" data-act="w-copy" data-w="${W.id}">⧉ Copy this world</button><span class="spacer"></span><button class="btn small danger" data-act="w-del" data-w="${W.id}">Delete</button></div></section>`;
 }
 function retroHtml() {
@@ -866,7 +904,10 @@ document.addEventListener("click", e => {
       if (a.kind !== "poisoned") a.night = null; if (a.kind !== "role") a.role = ""; if (a.kind !== "free") a.text = "";
       W.assumptions.push(a); save(); toast(`Added: ${asText(a)}`); break; }
     case "w-unasm": { const W = W_(b.dataset.w); W.assumptions = W.assumptions.filter(a => a.id !== b.dataset.id); save(); break; }
-    case "w-copy": { const W = W_(b.dataset.w), c = JSON.parse(JSON.stringify(W)); delete c.id; c.name = (W.name + " (copy)").slice(0, 40); c.assumptions.forEach(a => a.id = uid()); newWorld(c); save(); toast("Copied"); break; }
+    case "w-close": { const W = W_(b.dataset.w), why = ($("why-" + W.id) || {}).value || "";
+      W.closed = { why: why.trim(), ph: S.lastPh, at: Date.now() }; if (ui.open === W.id) ui.open = null; save(); toast(`Closed: ${W.name}`); break; }
+    case "w-reopen": { const W = W_(b.dataset.w); delete W.closed; ui.open = W.id; save(); toast(`Reopened: ${W.name}`); break; }
+    case "w-copy": { const W = W_(b.dataset.w), c = JSON.parse(JSON.stringify(W)); delete c.id; delete c.closed; c.name = (W.name + " (copy)").slice(0, 40); c.assumptions.forEach(a => a.id = uid()); newWorld(c); save(); toast("Copied"); break; }
     case "w-del": if (!confirm("Delete this world?")) return; S.worlds = S.worlds.filter(W => W.id !== b.dataset.w); save(); break;
     case "mark": { const W = W_(b.dataset.w); W.marks = W.marks || {}; if (!b.dataset.v || W.marks[b.dataset.k] === b.dataset.v) delete W.marks[b.dataset.k]; else W.marks[b.dataset.k] = b.dataset.v; save(); break; }
     case "fix": { const W = W_(b.dataset.w), x = evidence().find(y => y.key === b.dataset.k); if (!x) return; const f = (x.test(W).fixes || [])[+b.dataset.j]; if (!f) return;
@@ -878,7 +919,7 @@ document.addEventListener("click", e => {
       (S.answers[s.key] = S.answers[s.key] || []).push({ id: uid(), ...JSON.parse(JSON.stringify(x)) }); save(); break; }
     case "ans-del": S.answers[b.dataset.k] = (S.answers[b.dataset.k] || []).filter(a => a.id !== b.dataset.id); save(); break;
     case "ans-world": { const a = (S.answers[b.dataset.k] || []).find(y => y.id === b.dataset.id); if (!a) return;
-      const W = newWorld({ name: a.text.slice(0, 40), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
+      const W = newWorld({ name: a.text.replace(/ \(.*\)$/, "").slice(0, 40), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
       save(); ui.tab = "real"; window.scrollTo(0, 0); render(); return toast(`New world: ${W.name}. Choose the Demon and Minions.`); }
     case "import": return importWhispers();
     case "players": {
@@ -905,6 +946,7 @@ document.addEventListener("change", e => {
   if (act === "w-name") { const W = W_(t.dataset.w); W.name = t.value.trim().slice(0, 40) || W.name; save(); render(); }
   if (t.id === "dRole" && ui.d) { grab(); drawSheet(); }
 });
+document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("[data-shut]")) ui.showShut = e.target.open; }, true);
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.ans) { e.preventDefault(); e.target.nextElementSibling.click(); } });
 render();
 </script>
