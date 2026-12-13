@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 205;</script>
-<script src="update.js?v=205"></script>
+<script>window.APP_V = 206;</script>
+<script src="update.js?v=206"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=205) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=206) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=205) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=206) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=205"></script>
+<script src="characters.js?v=206"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -299,6 +299,7 @@ function eventLine(e) {
 const A = (W, kind, pid) => (W.assumptions || []).filter(a => a.kind === kind && (pid == null || a.pid === pid));
 const isEvil = (W, p) => !!p && (W.demon === p || (W.minions || []).includes(p));
 function asText(a) {
+  if (a.kind === "either") return `Either ${(a.options || []).map(asText).join(", or ")}`;
   const who = a.pid ? nm(a.pid) : "Someone";
   switch (a.kind) {
     case "drunk": return `${who} is the Drunk`;
@@ -536,7 +537,26 @@ function evidence() {
 const MARK_WHY = { ok: "You marked this ✅ explained", assume: "You marked this ⚠️ needs an assumption", bad: "You marked this ❌ contradicted" };
 // Evidence you've set aside in a world (not relevant to it) isn't counted there
 const isSkipped = (W, key) => (W.skip || []).includes(key);
-function results(W, ev) { return ev.map(x => { if (isSkipped(W, x.key)) return { st: "skip", why: "Set aside: you said this isn't relevant to this world" }; const m = (W.marks || {})[x.key]; return m ? { st: m, why: MARK_WHY[m], manual: true } : x.test(W); }); }
+// An either/or assumption ("Sophie or Roman is lying") holds if any one of its options does, so each option is tried in turn
+const RANK = { ok: 0, assume: 1, na: 2, bad: 3 };
+function variants(W) {
+  const eith = (W.assumptions || []).filter(a => a.kind === "either" && (a.options || []).length);
+  if (!eith.length) return [];
+  const plain = W.assumptions.filter(a => a.kind !== "either");
+  let combos = [[]];
+  for (const e of eith) combos = combos.flatMap(c => e.options.map((o, j) => [...c, { ...o, id: e.id + ":" + j, eitherOf: e.id }])).slice(0, 32);
+  return combos.map(c => ({ W: { ...W, assumptions: [...plain, ...c] }, picked: c }));
+}
+function testWith(W, x, vs) {
+  const r0 = x.test(W);
+  if (!vs.length || r0.st === "ok") return r0;
+  const tried = vs.map(v => ({ v, r: x.test(v.W) })), top = Math.min(...tried.map(t => RANK[t.r.st]));
+  if (top >= RANK[r0.st]) return r0;
+  const good = tried.filter(t => RANK[t.r.st] === top);
+  const opts = [...new Set(good.map(t => t.v.picked.map(asText).join(" and ")))];
+  return { st: "assume", why: `Fits with your either/or: if ${opts.join(", or if ")}`, uses: [...new Set(good.flatMap(t => t.v.picked.map(o => o.eitherOf)))] };
+}
+function results(W, ev) { const vs = variants(W); return ev.map(x => { if (isSkipped(W, x.key)) return { st: "skip", why: "Set aside: you said this isn't relevant to this world" }; const m = (W.marks || {})[x.key]; return m ? { st: m, why: MARK_WHY[m], manual: true } : testWith(W, x, vs); }); }
 function tally(W, ev) {
   const r = results(W, ev), c = { ok: 0, assume: 0, bad: 0, na: 0, skip: 0 };
   for (const x of r) c[x.st] = (c[x.st] || 0) + 1;
@@ -557,7 +577,7 @@ const ICON = { ok: "✅", assume: "⚠️", bad: "❌", na: "—", skip: "⊘" }
 // Two worlds connect when they don't contradict each other and, put together, explain more than either does alone:
 // partial explanations joined into a fuller one (in the spirit of Wiltshire and Ronkainen's (2021) realist approach,
 // which builds from what was experienced, through inferences, to the deeper causes that explain them together).
-const asmKey = a => [a.kind, a.pid || "", a.night || "", a.role || "", (a.text || "").trim().toLowerCase()].join("|");
+const asmKey = a => a.kind === "either" ? "either|" + (a.options || []).map(asmKey).sort().join("/") : [a.kind, a.pid || "", a.night || "", a.role || "", (a.text || "").trim().toLowerCase()].join("|");
 function merged(A, B) {
   const demon = A.demon || B.demon || null, minions = [...new Set([...(A.minions || []), ...(B.minions || [])])].filter(p => p !== demon);
   const seen = new Set(), assumptions = [];
@@ -788,6 +808,13 @@ function combineHtml(ev) {
       <div class="acts"><button class="btn small" data-act="combine" data-a="${x.A.id}" data-b="${x.B.id}">🔗 Combine</button><button class="btn small" data-act="combine" data-a="${x.A.id}" data-b="${x.B.id}" data-close="1">🔗 Combine and close both</button></div></div>`).join("")}</div>
     <p class="hint">A world that explains more isn't proved: you decide.</p></section>`;
 }
+// Choosing several "Would fit if" options as one either/or assumption
+function eitherBar(W, x, r) {
+  const e = ui.either && ui.either.w === W.id && ui.either.k === x.key ? ui.either : null, fx = r.fixes.slice(0, 6);
+  if (!e) return fx.length > 1 ? `<button class="btn tiny" data-act="either-start" data-w="${W.id}" data-k="${esc(x.key)}">⚖️ Either/or…</button>` : "";
+  return `<span class="hint">Tap the ones that could be true:</span>${fx.map((f, j) => `<button class="btn tiny fix" data-act="either-tog" data-j="${j}" aria-pressed="${e.sel.includes(j)}">${esc(asText(f))}</button>`).join("")}
+    <button class="btn tiny" data-act="either-add" data-w="${W.id}" data-k="${esc(x.key)}" ${e.sel.length > 1 ? "" : "disabled"}>＋ Add as either/or</button><button class="btn tiny" data-act="either-cancel">Cancel</button>`;
+}
 // What tapping a seat does: set the Demon until there is one, then Minions (or whichever you chose)
 const pickMode = W => ui.pick && ui.pick[W.id] || (W.demon ? "minion" : "demon");
 function worldHtml(W, ev, pars) {
@@ -799,7 +826,7 @@ function worldHtml(W, ev, pars) {
   const comp = COMP[Math.min(15, Math.max(5, S.players.length))], res = results(W, ev);
   const row = (x, r) => `<div class="ck ${r.st}"><span class="st" aria-label="${r.st}">${ICON[r.st]}</span><div><div>${esc(x.label)} <span class="hint" style="white-space:nowrap">· ${phName(x.ph)}</span></div>
       <div class="why ${r.st}">${r.manual ? "✋ " : ""}${esc(r.why || "")}${(r.uses || []).length ? "" : ""}</div></div>
-      <div class="more">${!r.manual && (r.fixes || []).length ? `<span class="hint">Would fit if:</span>${r.fixes.slice(0, 5).map((f, j) => `<button class="btn tiny fix" data-act="fix" data-w="${W.id}" data-k="${esc(x.key)}" data-j="${j}">＋ ${esc(asText(f))}</button>`).join("")}` : ""}
+      <div class="more">${!r.manual && (r.fixes || []).length ? eitherBar(W, x, r) : ""}${!r.manual && (r.fixes || []).length && !(ui.either && ui.either.w === W.id && ui.either.k === x.key) ? `<span class="hint">Would fit if:</span>${r.fixes.slice(0, 5).map((f, j) => `<button class="btn tiny fix" data-act="fix" data-w="${W.id}" data-k="${esc(x.key)}" data-j="${j}">＋ ${esc(asText(f))}</button>`).join("")}` : ""}
         <span class="marks" aria-label="Mark by hand">${["ok", "assume", "bad"].map(s => `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="${s}" aria-pressed="${(W.marks || {})[x.key] === s}" aria-label="Mark ${s}">${ICON[s]}</button>`).join("")}${(W.marks || {})[x.key] ? `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="" aria-label="Back to automatic">↺</button>` : ""}<button class="btn tiny" data-act="skip" data-w="${W.id}" data-k="${esc(x.key)}" title="Not relevant to this world">⊘ Set aside</button></span></div></div>`;
   const skipRow = x => `<div class="ck skip"><span class="st">⊘</span><div><div>${esc(x.label)} <span class="hint" style="white-space:nowrap">· ${phName(x.ph)}</span></div></div>
       <div class="more"><span class="marks"><button class="btn tiny" data-act="unskip" data-w="${W.id}" data-k="${esc(x.key)}">↩ Bring back</button></span></div></div>`;
@@ -1036,6 +1063,13 @@ document.addEventListener("click", e => {
     case "w-copy": { const W = W_(b.dataset.w), c = JSON.parse(JSON.stringify(W)); delete c.id; delete c.closed; c.name = (W.name + " (copy)").slice(0, 40); c.assumptions.forEach(a => a.id = uid()); newWorld(c); save(); toast("Copied"); break; }
     case "w-del": if (!confirm("Delete this world?")) return; S.worlds = S.worlds.filter(W => W.id !== b.dataset.w); save(); break;
     case "mark": { const W = W_(b.dataset.w); W.marks = W.marks || {}; if (!b.dataset.v || W.marks[b.dataset.k] === b.dataset.v) delete W.marks[b.dataset.k]; else W.marks[b.dataset.k] = b.dataset.v; save(); break; }
+    case "either-start": ui.either = { w: b.dataset.w, k: b.dataset.k, sel: [] }; break;
+    case "either-cancel": ui.either = null; break;
+    case "either-tog": { const j = +b.dataset.j, l = ui.either.sel; if (l.includes(j)) l.splice(l.indexOf(j), 1); else l.push(j); break; }
+    case "either-add": { const W = W_(b.dataset.w), x = evidence().find(y => y.key === b.dataset.k); if (!x) return; const fx = x.test(W).fixes || [];
+      const options = ui.either.sel.sort((p, q) => p - q).map(j => fx[j]).filter(Boolean).map(f => ({ kind: f.kind, pid: f.pid || null, night: f.night || null, role: f.role || "", text: f.text || "" }));
+      if (options.length < 2) return toast("Pick at least two");
+      const a = { id: uid(), kind: "either", options }; W.assumptions.push(a); ui.either = null; save(); toast(`Added: ${asText(a)}`); break; }
     case "fix": { const W = W_(b.dataset.w), x = evidence().find(y => y.key === b.dataset.k); if (!x) return; const f = (x.test(W).fixes || [])[+b.dataset.j]; if (!f) return;
       const a = { id: uid(), kind: f.kind, pid: f.pid || null, night: f.night || null, role: f.role || "", text: f.text || "" };
       W.assumptions.push(a); if (f.mark) { W.marks = W.marks || {}; W.marks[x.key] = "assume"; } save(); toast(`Added: ${asText(a)}`); break; }
