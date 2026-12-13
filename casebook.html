@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 211;</script>
-<script src="update.js?v=211"></script>
+<script>window.APP_V = 212;</script>
+<script src="update.js?v=212"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -106,10 +106,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=211) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=212) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=211) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=212) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -158,7 +158,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=211"></script>
+<script src="characters.js?v=212"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -284,15 +284,18 @@ const infoLine = i => { const r = roleOfInfo(i), t = infoText(i); return `${whoT
 function executedOn(day) {
   const v = S.events.find(e => e.kind === "virgin" && e.died && e.ph === day && e.by);
   if (v) return { kind: "exec", ph: day, pid: v.by, virgin: true };
-  return S.events.find(e => e.kind === "exec" && e.ph === day) || null;
+  return S.events.find(e => e.kind === "exec" && e.ph === day && !e.none) || null;
 }
+// "Nobody died" and "No execution" notes: the timeline says so for sure
+const noneOn = (kind, ph) => S.events.some(e => e.kind === kind && e.none && e.ph === ph);
 const wasExecuted = pid => S.events.some(e => (e.kind === "exec" && e.pid === pid) || (e.kind === "virgin" && e.died && e.by === pid));
 const execBefore = ph => executedOn("D" + (phNum(ph) - 1));
 const EV = { death: ["💀", "Died in the night"], exec: ["⚖️", "Executed"], nom: ["☝️", "Nomination"], slayer: ["🎯", "Slayer shot"], virgin: ["🌸", "Virgin nominated"], other: ["✎", "Something else"] };
+const evIco = e => e.none ? (e.kind === "death" ? "🕊️" : "🚫") : EV[e.kind][0];
 function eventLine(e) {
   switch (e.kind) {
-    case "death": return `${nm(e.pid)} died in the night`;
-    case "exec": return `${nm(e.pid)} was executed${e.votes != null ? ` (${plural(e.votes, "vote")})` : ""}`;
+    case "death": return e.none ? "Nobody died in the night" : `${nm(e.pid)} died in the night`;
+    case "exec": return e.none ? `Nobody was executed${e.votes != null ? ` (the most votes: ${e.votes})` : ""}` :  `${nm(e.pid)} was executed${e.votes != null ? ` (${plural(e.votes, "vote")})` : ""}`;
     case "nom": return `${nm(e.by)} nominated ${nm(e.pid)}${e.votes != null ? `: ${plural(e.votes, "vote")}` : ""}`;
     case "slayer": return `${nm(e.by)} shot ${nm(e.pid)} as the Slayer: ${e.died ? `${nm(e.pid)} died` : "nothing happened"}`;
     case "virgin": return `${nm(e.by)} nominated ${nm(e.pid)} (Virgin): ${e.died ? `${nm(e.by)} was executed at once` : "nothing happened"}`;
@@ -421,7 +424,8 @@ const CHECK = {
   },
   Undertaker(i, W) {
     const x = execBefore(i.ph);
-    if (!x) return { v: null, why: `No execution on Day ${phNum(i.ph) - 1} in 📅 Actual` };
+    if (!x) return noneOn("exec", "D" + (phNum(i.ph) - 1)) && (i.chars || []).length ? { v: false, why: `Nobody was executed on Day ${phNum(i.ph) - 1}, so the Undertaker should have learnt nothing` }
+      : { v: null, why: `No execution on Day ${phNum(i.ph) - 1} in 📅 Actual` };
     return oneOf(W, [x.pid], (i.chars || [])[0]);
   },
 };
@@ -532,7 +536,7 @@ function evidence() {
   const out = [];
   for (const i of S.info) out.push({ key: "i:" + i.id, ph: i.ph, src: i.src, label: infoLine(i), holder: holderOf(i), second: !!i.second, strong: !!i.strong, test: W => checkInfo(i, W) });
   for (const e of S.events) {
-    if (e.kind === "death") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `💀 ${eventLine(e)}`, test: W => checkDeath(e, W) });
+    if (e.kind === "death" && !e.none) out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `💀 ${eventLine(e)}`, test: W => checkDeath(e, W) });
     if (e.kind === "slayer") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🎯 ${eventLine(e)}`, test: W => checkSlayer(e, W) });
     if (e.kind === "virgin") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🌸 ${eventLine(e)}`, test: W => checkVirgin(e, W) });
   }
@@ -660,7 +664,7 @@ function surprises(ev) {
   }
   for (const d of dupClaims()) out.push({ key: "dup:" + d.role, text: `${allOf(d.ids)} claim the ${d.role}.`,
     ideas: d.ids.filter(p => p !== S.me).flatMap(p => [{ text: `${P(p).name} is evil and bluffing`, evil: p }, ...(teamR(d.role) === "townsfolk" ? [{ text: `${P(p).name} is the Drunk`, a: { kind: "drunk", pid: p } }] : [])]) });
-  for (const e of S.events.filter(e => e.kind === "death")) {
+  for (const e of S.events.filter(e => e.kind === "death" && !e.none)) {
     const n = phNum(e.ph);
     if (lastClaim(e.pid) === "Soldier") out.push({ key: "sol:" + e.id, text: `${nm(e.pid)} claims the Soldier, but died in Night ${n}.`,
       ideas: [{ text: `${P(e.pid).name} was evil and bluffing the Soldier`, evil: e.pid }, { text: `${P(e.pid).name} is the Drunk`, a: { kind: "drunk", pid: e.pid } }, { text: `${P(e.pid).name} was poisoned on Night ${n}`, a: { kind: "poisoned", pid: e.pid, night: n } }] });
@@ -756,8 +760,11 @@ function autoPatterns(ev) {
       : "Some things don't fit an honest town, or any one player being evil: more than one evil player, or someone drunk or poisoned?" });
   // Nights with no death, once you've been noting deaths
   const lastO = ordOf(latestPh());
-  if (S.events.some(e => e.kind === "death" || e.kind === "exec")) for (let n = 2; ordOf("N" + n) < lastO; n++) if (!S.events.some(e => e.kind === "death" && e.ph === "N" + n))
-    out.push({ auto: "quiet:" + n, kind: "quiet", night: n, keys: [], text: `Nobody died on Night ${n}: a protection (like the Monk or Soldier), a Demon who chose not to kill, or a death not added yet` });
+  if (S.events.some(e => e.kind === "death" || e.kind === "exec")) for (let n = 2; ordOf("N" + n) <= lastO; n++) {
+    const sure = noneOn("death", "N" + n);
+    if ((sure || ordOf("N" + n) < lastO) && !S.events.some(e => e.kind === "death" && !e.none && e.ph === "N" + n))
+      out.push({ auto: "quiet:" + n, kind: "quiet", night: n, keys: [], text: `Nobody died on Night ${n}: a protection (like the Monk or Soldier) or a Demon who chose not to kill${sure ? "" : ", or a death not added yet"}` });
+  }
   // Changed stories
   for (const p of S.players) { if (p.id === S.me) continue; const rs = [...new Set(hardOf(p.id).map(c => c.role))];
     if (rs.length > 1) out.push({ auto: "story:" + p.id, kind: "story", pid: p.id, keys: [], text: `${P(p.id).name} changed their claim (${rs.join(", then ")})` }); }
@@ -913,7 +920,7 @@ function actHtml() {
     <div class="row">${Object.entries(EV).map(([k, [ic, lab]]) => `<button class="btn small" data-act="new-event" data-v="${k}">${ic} ${lab}</button>`).join("")}</div></section>
   ${patternsHtml()}
   ${phs.length ? phs.map(ph => `<section class="card"><h2>${phIco(ph)} ${phName(ph)}</h2><div class="list">${evs.filter(e => e.ph === ph).map(e =>
-      itemHtml(`${EV[e.kind][0]} ${esc(eventLine(e))}`, `<span>${EV[e.kind][1]}</span>`, e.kind === "other" ? "" : e.note, "edit-event", e.id)).join("")}</div></section>`).join("")
+      itemHtml(`${evIco(e)} ${esc(eventLine(e))}`, `<span>${EV[e.kind][1]}</span>`, e.kind === "other" ? "" : e.note, "edit-event", e.id)).join("")}</div></section>`).join("")
     : `<div class="card empty">Nothing on the timeline yet.</div>`}
   <section class="card"><h2>Who's alive</h2>${grimHtml(p => ({ badge: deathBadge(p.id) }), `<span class="ph">📅</span><span class="hint">${aliveLine()}</span>`)}
     <p class="hint">☠️ N2 means died in Night 2; D1 means died on Day 1.</p></section>`;
@@ -1084,7 +1091,7 @@ function byPlayerHtml() {
       ${p.id === S.me ? `<div class="row">${S.myRole ? chip(S.myRole) : ""}</div>` : `<div class="row">${cl.map(c => `${claimChip(c)}<span class="hint">${phName(c.ph)}</span>`).join(" ") || `<span class="hint">No claim yet</span>`}</div>`}
       ${told.length ? `<h3>What they say they learnt</h3><ul>${told.map(i => `<li>${esc(phName(i.ph))}: ${esc(infoText(i) || i.note || "")}</li>`).join("")}</ul>` : ""}
       ${about.length ? `<h3>What others said about them</h3><ul>${about.map(i => `<li>${esc(phName(i.ph))}: ${esc(infoLine(i))}</li>`).join("")}</ul>` : ""}
-      ${evs.length ? `<h3>What happened to them</h3><ul>${evs.map(e => `<li>${esc(phName(e.ph))}: ${EV[e.kind][0]} ${esc(eventLine(e))}</li>`).join("")}</ul>` : ""}</section>`; }).join("")}</div>`;
+      ${evs.length ? `<h3>What happened to them</h3><ul>${evs.map(e => `<li>${esc(phName(e.ph))}: ${evIco(e)} ${esc(eventLine(e))}</li>`).join("")}</ul>` : ""}</section>`; }).join("")}</div>`;
 }
 function whispers() { try { const w = JSON.parse(localStorage.getItem(WHISPERS)); return w && Array.isArray(w.players) && w.players.length ? w : null; } catch (e) { return null; } }
 function setupHtml() {
@@ -1147,8 +1154,9 @@ function drawSheet() {
     const lab = { death: ["Who died?"], exec: ["Who was executed?"], nom: ["Who was nominated?", "Who nominated?"], slayer: ["Who was shot?", "Who shot (the Slayer)?"], virgin: ["Who is the Virgin?", "Who nominated them?"] }[k];
     body = `<label><h3>When?</h3>${phSelect(d.ph, k === "death" ? "N" : k === "other" ? "" : "D")}</label>
       ${lab && lab[1] ? `<h3>${lab[1]}</h3>${whoPick("by", d.by)}` : ""}
-      ${lab ? `<h3>${lab[0]}</h3>${whoPick("pid", d.pid)}` : ""}
-      ${k === "nom" || k === "exec" ? `<h3>Votes</h3><div class="nums">${Array.from({ length: Math.max(6, S.players.length + 1) }, (_, n) => `<button class="btn" data-act="d-num" data-v="${n}" aria-pressed="${d.votes === n}">${n}</button>`).join("")}</div>` : ""}
+      ${k === "death" || k === "exec" ? `<button class="btn" data-act="d-none" aria-pressed="${!!d.none}">${k === "death" ? "🕊️ Nobody died tonight" : "🚫 No execution today"}</button>` : ""}
+      ${lab && !d.none ? `<h3>${lab[0]}</h3>${whoPick("pid", d.pid)}` : ""}
+      ${k === "nom" || (k === "exec" && !d.none) ? `<h3>Votes</h3><div class="nums">${Array.from({ length: Math.max(6, S.players.length + 1) }, (_, n) => `<button class="btn" data-act="d-num" data-v="${n}" aria-pressed="${d.votes === n}">${n}</button>`).join("")}</div>` : ""}
       ${k === "slayer" ? `<h3>What happened?</h3><div class="seg"><button class="btn" data-act="d-died" data-v="1" aria-pressed="${d.died === true}">💀 They died</button><button class="btn" data-act="d-died" data-v="0" aria-pressed="${d.died === false}">Nothing</button></div>` : ""}
       ${k === "virgin" ? `<h3>What happened?</h3><div class="seg"><button class="btn" data-act="d-died" data-v="1" aria-pressed="${d.died === true}">⚖️ Nominator executed</button><button class="btn" data-act="d-died" data-v="0" aria-pressed="${d.died === false}">Nothing</button></div>` : ""}`;
   }
@@ -1184,10 +1192,15 @@ function saveDraft() {
     save(); closeSheet(); render(); return toast("Saved");
   } else {
     const k = d.kind, needs = { death: ["pid"], exec: ["pid"], nom: ["by", "pid"], slayer: ["by", "pid"], virgin: ["by", "pid"] }[k] || [];
-    if (needs.some(f => !d[f])) return toast("Choose the players");
+    if (!d.none && needs.some(f => !d[f])) return toast(k === "death" ? "Choose who died, or tap Nobody died tonight" : k === "exec" ? "Choose who was executed, or tap No execution today" : "Choose the players");
+    const same = x => x.kind === k && x.ph === d.ph && x.id !== d.id;
+    if (d.none && S.events.some(x => same(x) && !x.none)) return toast(k === "death" ? `Someone is already down as dying on ${phName(d.ph)}` : `Someone is already down as executed on ${phName(d.ph)}`);
+    if ((k === "death" || k === "exec") && !d.none) S.events = S.events.filter(x => !(same(x) && x.none));
+    if (k === "exec" && !d.none && S.events.some(x => same(x) && !x.none)) return toast(`Someone is already down as executed on ${phName(d.ph)}`);
     if (k === "other" && !(d.note || "").trim()) return toast("Write what happened");
     if ((k === "slayer" || k === "virgin") && d.died == null) return toast("What happened?");
-    const e = { id: d.id || uid(), kind: k, ph: d.ph, pid: d.pid || null, by: d.by || null, votes: d.votes ?? null, died: d.died ?? null, note: (d.note || "").trim(), at: d.at || Date.now() };
+    if (d.none && S.events.some(x => same(x) && x.none)) { save(); closeSheet(); render(); return toast("Already on the timeline"); }
+    const e = { id: d.id || uid(), kind: k, ph: d.ph, pid: d.none ? null : d.pid || null, ...(d.none ? { none: true } : {}), by: d.by || null, votes: d.votes ?? null, died: d.died ?? null, note: (d.note || "").trim(), at: d.at || Date.now() };
     S.events = S.events.filter(x => x.id !== e.id).concat(e);
   }
   S.lastPh = d.ph; save(); closeSheet(); render(); toast("Saved");
@@ -1254,6 +1267,7 @@ document.addEventListener("click", e => {
     case "d-yes": grab(); d.yes = d.yes === (b.dataset.v === "1") ? null : b.dataset.v === "1"; return drawSheet();
     case "d-died": grab(); d.died = d.died === (b.dataset.v === "1") ? null : b.dataset.v === "1"; return drawSheet();
     case "d-zero": grab(); d.zero = !d.zero; if (d.zero) { d.players = []; d.chars = []; } return drawSheet();
+    case "d-none": grab(); d.none = !d.none; if (d.none) d.pid = null; return drawSheet();
     case "d-flag": grab(); d[b.dataset.f] = !d[b.dataset.f]; return drawSheet();
     case "d-key": { grab(); const l = d.keys = d.keys || [], v = b.dataset.v; if (l.includes(v)) l.splice(l.indexOf(v), 1); else l.push(v); return drawSheet(); }
     case "new-pat": return openSheet({ type: "pattern", text: "", keys: [], note: "" });
