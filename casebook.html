@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 213;</script>
-<script src="update.js?v=213"></script>
+<script>window.APP_V = 214;</script>
+<script src="update.js?v=214"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,15 +101,19 @@ label { display: grid; gap: 4px; }
 table.cmp { border-collapse: collapse; width: 100%; font-size: .92rem; }
 table.cmp th, table.cmp td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: center; vertical-align: middle; }
 table.cmp th { color: var(--brass); font-weight: 800; min-width: 74px; }
+.goto { background: none; border: 0; padding: 4px 2px; font: inherit; color: var(--brass); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; border-radius: 8px; }
+.goto:hover, .goto:focus-visible { background: #2a1a3d; }
+.goto[aria-current="true"] { background: #2a1a3d; outline: 1px solid var(--brass); }
+.world, #sbs { scroll-margin-top: 10px; }
 table.cmp td:first-child, table.cmp th:first-child { text-align: left; min-width: 150px; color: var(--fg); position: sticky; left: 0; background: var(--surface); }
 table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=213) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=214) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=213) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=214) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -158,7 +162,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=213"></script>
+<script src="characters.js?v=214"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -954,8 +958,9 @@ function realHtml() {
   const ev = evidence(), pars = parsimonious(ev);
   // The most parsimonious worlds go first; the rest keep the order you made them in
   const L = [...live().filter(W => pars.has(W.id)), ...live().filter(W => !pars.has(W.id))], shut = S.worlds.filter(W => W.closed);
-  const cmp = L.length ? `<section class="card"><h2>Side by side</h2>
-    <div class="scroll"><table class="cmp"><thead><tr><th>World</th>${L.map(W => `<th>${esc(W.name)}</th>`).join("")}</tr></thead><tbody>
+  const cmp = L.length ? `<section class="card" id="sbs"><h2>Side by side</h2>
+    <p class="hint">Tap a world's name to open it.</p>
+    <div class="scroll"><table class="cmp"><thead><tr><th>World</th>${L.map(W => `<th><button class="goto" data-act="goto-world" data-id="${W.id}" aria-current="${ui.open === W.id}">${esc(W.name)}</button></th>`).join("")}</tr></thead><tbody>
       ${[["✅ Explained", "ok"], ["⚠️ Needs an assumption", "assume"], ["❌ Contradicted", "bad"], ["— Not checked", "na"], ["⊘ Set aside", "skip"], ["🧷 Assumptions", "asm"]].map(([lab, k]) => `<tr><td>${lab}</td>${L.map(W => `<td><b>${tally(W, ev)[k]}</b></td>`).join("")}</tr>`).join("")}
       <tr><td>Most parsimonious</td>${L.map(W => `<td>${pars.has(W.id) ? "🪶" : ""}</td>`).join("")}</tr>
       ${S.patterns.length ? `<tr><td>🧵 Patterns explained</td>${L.map(W => `<td><b>${S.patterns.filter(p => ["ok", "assume"].includes(patRes(W, p, ev).st)).length} of ${S.patterns.length}</b></td>`).join("")}</tr>
@@ -1009,10 +1014,10 @@ function eitherBar(W, x, r) {
 const pickMode = W => ui.pick && ui.pick[W.id] || (W.demon ? "minion" : "demon");
 function worldHtml(W, ev, pars) {
   const c = tally(W, ev), open = ui.open === W.id;
-  const head = `<div class="head"><b>${esc(W.name)}</b>${pars.has(W.id) ? `<span class="pars">🪶 Most parsimonious</span>` : ""}<span class="spacer"></span><button class="btn small" data-act="open-world" data-id="${W.id}">${open ? "▴ Hide" : "▾ Show"}</button></div>
+  const head = `<div class="head"><b>${esc(W.name)}</b>${pars.has(W.id) ? `<span class="pars">🪶 Most parsimonious</span>` : ""}<span class="spacer"></span>${open && live().length > 1 ? `<button class="btn small" data-act="goto-sbs">↑ Side by side</button>` : ""}<button class="btn small" data-act="open-world" data-id="${W.id}">${open ? "▴ Hide" : "▾ Show"}</button></div>
     <div class="counts">${countsHtml(c)}${S.patterns.length ? `<span title="Patterns explained">🧵 ${S.patterns.filter(p => ["ok", "assume"].includes(patRes(W, p, ev).st)).length}/${S.patterns.length}</span>` : ""}</div>
     <p class="hint">${W.demon ? `Demon: <b>${esc(nm(W.demon))}</b>` : "No Demon chosen"}${(W.minions || []).length ? ` · Minions: <b>${esc(W.minions.map(nm).join(", "))}</b>` : ""}${(W.assumptions || []).length ? ` · ${plural(W.assumptions.length, "assumption")}` : ""}</p>`;
-  if (!open) return `<section class="card world">${head}</section>`;
+  if (!open) return `<section class="card world" id="w-${W.id}">${head}</section>`;
   const comp = COMP[Math.min(15, Math.max(5, S.players.length))], res = results(W, ev);
   const row = (x, r) => `<div class="ck ${r.st}"><span class="st" aria-label="${r.st}">${ICON[r.st]}</span><div><div>${esc(x.label)} <span class="hint" style="white-space:nowrap">· ${phName(x.ph)}${flagIcons(x)}</span></div>
       <div class="why ${r.st}">${r.manual ? "✋ " : ""}${esc(r.why || "")}${(r.uses || []).length ? "" : ""}</div></div>
@@ -1025,7 +1030,7 @@ function worldHtml(W, ev, pars) {
   const prow = p => { const r = patRes(W, p, ev); return `<div class="ck ${r.st}"><span class="st" aria-label="${r.st}">${ICON[r.st]}</span><div><div>🧵 ${esc(p.text)}</div><div class="why ${r.st}">${r.manual ? "✋ " : ""}${esc(r.why)}</div></div>
       <div class="more"><span class="marks" aria-label="Mark by hand">${["ok", "assume", "bad"].map(s => `<button class="btn tiny" data-act="pmark" data-w="${W.id}" data-k="${p.id}" data-v="${s}" aria-pressed="${(W.pmarks || {})[p.id] === s}" aria-label="Mark ${s}">${ICON[s]}</button>`).join("")}${(W.pmarks || {})[p.id] ? `<button class="btn tiny" data-act="pmark" data-w="${W.id}" data-k="${p.id}" data-v="" aria-label="Back to automatic">↺</button>` : ""}</span></div></div>`; };
   const parts = caseParts(W, ev);
-  return `<section class="card world open">${head}${from.length ? `<p class="hint">🔗 Combined from ${esc(from.join(" and "))}.</p>` : ""}
+  return `<section class="card world open" id="w-${W.id}">${head}${from.length ? `<p class="hint">🔗 Combined from ${esc(from.join(" and "))}.</p>` : ""}
     ${qualityHtml(W, ev)}
     <label><h3>Name</h3><input data-act="w-name" data-w="${W.id}" value="${esc(W.name)}" maxlength="100"></label>
     <h3>Who's evil in this world?</h3>
@@ -1295,6 +1300,8 @@ document.addEventListener("click", e => {
     case "d-del": { if (!confirm("Delete this?")) return; const k = { claim: "claims", info: "info", event: "events", pattern: "patterns" }[d.type]; S[k] = S[k].filter(x => x.id !== d.id); save(); closeSheet(); toast("Deleted"); break; }
     case "new-world": newWorld(); save(); break;
     case "open-world": ui.open = ui.open === b.dataset.id ? null : b.dataset.id; break;
+    case "goto-world": ui.open = b.dataset.id; render(); { const el = $("w-" + b.dataset.id); if (el) el.scrollIntoView({ block: "start" }); } return;
+    case "goto-sbs": { const el = $("sbs"); if (el) el.scrollIntoView({ block: "start" }); } return;
     case "w-demon": { const W = W_(b.dataset.w), p = b.dataset.pid; W.demon = W.demon === p ? null : p; W.minions = (W.minions || []).filter(x => x !== W.demon); save(); break; }
     case "w-seat": { const W = W_(b.dataset.w), p = b.dataset.pid, mode = pickMode(W); W.minions = W.minions || [];
       if (mode === "demon") { W.demon = W.demon === p ? null : p; W.minions = W.minions.filter(x => x !== p); ui.pick = { ...ui.pick, [W.id]: W.demon ? "minion" : "demon" }; }
