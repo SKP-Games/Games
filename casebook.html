@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 199;</script>
-<script src="update.js?v=199"></script>
+<script>window.APP_V = 200;</script>
+<script src="update.js?v=200"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -101,10 +101,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=199) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=200) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=199) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=200) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +153,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=199"></script>
+<script src="characters.js?v=200"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -540,6 +540,34 @@ function surprises(ev) {
         ...(h ? [{ text: `${P(h).name} is the Drunk`, a: { kind: "drunk", pid: h } }, { text: `${P(h).name} was poisoned on ${phName(i.ph)}`, a: { kind: "poisoned", pid: h, night: phNum(i.ph) } }] : []),
         ...(h && h !== S.me ? [{ text: `${P(h).name} is evil and made this up`, evil: h }] : [])] });
   }
+  // The Empath: what each number points at, and what changed from one night to the next
+  for (const h of [...new Set(S.info.filter(i => roleOfInfo(i) === "Empath" && i.num != null).map(holderOf))].filter(Boolean)) {
+    const list = S.info.filter(i => holderOf(i) === h && roleOfInfo(i) === "Empath" && i.num != null && i.ph[0] === "N").sort(byOrd);
+    const who = h === S.me ? "Your" : `${P(h).name}'s`, nmH = h === S.me ? "You" : P(h).name;
+    const unsure = (i, extra) => [{ text: `${nmH} ${h === S.me ? "were" : "was"} drunk or poisoned on ${phName(i.ph)}`, a: { kind: "poisoned", pid: h, night: phNum(i.ph) } },
+      ...(h !== S.me ? [{ text: `${P(h).name} is evil and made the number up`, evil: h }] : []), ...(extra || [])];
+    const evilIdeas = ids => ids.flatMap(y => [{ text: `${P(y).name} is evil (a Minion)`, evil: y }, { text: `${P(y).name} is the Demon`, demon: y }, ...(lastClaim(y) === "Recluse" ? [{ text: `${P(y).name} is the Recluse, registering as evil`, a: { kind: "misreg", pid: y } }] : [])]);
+    list.forEach((i, k) => {
+      const nb = neighbours(h, ordOf(i.ph)), prev = list[k - 1];
+      if (!nb.length) return;
+      if (!prev) {
+        if (i.num > 0) out.push({ key: "emp:" + i.id, text: `${who} Empath number on ${phName(i.ph)} was ${i.num}: ${i.num >= nb.length ? `${nb.map(nm).join(" and ")} ${nb.length > 1 ? "are both" : "is"} evil` : `one of ${nb.map(nm).join(" or ")} is evil`}.`,
+          ideas: [...evilIdeas(nb), ...unsure(i)] });
+        return;
+      }
+      const pnb = neighbours(h, ordOf(prev.ph)), gone = pnb.filter(x => !nb.includes(x)), fresh = nb.filter(x => !pnb.includes(x));
+      if (i.num === prev.num) return;
+      const went = g => S.events.some(e => e.kind === "exec" && e.pid === g) ? "was executed" : isDead(g) ? "died" : "left";
+      const died = gone.map(g => `${P(g).name} ${went(g)}`).join(" and ");
+      const text = `${who} Empath number went from ${prev.num} on ${phName(prev.ph)} to ${i.num} on ${phName(i.ph)}. ` + (fresh.length
+        ? `Neighbours then: ${pnb.map(nm).join(" and ")}; now: ${nb.map(nm).join(" and ")} (${died}).`
+        : `The living neighbours are the same (${nb.map(nm).join(" and ")}): if a neighbour died or was executed, add it in 📅 Actual so the app knows.`);
+      const ideas = i.num > prev.num
+        ? [...(fresh.length ? evilIdeas(fresh).map(x => ({ ...x, text: x.text + ` (new neighbour since ${died})` })) : evilIdeas(nb)), ...unsure(prev), ...unsure(i).slice(0, 1)]
+        : [...gone.map(g => ({ text: `${P(g).name}, who ${went(g)}, was the evil one`, evil: g })), ...unsure(prev), ...unsure(i).slice(0, 1)];
+      out.push({ key: "empc:" + prev.id + i.id, text, ideas });
+    });
+  }
   for (const p of S.players) for (const sc of claimsOf(p.id).filter(c => c.soft)) {
     const all = claimsOf(p.id), h = all.slice(all.indexOf(sc) + 1).find(c => !c.soft && !softFits(sc, c.role));
     if (h) out.push({ key: "soft:" + sc.id + h.id, text: `${nm(p.id)} hinted ${softText(sc)} (${phName(sc.ph)}), then claimed the ${h.role} (${phName(h.ph)}).`,
@@ -878,7 +906,7 @@ document.addEventListener("click", e => {
       (S.answers[s.key] = S.answers[s.key] || []).push({ id: uid(), ...JSON.parse(JSON.stringify(x)) }); save(); break; }
     case "ans-del": S.answers[b.dataset.k] = (S.answers[b.dataset.k] || []).filter(a => a.id !== b.dataset.id); save(); break;
     case "ans-world": { const a = (S.answers[b.dataset.k] || []).find(y => y.id === b.dataset.id); if (!a) return;
-      const W = newWorld({ name: a.text.slice(0, 40), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
+      const W = newWorld({ name: a.text.replace(/ \(.*\)$/, "").slice(0, 40), demon: a.demon || null, minions: a.evil && a.evil !== a.demon ? [a.evil] : [], assumptions: [a.a ? { id: uid(), role: "", night: null, text: "", ...a.a } : { id: uid(), kind: "free", text: a.text }], marks: {} });
       save(); ui.tab = "real"; window.scrollTo(0, 0); render(); return toast(`New world: ${W.name}. Choose the Demon and Minions.`); }
     case "import": return importWhispers();
     case "players": {
