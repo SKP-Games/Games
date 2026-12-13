@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 209;</script>
-<script src="update.js?v=209"></script>
+<script>window.APP_V = 210;</script>
+<script src="update.js?v=210"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -92,6 +92,11 @@ label { display: grid; gap: 4px; }
 .world .head b { font-size: 1.15rem; }
 .asm { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 10px; background: #1f1430; border: 1px solid #5a4a2a; }
 .asm span { flex: 1; }
+.pat { border-left: 4px solid #6c8a3a; }
+.warn { color: var(--warn); font-size: .9rem; }
+.chk { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px; border-radius: 10px; background: #1f1430; border: 1px dashed #7a6326; }
+.case { background: #1f1430; border: 1px solid #6c8a3a; border-radius: 12px; padding: 10px 12px; line-height: 1.45; }
+.q3 { display: grid; gap: 6px; } .q3 > div { display: grid; grid-template-columns: 1.8em 1fr; gap: 6px; } .q3 b { display: block; }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table.cmp { border-collapse: collapse; width: 100%; font-size: .92rem; }
 table.cmp th, table.cmp td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: center; vertical-align: middle; }
@@ -101,10 +106,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=209) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=210) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=209) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=210) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -153,7 +158,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=209"></script>
+<script src="characters.js?v=210"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -163,7 +168,7 @@ const LS = "botc-casebook-v1", WHISPERS = "botc-whispers-v1";
    S.claims: { id, pid, role, ph, note }   S.events: { id, kind: death | exec | nom | slayer | virgin | other, ph, pid, by, votes, died, note }
    S.worlds: { id, name, demon, minions, assumptions: [{ id, kind, pid, night, role, text }], marks: { evidenceKey: ok | assume | bad } }
    S.answers: { surpriseKey: [{ id, text, a, evil, demon }] } */
-const fresh = () => ({ script: "tb", players: [], info: [], claims: [], events: [], worlds: [], answers: {}, lastPh: "N1" });
+const fresh = () => ({ script: "tb", players: [], info: [], claims: [], events: [], worlds: [], answers: {}, patterns: [], pdismiss: [], lastPh: "N1" });
 let S; try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(LS)) || {}); } catch (e) { S = fresh(); }
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
 const ui = { tab: S.players.length ? "emp" : "setup", open: (S.worlds[0] || {}).id || null, retro: "sur", d: null };
@@ -525,7 +530,7 @@ function checkOutsiders(W) {
 // Every piece of evidence the worlds are checked against
 function evidence() {
   const out = [];
-  for (const i of S.info) out.push({ key: "i:" + i.id, ph: i.ph, src: i.src, label: infoLine(i), test: W => checkInfo(i, W) });
+  for (const i of S.info) out.push({ key: "i:" + i.id, ph: i.ph, src: i.src, label: infoLine(i), holder: holderOf(i), second: !!i.second, strong: !!i.strong, test: W => checkInfo(i, W) });
   for (const e of S.events) {
     if (e.kind === "death") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `💀 ${eventLine(e)}`, test: W => checkDeath(e, W) });
     if (e.kind === "slayer") out.push({ key: "e:" + e.id, ph: e.ph, src: "act", label: `🎯 ${eventLine(e)}`, test: W => checkSlayer(e, W) });
@@ -719,6 +724,116 @@ function surprises(ev) {
   return out;
 }
 
+/* ---------- Patterns: what probably happened (the inferential layer) ---------- */
+// After Wiltshire and Ronkainen (2021): between what you saw (📥 experiential) and the hidden causes (🧩 dispositional)
+// sit patterns (inferential): what probably happened, often unseen. Each pattern groups some evidence, and a world
+// is judged by how many patterns it explains, not only by single pieces of evidence.
+const HONEST = { id: "honest", name: "", demon: null, minions: [], assumptions: [] };
+const phOfOrd = o => o % 2 ? "D" + (o - 1) / 2 : "N" + o / 2;
+// The latest day or night anything has been noted for
+function latestPh() { return phOfOrd(Math.max(2, ...[...S.info, ...S.events, ...S.claims].map(x => ordOf(x.ph)))); }
+const orList = ids => ids.map(p => P(p).name).join(" or ");
+const andList = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+// Patterns the app can see for itself. It suggests them; you keep the ones you agree with.
+function autoPatterns(ev) {
+  const out = [], r0 = results(HONEST, ev), off = ev.filter((x, j) => r0[j].st === "bad"), single = new Set(), groups = new Map();
+  // Evidence that doesn't fit an honest town, but would if one particular player were evil
+  for (const p of S.players) {
+    if (p.id === S.me) continue;
+    const Ws = [{ ...HONEST, demon: p.id }, { ...HONEST, minions: [p.id] }];
+    const keys = off.filter(x => Ws.some(W => results(W, [x])[0].st === "ok")).map(x => x.key);
+    keys.forEach(k => single.add(k));
+    if (keys.length >= 2) { const k = keys.join("\n"); groups.set(k, [...(groups.get(k) || []), p.id]); }
+  }
+  for (const [k, ps] of groups) { const keys = k.split("\n");
+    out.push({ auto: "pt:" + [...ps].sort().join("+"), kind: "point", pids: ps, keys, text: `${keys.length} things point at ${orList(ps)}: they'd fit if ${ps.length > 1 ? "one of them" : P(ps[0]).name} were evil` }); }
+  // Evidence that no single evil player explains, grouped by whose info it is
+  const byH = new Map();
+  for (const x of off.filter(x => !single.has(x.key))) { const h = x.holder || ""; byH.set(h, [...(byH.get(h) || []), x.key]); }
+  for (const [h, keys] of byH) out.push({ auto: "odd:" + (h || "-"), kind: "odd", pid: h || null, keys,
+    text: h === S.me ? "Your info doesn't fit an honest town, or any one player being evil: were you drunk or poisoned?"
+      : h ? `${P(h).name}'s info doesn't fit an honest town, or any one player being evil: drunk, poisoned, lying, or more than one evil player?`
+      : "Some things don't fit an honest town, or any one player being evil: more than one evil player, or someone drunk or poisoned?" });
+  // Nights with no death, once you've been noting deaths
+  const lastO = ordOf(latestPh());
+  if (S.events.some(e => e.kind === "death" || e.kind === "exec")) for (let n = 2; ordOf("N" + n) < lastO; n++) if (!S.events.some(e => e.kind === "death" && e.ph === "N" + n))
+    out.push({ auto: "quiet:" + n, kind: "quiet", night: n, keys: [], text: `Nobody died on Night ${n}: a protection (like the Monk or Soldier), a Demon who chose not to kill, or a death not added yet` });
+  // Changed stories
+  for (const p of S.players) { if (p.id === S.me) continue; const rs = [...new Set(hardOf(p.id).map(c => c.role))];
+    if (rs.length > 1) out.push({ auto: "story:" + p.id, kind: "story", pid: p.id, keys: [], text: `${P(p.id).name} changed their claim (${rs.join(", then ")})` }); }
+  return out;
+}
+const patById = id => S.patterns.find(p => p.id === id);
+const patEv = (p, ev) => ev.filter(x => (p.keys || []).includes(x.key));
+const lastCheck = p => ((p.log || []).slice(-1)[0] || {}).ph || p.ph;
+// Keep the app's own patterns up to date, and re-check them each new day or night ("also true", "not true", "nothing new")
+function syncPatterns(ev) {
+  const ap = autoPatterns(ev), map = new Map(ap.map(x => [x.auto, x])), now = latestPh(); let changed = false;
+  for (const p of S.patterns) {
+    const cur = p.auto ? map.get(p.auto) : null;
+    if (p.auto && ordOf(now) > ordOf(lastCheck(p))) {
+      const added = cur ? cur.keys.filter(k => !(p.base || []).includes(k)) : [];
+      (p.log = p.log || []).push({ ph: now, v: !cur ? "no" : added.length ? "yes" : "none", auto: true }); if (cur) p.base = cur.keys; changed = true;
+    }
+    if (cur && (cur.keys.join() !== (p.keys || []).join() || cur.text !== p.autoText)) { p.keys = cur.keys; if (!p.edited) p.text = cur.text; p.autoText = cur.text; changed = true; }
+  }
+  if (changed) save();
+  ui.ap = map; return ap;
+}
+const dueCheck = p => !p.auto && ordOf(latestPh()) > ordOf(lastCheck(p));
+// Does this world explain this pattern?
+function patRes(W, p, ev) {
+  const m = (W.pmarks || {})[p.id]; if (m) return { st: m, why: MARK_WHY[m], manual: true };
+  const xs = patEv(p, ev).filter(x => !isSkipped(W, x.key));
+  if (xs.length) {
+    const r = results(W, xs), bad = xs.filter((x, j) => r[j].st === "bad");
+    if (bad.length) return { st: "bad", why: `Doesn't explain: ${bad.map(x => x.label).join("; ")}` };
+    if (r.some(y => y.st === "assume")) return { st: "assume", why: "Explains the evidence behind it, with an assumption" };
+    if (r.some(y => y.st === "ok")) return { st: "ok", why: "Explains the evidence behind it" };
+    return { st: "na", why: "The evidence behind it isn't checked automatically: mark it by hand" };
+  }
+  if (p.kind === "story" && p.pid) return isEvil(W, p.pid) ? { st: "ok", why: `${P(p.pid).name} is evil here, so a changed story fits` }
+    : ["role", "lying", "drunk"].some(k => A(W, k, p.pid).length) ? { st: "assume", why: "Explained by an assumption about them" } : { st: "na", why: "A good player can change their claim too: mark it by hand" };
+  return { st: "na", why: "Not checked automatically: mark it by hand" };
+}
+// The quality checks for a pattern: is it realistic, and is it well supported?
+function patWarn(p, ev) {
+  const xs = patEv(p, ev), w = [], last = (p.log || []).slice(-1)[0];
+  if (p.auto && ui.ap && !ui.ap.has(p.auto)) w.push("It no longer fits the evidence as it stands");
+  if (last && last.v === "no") w.push(`It didn't hold up after ${phName(last.ph)}`);
+  if (!xs.length && !["quiet", "story"].includes(p.kind)) w.push("No evidence is linked to it yet");
+  if (xs.length === 1) w.push("It rests on one piece of evidence");
+  if (xs.length && xs.every(x => x.second)) w.push("All of its evidence is second hand");
+  return w;
+}
+function support(p, ev) {
+  const xs = patEv(p, ev), n = new Set(xs.map(x => x.ph)).size;
+  if (!xs.length) return ["quiet", "story"].includes(p.kind) ? "Seen from the timeline and the claims" : "No evidence yet";
+  return `${xs.length >= 4 ? "Strong support" : xs.length >= 2 ? "Some support" : "Thin"}: ${plural(xs.length, "piece")} of evidence${n > 1 ? ` over ${n} days and nights` : ""}${xs.some(x => x.strong) ? ", some of it ⭐ strong" : ""}`;
+}
+const LOG = { yes: ["✅", "also true"], no: ["❌", "not true"], none: ["➖", "nothing new"] };
+// "Make my case": the world, the patterns it explains, and the evidence they showed up in (D → I → E)
+function caseOf(W, ev) {
+  const res = results(W, ev), pats = S.patterns.map(p => ({ p, r: patRes(W, p, ev) }));
+  const why = [W.demon ? `${nm(W.demon)} is the Demon` : "", (W.minions || []).length ? `${andList(W.minions.map(nm))} ${W.minions.length > 1 ? "are Minions" : "is a Minion"}` : "", ...(W.assumptions || []).map(asText)].filter(Boolean);
+  const exp = pats.filter(x => ["ok", "assume"].includes(x.r.st)), keys = new Set(exp.flatMap(x => x.p.keys || []));
+  const fits = ev.filter((x, j) => ["ok", "assume"].includes(res[j].st) && !isSkipped(W, x.key));
+  const shown = exp.length && fits.some(x => keys.has(x.key)) ? fits.filter(x => keys.has(x.key)) : fits;
+  const holes = [...ev.filter((x, j) => res[j].st === "bad").map(x => x.label), ...pats.filter(x => x.r.st === "bad").map(x => `the pattern “${x.p.text}”`)];
+  const tagPh = x => `${x.label} (${x.ph})`;
+  return { why, exp: exp.map(x => x.p.text), shown: shown.map(tagPh), holes: [...ev.filter((x, j) => res[j].st === "bad").map(tagPh), ...holes.slice(ev.filter((x, j) => res[j].st === "bad").length)] };
+}
+function caseParts(W, ev) {
+  const c = caseOf(W, ev); if (!c.why.length) return null;
+  const more = l => l.length > 8 ? [...l.slice(0, 8), `and ${l.length - 8} more`] : l;
+  return [["In part because", `${andList(c.why)},`],
+    ...(c.exp.length ? [["we'd expect", c.exp.map(t => `“${t}”`).join("; and ") + "."], ...(c.shown.length ? [["This showed up as:", more(c.shown).join("; ") + "."]] : [])]
+      : [["this would explain:", c.shown.length ? more(c.shown).join("; ") + "." : "nothing on record yet."]]),
+    c.holes.length ? ["Holes in the argument:", more(c.holes).join("; ") + "."] : ["No holes:", "nothing on record contradicts it."]];
+}
+const caseHtml = parts => parts.map(([a, b], j) => `${j && /^[A-Z]/.test(a) ? "<br>" : ""}${a ? `<b>${esc(a)}</b> ` : ""}${esc(b)}`).join(" ");
+const casePlain = (W, parts) => `${W.name}: ` + parts.map(([a, b]) => `${a ? a + " " : ""}${b}`).join(" ");
+
 /* ---------- The grimoire ---------- */
 // how(p) gives each seat its tap action, extra classes, whether it can be tapped, and its badge
 function grimHtml(how, centre) {
@@ -752,6 +867,7 @@ const FOOT = `<footer>An unofficial, fan-made tool. <i>Blood on the Clocktower</
 function render() {
   document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v === ui.tab ? "page" : "false"));
   const t = TAB[ui.tab];
+  if (S.players.length) syncPatterns(evidence());
   const head = `<header><a class="back" href="botc.html" aria-label="Back to the BoTC apps">←</a><h1>Casebook</h1><span class="layer">${t[0]} ${t[1]}</span></header>`;
   const body = !S.players.length && ui.tab !== "setup" ? `<div class="card empty">Add the players first, in ⚙️ Setup.</div>`
     : ui.tab === "act" ? actHtml() : ui.tab === "real" ? realHtml() : ui.tab === "retro" ? retroHtml() : ui.tab === "setup" ? setupHtml() : empHtml();
@@ -759,7 +875,9 @@ function render() {
 }
 const tagOf = src => src === "me" ? `<span class="tag me">Me</span>` : src === "st" ? `<span class="tag st">Storyteller</span>` : `<span class="tag claim">Claim</span>`;
 const itemHtml = (txt, meta, note, act, id) => `<div class="item"><div class="meta">${meta}<button class="btn tiny" style="margin-left:auto" data-act="${act}" data-id="${id}">Edit</button></div><div class="txt">${txt}</div>${note ? `<div class="note">${esc(note)}</div>` : ""}</div>`;
-const infoItem = i => itemHtml(esc(infoLine(i)), `${tagOf(i.src)}<span>${phIco(i.ph)} ${phName(i.ph)}</span>`, i.note, "edit-info", i.id);
+const flags = x => `${x.second ? `<span class="tag" title="Passed on to you by someone else">🗣 second hand</span>` : ""}${x.strong ? `<span class="tag" title="Said strongly or convincingly">⭐ strong</span>` : ""}`;
+const flagIcons = x => `${x.second ? " 🗣" : ""}${x.strong ? " ⭐" : ""}`;
+const infoItem = i => itemHtml(esc(infoLine(i)), `${tagOf(i.src)}<span>${phIco(i.ph)} ${phName(i.ph)}</span>${flags(i)}`, i.note, "edit-info", i.id);
 function empHtml() {
   const mine = S.info.filter(i => i.src === "me").sort(byOrd), theirs = S.info.filter(i => i.src === "claim").sort(byOrd), st = S.info.filter(i => i.src === "st").sort(byOrd);
   const withClaims = S.players.filter(p => p.id !== S.me && claimsOf(p.id).length);
@@ -779,7 +897,7 @@ function empHtml() {
   </div><div class="list">
   <section class="card"><h2>Town claims</h2>${setupLine()}
     <div class="list">${withClaims.map(p => `<div class="item"><div class="txt">${esc(P(p.id).name)}${isDead(p.id) ? ` <span class="hint">☠️</span>` : ""}</div>
-      <div class="row">${claimsOf(p.id).map(c => `<button class="btn tiny" data-act="edit-claim" data-id="${c.id}" title="Edit">${claimChip(c)} <span class="hint">${c.ph[0] === "D" ? "D" : "N"}${phNum(c.ph)}</span></button>`).join("")}</div>
+      <div class="row">${claimsOf(p.id).map(c => `<button class="btn tiny" data-act="edit-claim" data-id="${c.id}" title="Edit">${claimChip(c)} <span class="hint">${c.ph[0] === "D" ? "D" : "N"}${phNum(c.ph)}${flagIcons(c)}</span></button>`).join("")}</div>
       ${claimsOf(p.id).filter(c => c.note).map(c => `<div class="note">${esc(c.soft ? "Hint" : c.role)}: ${esc(c.note)}</div>`).join("")}</div>`).join("") || `<p class="hint">Who says they're which character? A hint counts too: add it as a soft claim.</p>`}</div>
     <button class="btn primary" data-act="new-claim">＋ Add a claim</button></section>
   <section class="card"><h2>What players say they learnt</h2>
@@ -790,14 +908,38 @@ function empHtml() {
 function actHtml() {
   const evs = [...S.events].sort((a, b) => byOrd(a, b) || (a.at || 0) - (b.at || 0));
   const phs = [...new Set(evs.map(e => e.ph))];
-  return `<p class="hint">📅 The Actual layer: what happened in front of everyone, whatever anyone says about it.</p>
+  return `<p class="hint">📅 The Actual layer: what happened in front of everyone, and the patterns you think lie behind what you saw, including things that probably happened unseen.</p>
   <section class="card"><h2>Add to the timeline</h2>
     <div class="row">${Object.entries(EV).map(([k, [ic, lab]]) => `<button class="btn small" data-act="new-event" data-v="${k}">${ic} ${lab}</button>`).join("")}</div></section>
+  ${patternsHtml()}
   ${phs.length ? phs.map(ph => `<section class="card"><h2>${phIco(ph)} ${phName(ph)}</h2><div class="list">${evs.filter(e => e.ph === ph).map(e =>
       itemHtml(`${EV[e.kind][0]} ${esc(eventLine(e))}`, `<span>${EV[e.kind][1]}</span>`, e.kind === "other" ? "" : e.note, "edit-event", e.id)).join("")}</div></section>`).join("")
     : `<div class="card empty">Nothing on the timeline yet.</div>`}
   <section class="card"><h2>Who's alive</h2>${grimHtml(p => ({ badge: deathBadge(p.id) }), `<span class="ph">📅</span><span class="hint">${aliveLine()}</span>`)}
     <p class="hint">☠️ N2 means died in Night 2; D1 means died on Day 1.</p></section>`;
+}
+function patItem(p, ev) {
+  const xs = patEv(p, ev), w = patWarn(p, ev), now = latestPh(), since = ev.filter(x => ordOf(x.ph) > ordOf(lastCheck(p)));
+  return `<div class="item pat"><div class="meta">${p.auto ? `<span class="tag">💡 Spotted by the app</span>` : `<span class="tag me">Yours</span>`}<span>since ${phName(p.ph)}</span><button class="btn tiny" style="margin-left:auto" data-act="edit-pat" data-id="${p.id}">Edit</button></div>
+    <div class="txt">🧵 ${esc(p.text)}</div><div class="hint">${esc(support(p, ev))}</div>
+    ${w.map(t => `<div class="warn">⚠️ ${esc(t)}</div>`).join("")}
+    ${xs.length ? `<details><summary class="hint">The evidence behind it (${xs.length})</summary><ul>${xs.map(x => `<li>${esc(x.label)} <span class="hint">· ${phName(x.ph)}${flagIcons(x)}</span></li>`).join("")}</ul></details>` : ""}
+    ${(p.log || []).length ? `<div class="hint">Checks: ${p.log.map(l => `${LOG[l.v][0]} ${esc(l.v === "no" && !l.auto ? "not true" : LOG[l.v][1])} after ${esc(phName(l.ph))}`).join(" · ")}</div>` : ""}
+    ${dueCheck(p) ? `<div class="chk"><b>Does this still hold after ${esc(phName(now))}?</b>${since.length ? `<span class="hint">New since ${esc(phName(lastCheck(p)))}: ${esc(since.map(x => x.label).join("; "))}</span>` : ""}
+      <span class="spacer"></span>${Object.entries(LOG).map(([v, [ic, lab]]) => `<button class="btn tiny" data-act="pat-check" data-id="${p.id}" data-v="${v}">${ic} ${lab[0].toUpperCase() + lab.slice(1)}</button>`).join("")}</div>` : ""}
+    ${p.note ? `<div class="note">${esc(p.note)}</div>` : ""}</div>`;
+}
+function patternsHtml() {
+  const ev = evidence(), kept = new Set(S.patterns.map(p => p.auto).filter(Boolean)), hid = new Set(S.pdismiss || []);
+  const sugg = [...(ui.ap || new Map()).values()].filter(x => !kept.has(x.auto) && !hid.has(x.auto)), nHid = [...(ui.ap || new Map()).keys()].filter(k => hid.has(k) && !kept.has(k)).length;
+  return `<section class="card"><h2>🧵 Patterns: what probably happened</h2>
+    <p class="hint">A pattern joins several bits of evidence into one idea, like "3 things point at Dave" or "nobody died on Night 2". Worlds in 🧩 Real are then checked against your patterns too. Each new day or night, every pattern is checked again.</p>
+    <div class="list">${S.patterns.map(p => patItem(p, ev)).join("") || `<p class="hint">No patterns yet. Keep one the app has spotted, or write your own.</p>`}</div>
+    ${sugg.length ? `<h3>💡 The app has spotted</h3><div class="list">${sugg.map(x => `<div class="item"><div class="txt">${esc(x.text)}</div>${x.keys.length ? `<div class="hint">${esc(x.keys.map(k => (ev.find(y => y.key === k) || {}).label).filter(Boolean).join("; "))}</div>` : ""}
+      <div class="acts"><button class="btn tiny" data-act="pat-hide" data-k="${esc(x.auto)}">✕ Not useful</button><button class="btn tiny primary" data-act="pat-keep" data-k="${esc(x.auto)}">＋ Keep this pattern</button></div></div>`).join("")}</div>
+      <p class="hint">These are suggestions, not answers: keep only the ones you agree with.</p>` : ""}
+    ${nHid ? `<button class="btn tiny" data-act="pat-unhide">↺ Show ${plural(nHid, "hidden suggestion")}</button>` : ""}
+    <button class="btn" data-act="new-pat">＋ Write a pattern</button></section>`;
 }
 const countsHtml = c => `<span title="Explained">✅ ${c.ok}</span><span title="Needs an assumption">⚠️ ${c.assume}</span><span title="Contradicted">❌ ${c.bad}</span><span title="Not checked">— ${c.na}</span>${c.skip ? `<span title="Set aside">⊘ ${c.skip}</span>` : ""}<span title="Assumptions">🧷 ${c.asm}</span>`;
 function realHtml() {
@@ -808,6 +950,8 @@ function realHtml() {
     <div class="scroll"><table class="cmp"><thead><tr><th>World</th>${L.map(W => `<th>${esc(W.name)}</th>`).join("")}</tr></thead><tbody>
       ${[["✅ Explained", "ok"], ["⚠️ Needs an assumption", "assume"], ["❌ Contradicted", "bad"], ["— Not checked", "na"], ["⊘ Set aside", "skip"], ["🧷 Assumptions", "asm"]].map(([lab, k]) => `<tr><td>${lab}</td>${L.map(W => `<td><b>${tally(W, ev)[k]}</b></td>`).join("")}</tr>`).join("")}
       <tr><td>Most parsimonious</td>${L.map(W => `<td>${pars.has(W.id) ? "🪶" : ""}</td>`).join("")}</tr>
+      ${S.patterns.length ? `<tr><td>🧵 Patterns explained</td>${L.map(W => `<td><b>${S.patterns.filter(p => ["ok", "assume"].includes(patRes(W, p, ev).st)).length} of ${S.patterns.length}</b></td>`).join("")}</tr>
+      ${S.patterns.map(p => `<tr><td class="ev">🧵 ${esc(p.text)}</td>${L.map(W => `<td>${ICON[patRes(W, p, ev).st]}</td>`).join("")}</tr>`).join("")}` : ""}
       ${ev.map(x => `<tr><td class="ev">${esc(x.label)}</td>${L.map(W => `<td>${ICON[results(W, [x])[0].st]}</td>`).join("")}</tr>`).join("")}
     </tbody></table></div>
     <p class="hint">🪶 marks the worlds with no ❌ and the fewest assumptions. Parsimony isn't proof: you decide.</p></section>` : "";
@@ -848,11 +992,11 @@ const pickMode = W => ui.pick && ui.pick[W.id] || (W.demon ? "minion" : "demon")
 function worldHtml(W, ev, pars) {
   const c = tally(W, ev), open = ui.open === W.id;
   const head = `<div class="head"><b>${esc(W.name)}</b>${pars.has(W.id) ? `<span class="pars">🪶 Most parsimonious</span>` : ""}<span class="spacer"></span><button class="btn small" data-act="open-world" data-id="${W.id}">${open ? "▴ Hide" : "▾ Show"}</button></div>
-    <div class="counts">${countsHtml(c)}</div>
+    <div class="counts">${countsHtml(c)}${S.patterns.length ? `<span title="Patterns explained">🧵 ${S.patterns.filter(p => ["ok", "assume"].includes(patRes(W, p, ev).st)).length}/${S.patterns.length}</span>` : ""}</div>
     <p class="hint">${W.demon ? `Demon: <b>${esc(nm(W.demon))}</b>` : "No Demon chosen"}${(W.minions || []).length ? ` · Minions: <b>${esc(W.minions.map(nm).join(", "))}</b>` : ""}${(W.assumptions || []).length ? ` · ${plural(W.assumptions.length, "assumption")}` : ""}</p>`;
   if (!open) return `<section class="card world">${head}</section>`;
   const comp = COMP[Math.min(15, Math.max(5, S.players.length))], res = results(W, ev);
-  const row = (x, r) => `<div class="ck ${r.st}"><span class="st" aria-label="${r.st}">${ICON[r.st]}</span><div><div>${esc(x.label)} <span class="hint" style="white-space:nowrap">· ${phName(x.ph)}</span></div>
+  const row = (x, r) => `<div class="ck ${r.st}"><span class="st" aria-label="${r.st}">${ICON[r.st]}</span><div><div>${esc(x.label)} <span class="hint" style="white-space:nowrap">· ${phName(x.ph)}${flagIcons(x)}</span></div>
       <div class="why ${r.st}">${r.manual ? "✋ " : ""}${esc(r.why || "")}${(r.uses || []).length ? "" : ""}</div></div>
       <div class="more">${!r.manual && (r.fixes || []).length ? eitherBar(W, x, r) : ""}${!r.manual && (r.fixes || []).length && !(ui.either && ui.either.w === W.id && ui.either.k === x.key) ? `<span class="hint">Would fit if:</span>${r.fixes.slice(0, 5).map((f, j) => `<button class="btn tiny fix" data-act="fix" data-w="${W.id}" data-k="${esc(x.key)}" data-j="${j}">＋ ${esc(asText(f))}</button>`).join("")}` : ""}
         <span class="marks" aria-label="Mark by hand">${["ok", "assume", "bad"].map(s => `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="${s}" aria-pressed="${(W.marks || {})[x.key] === s}" aria-label="Mark ${s}">${ICON[s]}</button>`).join("")}${(W.marks || {})[x.key] ? `<button class="btn tiny" data-act="mark" data-w="${W.id}" data-k="${esc(x.key)}" data-v="" aria-label="Back to automatic">↺</button>` : ""}<button class="btn tiny" data-act="skip" data-w="${W.id}" data-k="${esc(x.key)}" title="Not relevant to this world">⊘ Set aside</button></span></div></div>`;
@@ -860,7 +1004,11 @@ function worldHtml(W, ev, pars) {
       <div class="more"><span class="marks"><button class="btn tiny" data-act="unskip" data-w="${W.id}" data-k="${esc(x.key)}">↩ Bring back</button></span></div></div>`;
   const kept = ev.map((x, j) => [x, res[j]]).filter(([x]) => !isSkipped(W, x.key)), aside = ev.filter(x => isSkipped(W, x.key));
   const from = (W.from || []).map(id => (W_(id) || {}).name).filter(Boolean);
+  const prow = p => { const r = patRes(W, p, ev); return `<div class="ck ${r.st}"><span class="st" aria-label="${r.st}">${ICON[r.st]}</span><div><div>🧵 ${esc(p.text)}</div><div class="why ${r.st}">${r.manual ? "✋ " : ""}${esc(r.why)}</div></div>
+      <div class="more"><span class="marks" aria-label="Mark by hand">${["ok", "assume", "bad"].map(s => `<button class="btn tiny" data-act="pmark" data-w="${W.id}" data-k="${p.id}" data-v="${s}" aria-pressed="${(W.pmarks || {})[p.id] === s}" aria-label="Mark ${s}">${ICON[s]}</button>`).join("")}${(W.pmarks || {})[p.id] ? `<button class="btn tiny" data-act="pmark" data-w="${W.id}" data-k="${p.id}" data-v="" aria-label="Back to automatic">↺</button>` : ""}</span></div></div>`; };
+  const parts = caseParts(W, ev);
   return `<section class="card world open">${head}${from.length ? `<p class="hint">🔗 Combined from ${esc(from.join(" and "))}.</p>` : ""}
+    ${qualityHtml(W, ev)}
     <label><h3>Name</h3><input data-act="w-name" data-w="${W.id}" value="${esc(W.name)}" maxlength="100"></label>
     <h3>Who's evil in this world?</h3>
     <div class="seg"><button class="btn small" data-act="pick" data-w="${W.id}" data-v="demon" aria-pressed="${pickMode(W) === "demon"}">Tap sets the Demon</button><button class="btn small" data-act="pick" data-w="${W.id}" data-v="minion" aria-pressed="${pickMode(W) === "minion"}">Tap sets a Minion</button></div>
@@ -879,12 +1027,28 @@ function worldHtml(W, ev, pars) {
         <select id="aRole"><option value="">Which character?</option>${groups().map(([lab, list]) => `<optgroup label="${esc(lab)}">${list.map(([r]) => `<option>${esc(r)}</option>`).join("")}</optgroup>`).join("")}</select>
         <input id="aText" placeholder="What else are you assuming?" maxlength="120">
         <button class="btn" data-act="w-asm" data-w="${W.id}">Add assumption</button></div></details>
+    <h3>🧵 The patterns in this world</h3>
+    <div class="list">${S.patterns.map(prow).join("") || `<p class="hint">No patterns yet: keep or write some in 📅 Actual.</p>`}</div>
+    <h3>📣 Make my case</h3>
+    ${parts ? `<div class="case">${caseHtml(parts)}</div><div class="row"><button class="btn small" data-act="case-copy" data-w="${W.id}">⧉ Copy to read out</button><span class="hint">It says what this world would explain, and where it falls short. It's an argument, not proof.</span></div>`
+      : `<p class="hint">Choose who's evil, or add an assumption, and Casebook will write this world up as one argument.</p>`}
     <h3>The evidence in this world</h3>
     <div class="list">${kept.map(([x, r]) => row(x, r)).join("") || `<p class="hint">${ev.length ? "Everything is set aside." : "No evidence yet: add notes in 📥 Empirical and 📅 Actual."}</p>`}</div>
     ${aside.length ? `<details><summary class="hint">⊘ Set aside in this world (${aside.length}): not counted here</summary><div class="list" style="margin-top:8px">${aside.map(skipRow).join("")}</div></details>` : ""}
     <details class="card" style="background:#1f1430;padding:10px"><summary><b>🚫 Close this world</b> <span class="hint">(rule it out)</span></summary>
       <div class="row" style="margin-top:8px"><input id="why-${W.id}" placeholder="Why? (optional)" maxlength="140" style="flex:1;width:auto"><button class="btn small" data-act="w-close" data-w="${W.id}">Close it</button></div></details>
     <div class="row"><button class="btn small" data-act="w-copy" data-w="${W.id}">⧉ Copy this world</button><span class="spacer"></span><button class="btn small danger" data-act="w-del" data-w="${W.id}">Delete</button></div></section>`;
+}
+// Three quality checks, one for each layer (after Wiltshire and Ronkainen's empirical adequacy, plausibility and explanatory power)
+function qualityHtml(W, ev) {
+  const res = results(W, ev), kept = ev.filter(x => !isSkipped(W, x.key)), sec = kept.filter(x => x.second).length, str = kept.filter(x => x.strong).length, na = res.filter(r => r.st === "na").length;
+  const pr = S.patterns.map(p => patRes(W, p, ev)), warned = S.patterns.filter(p => patWarn(p, ev).length).length;
+  const pe = pr.filter(r => ["ok", "assume"].includes(r.st)).length, ee = res.filter(r => ["ok", "assume"].includes(r.st)).length, holes = res.filter(r => r.st === "bad").length + pr.filter(r => r.st === "bad").length;
+  return `<details class="item" ${ui.q3 ? "open" : ""} data-q3><summary><b>🩺 Quality checks</b> <span class="hint">${pe}/${S.patterns.length} patterns · ${ee}/${kept.length} evidence · ${plural(holes, "hole")}</span></summary><div class="q3" style="margin-top:8px">
+    <div><span>📥</span><span><b>Is the evidence solid?</b><span class="hint">${kept.length ? `${kept.length - sec} of ${kept.length} first hand${sec ? `, ${sec} 🗣 second hand` : ""}${str ? `, ${str} ⭐ strong` : ""}${na ? `. ${na} can't be checked automatically (—)` : ""}.` : "No evidence yet."}</span></span></div>
+    <div><span>📅</span><span><b>Are the patterns realistic?</b><span class="hint">${S.patterns.length ? `${plural(S.patterns.length, "pattern")}${warned ? `, ${warned} with a ⚠️ warning (see 📅 Actual)` : ", none with a warning"}.` : "No patterns yet (📅 Actual)."}</span></span></div>
+    <div><span>🧩</span><span><b>How much does this world explain?</b><span class="hint">${S.patterns.length ? `${pe} of ${S.patterns.length} patterns and ` : ""}${ee} of ${kept.length} pieces of evidence. ${holes ? `${plural(holes, "hole")} in the argument (❌).` : "No holes."}</span></span></div>
+  </div></details>`;
 }
 function retroHtml() {
   const seg = `<div class="seg"><button class="btn small" data-act="retro" data-v="sur" aria-pressed="${ui.retro === "sur"}">⚡ Surprises</button><button class="btn small" data-act="retro" data-v="by" aria-pressed="${ui.retro === "by"}">👤 By player</button></div>`;
@@ -935,9 +1099,9 @@ function setupHtml() {
   ${S.players.length ? `<section class="card"><h2>You</h2>
     <label><h3>Which one is you?</h3><select data-act="me"><option value="">Not set</option>${S.players.map(p => `<option value="${p.id}" ${S.me === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
     <label><h3>Your character</h3><select data-act="my-role"><option value="">Not set</option>${groups().map(([lab, list]) => `<optgroup label="${esc(lab)}">${list.map(([r]) => `<option ${S.myRole === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</optgroup>`).join("")}</select></label></section>` : ""}
-  <section class="card"><h2>New game</h2><p class="hint">Clears your notes, the timeline, the worlds and your answers. Keeps the players and the script.</p>
+  <section class="card"><h2>New game</h2><p class="hint">Clears your notes, the timeline, the patterns, the worlds and your answers. Keeps the players and the script.</p>
     <button class="btn danger" data-act="new-game">Start a new game</button></section>
-  <section class="card"><h2>How it works</h2><p class="hint">Casebook sorts what you know into three layers. 📥 <b>Empirical</b>: what you saw and were told. 📅 <b>Actual</b>: what happened in front of everyone. 🧩 <b>Real</b>: the hidden truth, which you can't see: you make worlds (who's evil, who's drunk, who's lying) and the app shows which evidence each world explains ✅, explains only with an assumption ⚠️, or contradicts ❌. 🔎 <b>Retroduction</b> starts from what surprised you and asks what would have to be true for it to happen. You make the judgements: the app never says who the Demon is.</p></section>
+  <section class="card"><h2>How it works</h2><p class="hint">Casebook sorts what you know into three layers. 📥 <b>Empirical</b>: what you saw and were told. 📅 <b>Actual</b>: what happened in front of everyone, and 🧵 <b>patterns</b>: what probably happened, joining several bits of evidence into one idea (the app spots some; you keep the ones you agree with, and each new day or night they're checked again). 🧩 <b>Real</b>: the hidden truth, which you can't see: you make worlds (who's evil, who's drunk, who's lying) and the app shows which evidence each world explains ✅, explains only with an assumption ⚠️, or contradicts ❌, which patterns it explains, and 📣 writes it up as one argument you can read out. 🔎 <b>Retroduction</b> starts from what surprised you and asks what would have to be true for it to happen. You make the judgements: the app never says who the Demon is.</p></section>
   </div></div>`;
 }
 
@@ -955,7 +1119,7 @@ function drawSheet() {
       ${d.soft ? `<p class="hint">A hint: "I'm one of these", "I'm an Outsider", "I've got info". Pick up to 4 characters, a type, or both.</p>
         <div class="row">${Object.entries(SOFT_TEAM).map(([k, l]) => `<button class="btn small" data-act="d-team" data-v="${k}" aria-pressed="${d.team === k}">${esc(l[0].toUpperCase() + l.slice(1))}</button>`).join("")}</div>
         ${d.team && typeRoles(d.team).length ? `<p class="hint">On this script, ${esc(SOFT_TEAM[d.team])} could be: ${esc(typeRoles(d.team).join(", "))}.</p>` : ""}
-        <h3>Which characters might it be?</h3>${charPick(d.roles || [])}` : `<h3>Which character?</h3>${charPick(d.role ? [d.role] : [])}`}`;
+        <h3>Which characters might it be?</h3>${charPick(d.roles || [])}` : `<h3>Which character?</h3>${charPick(d.role ? [d.role] : [])}`}${flagPick(d)}`;
   } else if (d.type === "info") {
     const r = roleOfInfo(d), f = formOf(r);
     title = d.src === "me" ? "My info" : d.src === "st" ? "The Storyteller said" : "A player's info";
@@ -967,7 +1131,14 @@ function drawSheet() {
       ${d.src !== "st" && f.zero ? `<button class="btn small" data-act="d-zero" aria-pressed="${!!d.zero}">No Outsiders in play</button>` : ""}
       ${d.src !== "st" && !f.none && f.num ? `<h3>Number</h3><div class="nums">${[0, 1, 2, 3, 4, 5].map(n => `<button class="btn" data-act="d-num" data-v="${n}" aria-pressed="${d.num === n}">${n}</button>`).join("")}</div>` : ""}
       ${d.src !== "st" && !f.none && f.yes ? `<h3>Yes or No?</h3><div class="seg"><button class="btn" data-act="d-yes" data-v="1" aria-pressed="${d.yes === true}">👍 Yes</button><button class="btn" data-act="d-yes" data-v="0" aria-pressed="${d.yes === false}">👎 No</button></div>` : ""}
-      ${d.src !== "st" && !f.none && f.c && !d.zero ? `<details ${(d.chars || []).length || f.ct ? "open" : ""}><summary><h3 style="display:inline">Character${f.c > 1 ? "s" : ""}</h3> <span class="hint">${esc((d.chars || []).join(", ") || "(tap to pick)")}</span></summary>${charPick(d.chars, f.ct)}</details>` : ""}`;
+      ${d.src !== "st" && !f.none && f.c && !d.zero ? `<details ${(d.chars || []).length || f.ct ? "open" : ""}><summary><h3 style="display:inline">Character${f.c > 1 ? "s" : ""}</h3> <span class="hint">${esc((d.chars || []).join(", ") || "(tap to pick)")}</span></summary>${charPick(d.chars, f.ct)}</details>` : ""}${d.src === "claim" ? flagPick(d) : ""}`;
+  } else if (d.type === "pattern") {
+    const ev = evidence(), auto = d.auto && ui.ap && ui.ap.get(d.auto);
+    title = d.id ? "Edit pattern" : "Write a pattern";
+    body = `<label><h3>The pattern</h3><input id="dText" maxlength="200" value="${esc(d.text || "")}" placeholder="e.g. Info around Dave keeps clashing"></label>
+      <p class="hint">Say what you think probably happened, or what several bits of evidence have in common. "It's likely that…" is a good start.</p>
+      ${d.auto ? `<h3>The evidence behind it</h3><p class="hint">The app keeps this up to date for its own patterns.</p><ul>${(auto ? auto.keys : d.keys || []).map(k => (ev.find(x => x.key === k) || {}).label).filter(Boolean).map(l => `<li>${esc(l)}</li>`).join("") || "<li>From the timeline and the claims</li>"}</ul>`
+        : `<h3>Which evidence is it based on?</h3><div class="list">${ev.map(x => `<button class="btn small" style="text-align:left;justify-content:flex-start" data-act="d-key" data-v="${esc(x.key)}" aria-pressed="${(d.keys || []).includes(x.key)}">${esc(x.label)} <span class="hint">· ${phName(x.ph)}${flagIcons(x)}</span></button>`).join("") || `<p class="hint">No evidence yet: add notes in 📥 Empirical and here on the timeline.</p>`}</div>`}`;
   } else {
     const k = d.kind; title = `${EV[k][0]} ${EV[k][1]}`;
     const lab = { death: ["Who died?"], exec: ["Who was executed?"], nom: ["Who was nominated?", "Who nominated?"], slayer: ["Who was shot?", "Who shot (the Slayer)?"], virgin: ["Who is the Virgin?", "Who nominated them?"] }[k];
@@ -982,8 +1153,9 @@ function drawSheet() {
     <section class="card">${body}<label><h3>${d.type === "event" && d.kind === "other" ? "What happened?" : "Note (optional)"}</h3><textarea id="dNote" maxlength="600">${esc(d.note || "")}</textarea></label></section>
     <div class="row"><button class="btn primary" data-act="d-save" style="flex:1">Save</button>${d.id ? `<button class="btn danger" data-act="d-del">Delete</button>` : ""}</div></div>`;
 }
+const flagPick = d => `<h3>How did you get it?</h3><div class="row"><button class="btn small" data-act="d-flag" data-f="second" aria-pressed="${!!d.second}">🗣 Passed on by someone else</button><button class="btn small" data-act="d-flag" data-f="strong" aria-pressed="${!!d.strong}">⭐ Said strongly or convincingly</button></div>`;
 // Keep what's been typed and chosen when the sheet redraws
-function grab() { const d = ui.d; if (!d) return; if ($("dPh")) d.ph = $("dPh").value; if ($("dNote")) d.note = $("dNote").value; if ($("dRole")) d.role = $("dRole").value; }
+function grab() { const d = ui.d; if (!d) return; if ($("dPh")) d.ph = $("dPh").value; if ($("dNote")) d.note = $("dNote").value; if ($("dRole")) d.role = $("dRole").value; if ($("dText")) d.text = $("dText").value; }
 function saveDraft() {
   grab(); const d = ui.d;
   if (d.type === "claim") {
@@ -992,13 +1164,21 @@ function saveDraft() {
     const at = d.at || Date.now();
     const c = d.soft ? { id: d.id || uid(), at, pid: d.pid, soft: true, roles: d.roles || [], team: d.team || "", role: "", ph: d.ph, note: (d.note || "").trim() }
       : { id: d.id || uid(), at, pid: d.pid, role: d.role, ph: d.ph, note: (d.note || "").trim() };
+    if (d.second) c.second = true; if (d.strong) c.strong = true;
     S.claims = S.claims.filter(x => x.id !== c.id).concat(c);
   } else if (d.type === "info") {
     if (d.src === "claim" && !d.pid) return toast("Whose info is it?");
     const f = formOf(d.role || (d.src === "me" ? S.myRole : d.src === "claim" ? lastClaim(d.pid) : ""));
     const i = { id: d.id || uid(), src: d.src, pid: d.src === "claim" ? d.pid : d.src === "me" ? S.me : null, role: d.role || "", ph: d.ph, players: (d.players || []).slice(0, f.p || 3), chars: d.zero ? [] : (d.chars || []).slice(0, f.c || 2), num: d.num ?? null, yes: d.yes ?? null, zero: !!d.zero, note: (d.note || "").trim() };
+    if (d.src === "claim" && d.second) i.second = true; if (d.src === "claim" && d.strong) i.strong = true;
     if (i.src === "st" && !i.note) return toast("Write what the Storyteller said");
     S.info = S.info.filter(x => x.id !== i.id).concat(i);
+  } else if (d.type === "pattern") {
+    const text = (d.text || "").trim(); if (!text) return toast("Write the pattern");
+    const old = patById(d.id);
+    if (old) { if (text !== old.text) { old.text = text; old.edited = true; } old.note = (d.note || "").trim(); if (!old.auto) { old.keys = d.keys || []; } }
+    else { const keys = d.keys || []; S.patterns.push({ id: uid(), text, keys, base: keys, ph: latestPh(), log: [], note: (d.note || "").trim() }); }
+    save(); closeSheet(); render(); return toast("Saved");
   } else {
     const k = d.kind, needs = { death: ["pid"], exec: ["pid"], nom: ["by", "pid"], slayer: ["by", "pid"], virgin: ["by", "pid"] }[k] || [];
     if (needs.some(f => !d[f])) return toast("Choose the players");
@@ -1071,8 +1251,20 @@ document.addEventListener("click", e => {
     case "d-yes": grab(); d.yes = d.yes === (b.dataset.v === "1") ? null : b.dataset.v === "1"; return drawSheet();
     case "d-died": grab(); d.died = d.died === (b.dataset.v === "1") ? null : b.dataset.v === "1"; return drawSheet();
     case "d-zero": grab(); d.zero = !d.zero; if (d.zero) { d.players = []; d.chars = []; } return drawSheet();
+    case "d-flag": grab(); d[b.dataset.f] = !d[b.dataset.f]; return drawSheet();
+    case "d-key": { grab(); const l = d.keys = d.keys || [], v = b.dataset.v; if (l.includes(v)) l.splice(l.indexOf(v), 1); else l.push(v); return drawSheet(); }
+    case "new-pat": return openSheet({ type: "pattern", text: "", keys: [], note: "" });
+    case "edit-pat": { const p = patById(b.dataset.id); return p && openSheet({ type: "pattern", ...JSON.parse(JSON.stringify(p)) }); }
+    case "pat-keep": { const x = ui.ap && ui.ap.get(b.dataset.k); if (!x) return; if (S.patterns.some(p => p.auto === x.auto)) break;
+      S.patterns.push({ id: uid(), auto: x.auto, kind: x.kind, pid: x.pid || null, night: x.night || null, text: x.text, autoText: x.text, keys: x.keys, base: x.keys, ph: latestPh(), log: [], note: "" }); save(); toast("Pattern kept"); break; }
+    case "pat-hide": S.pdismiss = [...new Set([...(S.pdismiss || []), b.dataset.k])]; save(); break;
+    case "pat-unhide": S.pdismiss = []; save(); break;
+    case "pat-check": { const p = patById(b.dataset.id); if (!p) return; (p.log = p.log || []).push({ ph: latestPh(), v: b.dataset.v }); p.base = [...(p.keys || [])]; save(); toast(`${LOG[b.dataset.v][0]} Noted`); break; }
+    case "pmark": { const W = W_(b.dataset.w); W.pmarks = W.pmarks || {}; if (!b.dataset.v || W.pmarks[b.dataset.k] === b.dataset.v) delete W.pmarks[b.dataset.k]; else W.pmarks[b.dataset.k] = b.dataset.v; save(); break; }
+    case "case-copy": { const W = W_(b.dataset.w), parts = W && caseParts(W, evidence()); if (!parts) return; const t = casePlain(W, parts);
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied: paste or read it out"), () => { prompt("Copy this:", t); }); return; }
     case "d-save": return saveDraft();
-    case "d-del": { if (!confirm("Delete this?")) return; const k = { claim: "claims", info: "info", event: "events" }[d.type]; S[k] = S[k].filter(x => x.id !== d.id); save(); closeSheet(); toast("Deleted"); break; }
+    case "d-del": { if (!confirm("Delete this?")) return; const k = { claim: "claims", info: "info", event: "events", pattern: "patterns" }[d.type]; S[k] = S[k].filter(x => x.id !== d.id); save(); closeSheet(); toast("Deleted"); break; }
     case "new-world": newWorld(); save(); break;
     case "open-world": ui.open = ui.open === b.dataset.id ? null : b.dataset.id; break;
     case "w-demon": { const W = W_(b.dataset.w), p = b.dataset.pid; W.demon = W.demon === p ? null : p; W.minions = (W.minions || []).filter(x => x !== W.demon); save(); break; }
@@ -1131,7 +1323,7 @@ document.addEventListener("click", e => {
       for (const W of S.worlds) { if (!ids.has(W.demon)) W.demon = null; W.minions = (W.minions || []).filter(x => ids.has(x)); }
       save(); toast(`${S.players.length} players saved`); break; }
     case "new-game": if (!confirm("Clear your notes, timeline, worlds and answers, and start a new game?")) return;
-      Object.assign(S, { info: [], claims: [], events: [], worlds: [], answers: {}, lastPh: "N1" }); delete S.myRole; ui.open = null; save(); toast("New game: notes cleared"); break;
+      Object.assign(S, { info: [], claims: [], events: [], worlds: [], answers: {}, patterns: [], pdismiss: [], lastPh: "N1" }); delete S.myRole; ui.open = null; save(); toast("New game: notes cleared"); break;
     default: return;
   }
   render();
@@ -1144,7 +1336,7 @@ document.addEventListener("change", e => {
   if (act === "w-name") { const W = W_(t.dataset.w); W.name = t.value.trim().slice(0, 100) || W.name; save(); render(); }
   if (t.id === "dRole" && ui.d) { grab(); drawSheet(); }
 });
-document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("[data-shut]")) ui.showShut = e.target.open; }, true);
+document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("[data-shut]")) ui.showShut = e.target.open; if (e.target.matches && e.target.matches("[data-q3]")) ui.q3 = e.target.open; }, true);
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.ans) { e.preventDefault(); e.target.nextElementSibling.click(); } });
 render();
 </script>
