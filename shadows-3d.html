@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#120708">
+<script>document.documentElement.dataset.theme = "dark";</script>
+<link rel="icon" type="image/png" href="img/shadows-icon-180.png">
+<title>The Shadows: Hollow Hall in 3D</title>
+<script>window.APP_V = 221;</script>
+<script src="update.js?v=221"></script>
+<script src="vendor/firebase.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="net.js?v=221"></script>
+<script src="daily.js?v=221"></script>
+<script src="shadows.js?v=221"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="daily.css?v=221">
+<link rel="stylesheet" href="shadows.css?v=221">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=221" } }</script>
+<style>
+/* Hollow Hall in 3D: the whole screen is the castle, with a few things laid over it */
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+#view { position: fixed; inset: 0; display: block; }
+.hud { position: fixed; z-index: 5; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.top { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+.chip { background: rgba(20, 9, 9, .82); border: 1px solid #5a3d26; border-radius: 14px; padding: 8px 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+.room-name { font-family: var(--font-display); font-weight: 700; color: var(--brass); font-size: 1.25rem; letter-spacing: .05em; }
+.room-who { color: var(--muted); font-size: .9rem; margin-top: 2px; max-width: 46vw; }
+.step { text-align: center; max-width: 46vw; }
+.step b { font-family: var(--font-display); color: var(--fg); letter-spacing: .04em; }
+.step small { display: block; color: var(--muted); }
+.step .btn { margin-top: 6px; min-height: 36px; padding: 6px 12px; }
+.map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 168px; padding: 6px; }
+.map span { font-size: .62rem; line-height: 1.15; text-align: center; padding: 5px 2px; border-radius: 6px; background: #2a1412; color: var(--muted); }
+.map span.here { background: #6e4e2c; color: #f7ecd9; font-weight: 800; }
+.map span i { display: block; font-style: normal; font-weight: 800; color: var(--fg); }
+.back { color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; display: inline-block; margin-top: 6px; }
+.chat { left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 20px)); display: grid; gap: 6px; }
+.log { display: grid; gap: 4px; max-height: 32vh; overflow: hidden; align-content: end; }
+.log p { margin: 0; background: rgba(20, 9, 9, .78); border-radius: 10px; padding: 5px 10px; font-size: .95rem; animation: pop .3s ease; }
+.log p b { color: var(--brass); }
+.log p.sys { color: var(--muted); font-style: italic; }
+.say { display: flex; gap: 6px; }
+.say input { flex: 1; min-width: 0; font-size: 16px; background: rgba(20, 9, 9, .9); }
+.say .btn { min-height: 42px; }
+@keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* The joystick, for phones and iPads: drag on the left of the screen to walk, on the right to look around */
+.stick { position: fixed; z-index: 4; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(201, 162, 106, .6); background: rgba(20, 9, 9, .35); pointer-events: none; display: none; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(201, 162, 106, .75); }
+.help { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 260px; font-size: .85rem; color: var(--muted); }
+.cover { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 20%, #2a1210 0%, #120708 70%); }
+.cover .card { max-width: 460px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.cover img { width: 120px; height: auto; }
+.night-tint { position: fixed; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(5, 8, 25, .55) 100%); display: none; }
+body.night .night-tint { display: block; }
+@media (max-width: 640px) {
+  .top { gap: 6px; left: 6px; right: 6px; } .chip { padding: 5px 8px; border-radius: 10px; }
+  .map { width: 104px; gap: 2px; padding: 4px; } .map span { font-size: .5rem; padding: 2px 1px; }
+  .room-name { font-size: .85rem; } .room-who { font-size: .72rem; } .back { font-size: .72rem; margin-top: 3px; }
+  .step { font-size: .72rem; max-width: 34vw; } .step .btn { font-size: .72rem; min-height: 30px; padding: 4px 8px; }
+  .step small { display: none; } .room-who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38vw; }
+  .help { display: none; } .log { max-height: 15vh; } .log p { font-size: .82rem; padding: 3px 8px; } .chat { left: 6px; width: calc(100vw - 12px); }
+}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div class="night-tint"></div>
+<div class="hud top">
+  <div class="chip"><div class="room-name" id="roomName">Hollow Hall</div><div class="room-who" id="roomWho"></div><a class="back" href="shadows.html">← The Shadows</a></div>
+  <div class="chip step" id="step" hidden></div>
+  <div class="chip map" id="map" aria-label="Map of Hollow Hall"></div>
+</div>
+<div class="hud chat">
+  <div class="log" id="log" aria-live="polite"></div>
+  <form class="say" id="sayForm" autocomplete="off"><input id="sayIn" maxlength="200" placeholder="Say something to this room…" aria-label="Say something to this room" enterkeyhint="send"><button class="btn primary" type="submit">Say</button></form>
+</div>
+<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys. Drag to look around. Only the people in the same room see what you type.</div>
+<div class="stick" id="stick"><i></i></div>
+<div class="cover" id="cover"><div class="card"><img src="img/shadows-logo.webp" alt="The Shadows" width="600" height="600"><p class="lead" id="coverText">Opening the castle doors…</p><div id="coverBtns"></div></div></div>
+<script type="module">
+/* ---------- The Shadows: Hollow Hall in 3D ----------
+   A first try at walking round the castle. Each player is an avatar; walk between the rooms, and type to whoever's in the same room.
+   Who you are comes from your seat in the Shadows game on this device (the same hidden sign-in). The game itself still runs on the phones:
+   this shows the castle, who's where, and the host's current step.
+   Moving about goes device to device (PeerJS, like the Clocktower apps): the first one in becomes the hub that passes everyone's moves on,
+   and if it leaves, another takes over. A message is only passed to the players in the same room. */
+import * as THREE from "three";
+
+const $ = s => document.querySelector(s);
+const QS = new URLSearchParams(location.search);
+const gid = cleanCode(QS.get("g")) || (() => { try { const c = localStorage.getItem("shd-player-game"); return c && c !== "none" ? cleanCode(c) : ""; } catch (e) { return ""; } })();
+let G = null, me = "", myName = "";
+
+/* ---------- The castle: a 3 × 3 grid of rooms, each with a doorway to its neighbours ---------- */
+const CELL = 14, WALL_H = 4.2, WALL_T = 0.4, DOOR = 3.2;
+const ROOMS = [
+  [["Library", "📚", 0x4a2f1f], ["Gallery", "🖼️", 0x3d2b2b], ["Chapel", "⛪", 0x3a3a42]],
+  [["Conservatory", "🌿", 0x2f3d2c], ["Great Hall", "🏛️", 0x5a3a22], ["Kitchen", "🍳", 0x4a4036]],
+  [["Cellar", "🍷", 0x2a2422], ["Entrance Hall", "🚪", 0x3b2a20], ["Dining Room", "🍽️", 0x47261f]]
+];
+const roomAt = (x, z) => { const i = Math.floor(x / CELL + 1.5), j = Math.floor(z / CELL + 1.5); return i >= 0 && i < 3 && j >= 0 && j < 3 ? ROOMS[j][i][0] : ""; };
+const roomCentre = name => { for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (ROOMS[j][i][0] === name) return [(i - 1) * CELL, (j - 1) * CELL]; return [0, 0]; };
+const roomIcon = name => { for (const row of ROOMS) for (const r of row) if (r[0] === name) return r[1]; return ""; };
+
+const canvas = $("#view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0506);
+scene.fog = new THREE.Fog(0x0b0506, 18, 46);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
+const hemi = new THREE.HemisphereLight(0xffe2b8, 0x2a1410, 0.55);
+scene.add(hemi);
+const colliders = [];   // boxes you can't walk through: [minX, minZ, maxX, maxZ]
+const wallMeshes = [];  // for keeping the camera on your side of a wall
+const mat = c => new THREE.MeshLambertMaterial({ color: c });
+function box(w, h, d, x, y, z, color, solid = true, m) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || mat(color));
+  mesh.position.set(x, y, z); scene.add(mesh);
+  if (solid) colliders.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+  return mesh;
+}
+function cyl(r, h, x, y, z, color, solid = true, seg = 20) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat(color));
+  mesh.position.set(x, y, z); scene.add(mesh);
+  if (solid) colliders.push([x - r, z - r, x + r, z + r]);
+  return mesh;
+}
+const wallMat = mat(0x6b5a4a), trimMat = mat(0x3a2414);
+// A wall along x (horizontal) or z, from a to b, with an optional doorway in the middle
+function wall(horizontal, fixed, a, b, door) {
+  const segs = door ? [[a, (a + b) / 2 - DOOR / 2], [(a + b) / 2 + DOOR / 2, b]] : [[a, b]];
+  for (const [s, e] of segs) {
+    const len = e - s, mid = (s + e) / 2;
+    const m = horizontal ? box(len, WALL_H, WALL_T, mid, WALL_H / 2, fixed, 0, true, wallMat) : box(WALL_T, WALL_H, len, fixed, WALL_H / 2, mid, 0, true, wallMat);
+    wallMeshes.push(m);
+    horizontal ? box(len, 0.5, WALL_T + 0.08, mid, 0.25, fixed, 0, false, trimMat) : box(WALL_T + 0.08, 0.5, len, fixed, 0.25, mid, 0, false, trimMat);
+  }
+  if (door) { // the door frame, over the doorway
+    const c = (a + b) / 2, h = WALL_H - 3;
+    const lintel = horizontal ? box(DOOR, h, WALL_T, c, 3 + h / 2, fixed, 0, false, wallMat) : box(WALL_T, h, DOOR, fixed, 3 + h / 2, c, 0, false, wallMat);
+    wallMeshes.push(lintel);
+  }
+}
+const H = CELL * 1.5;
+for (let k = 0; k <= 3; k++) {
+  const p = -H + k * CELL, outer = k === 0 || k === 3;
+  for (let s = 0; s < 3; s++) { const a = -H + s * CELL, b = a + CELL; wall(true, p, a, b, !outer); wall(false, p, a, b, !outer); }
+}
+// Floors, ceilings, a light and the furniture in each room
+const lights = [];
+const labelTex = (text, opts = {}) => {
+  const c = document.createElement("canvas"), x = c.getContext("2d"), fs = opts.size || 48;
+  x.font = `700 ${fs}px Cinzel, Georgia, serif`;
+  const w = Math.ceil(x.measureText(text).width) + 40; c.width = w; c.height = fs + 30;
+  x.font = `700 ${fs}px Cinzel, Georgia, serif`;
+  if (opts.bg) { x.fillStyle = opts.bg; x.beginPath(); x.roundRect(0, 0, w, c.height, 18); x.fill(); }
+  x.fillStyle = opts.color || "#ecd3a2"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, w / 2, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return [t, w / c.height];
+};
+function sprite(text, h, opts) { const [t, ar] = labelTex(text, opts); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(h * ar, h, 1); return s; }
+for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+  const [name, icon, floor] = ROOMS[j][i], cx = (i - 1) * CELL, cz = (j - 1) * CELL;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mat(floor)); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); scene.add(f);
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mat(0x24160f)); c.rotation.x = Math.PI / 2; c.position.set(cx, WALL_H, cz); scene.add(c);
+  const l = new THREE.PointLight(0xffb866, 30, 16, 1.6); l.position.set(cx, WALL_H - 0.7, cz); scene.add(l); lights.push(l);
+  box(0.5, 0.12, 0.5, cx, WALL_H - 0.5, cz, 0x2a1a0e, false); // the chandelier
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a })); flame.position.set(cx, WALL_H - 0.75, cz); scene.add(flame);
+  const sign = sprite(name, 0.55); sign.position.set(cx, WALL_H - 0.35, cz - CELL / 2 + 0.4); scene.add(sign);
+  furnish(name, cx, cz);
+}
+function furnish(name, cx, cz) {
+  const e = CELL / 2 - 1;
+  if (name === "Great Hall") { // the round table, with a chair for everyone
+    cyl(2.6, 0.15, cx, 0.95, cz, 0x5c3a1e, true, 40); cyl(0.4, 0.9, cx, 0.45, cz, 0x3a2414, false);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; box(0.6, 1.3, 0.6, cx + Math.cos(a) * 3.3, 0.65, cz + Math.sin(a) * 3.3, 0x4a2c16, false); }
+    box(6, 0.05, 2, cx, 0.03, cz + 5, 0x7a1f1f, false); // a rug at the door
+  }
+  if (name === "Library") { for (const s of [-1, 1]) for (const dx of [-4.5, 4.5]) box(3, 3, 0.7, cx + dx, 1.5, cz + s * e, 0x3b2312); box(2, 0.8, 1, cx, 0.4, cz, 0x5c3a1e); }
+  if (name === "Gallery") { for (let k = 0; k < 4; k++) { box(1.8, 1.3, 0.08, cx - 4.5 + k * 3, 2.3, cz - CELL / 2 + 0.3, [0x8a6a3a, 0x50607a, 0x7a3a3a, 0x4a6a4a][k], false); } box(1, 1.1, 1, cx, 0.55, cz, 0x8a7a6a); box(0.5, 0.9, 0.5, cx, 1.55, cz, 0xb0a090); }
+  if (name === "Chapel") { for (let k = 0; k < 3; k++) for (const s of [-1, 1]) box(3.2, 0.9, 0.7, cx + s * 2.8, 0.45, cz - 1 + k * 2.4, 0x3b2312); box(2.4, 1.1, 1, cx, 0.55, cz - e + 0.6, 0xd8d0c0); cyl(0.06, 0.4, cx - 0.8, 1.3, cz - e + 0.6, 0xffe6a0, false, 8); cyl(0.06, 0.4, cx + 0.8, 1.3, cz - e + 0.6, 0xffe6a0, false, 8); }
+  if (name === "Conservatory") { for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4], [-5.5, 0]]) { cyl(0.5, 0.8, cx + dx, 0.4, cz + dz, 0x7a4a2a); const p = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 10), mat(0x2f6a32)); p.position.set(cx + dx, 1.5, cz + dz); scene.add(p); } }
+  if (name === "Kitchen") { box(4, 1, 1.2, cx, 0.5, cz, 0x6a5a48); box(2.4, 1.2, 1, cx - 4, 0.6, cz - e + 0.5, 0x2a2a2a); box(0.8, 0.3, 0.8, cx + 0.8, 1.15, cz, 0x8a8a8a, false); }
+  if (name === "Cellar") { for (const [dx, dz] of [[-4, -4], [-2.8, -4], [-4, -2.8], [4, 3], [4, 4.2], [2.8, 4.2]]) cyl(0.55, 1.2, cx + dx, 0.6, cz + dz, 0x5a3a1e, true, 14); box(0.7, 2.6, 3, cx + e, 1.3, cz - 3.6, 0x3b2312); }
+  if (name === "Dining Room") { box(6, 0.15, 1.8, cx, 0.95, cz, 0x5c3a1e); for (const dx of [-2.6, 2.6]) for (const dz of [-0.75, 0.75]) box(0.15, 0.9, 0.15, cx + dx, 0.45, cz + dz, 0x3a2414, false); colliders.push([cx - 3, cz - 0.9, cx + 3, cz + 0.9]); for (let k = 0; k < 4; k++) for (const s of [-1, 1]) box(0.6, 1.2, 0.6, cx - 2.2 + k * 1.5, 0.6, cz + s * 1.6, 0x4a2c16, false); }
+  if (name === "Entrance Hall") { box(3, 0.05, 6, cx, 0.03, cz, 0x7a1f1f, false); box(3.4, 3.4, 0.2, cx, 1.7, cz + CELL / 2 - 0.3, 0x3a2414, false); }
+}
+
+/* ---------- The avatars ---------- */
+const COLOURS = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd4ac0d, 0x8e44ad, 0xe67e22, 0x16a085, 0xc2185b, 0x7f8c8d, 0x5d6d7e, 0xa04000, 0x1abc9c, 0x9b59b6, 0x2c3e50, 0xf39c12, 0x6c3483];
+const colourOf = pid => { const k = ((G && G.seats) || []).findIndex(s => s.id === pid); return COLOURS[(k < 0 ? 15 : k) % COLOURS.length]; };
+function makeAvatar(pid, name) {
+  const g = new THREE.Group();
+  const robe = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 16), mat(colourOf(pid))); robe.position.y = 0.75; g.add(robe);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), mat(0xe8cfae)); head.position.y = 1.72; g.add(head);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(colourOf(pid))); hood.position.y = 1.76; hood.rotation.x = -0.25; g.add(hood);
+  for (const s of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), mat(0x1a0d08)); eye.position.set(s * 0.11, 1.75, 0.27); g.add(eye); }
+  const label = sprite(name, 0.28, { bg: "rgba(20,9,9,.75)", size: 40 }); label.position.y = 2.3; g.add(label);
+  if (pid === me) label.visible = false; // you know who you are
+  scene.add(g);
+  return { g, robe, label, bubble: null, bubbleT: 0, x: 0, z: 0, ry: 0, tx: 0, tz: 0, try: 0, room: "", name };
+}
+function setGhost(a, ghost) {
+  if (a.ghost === ghost) return; a.ghost = ghost;
+  a.g.traverse(o => { if (o.material && o !== a.label && o !== a.bubble) { o.material.transparent = ghost; o.material.opacity = ghost ? 0.35 : 1; } });
+}
+function say(a, text) {
+  if (a.bubble) { a.g.remove(a.bubble); a.bubble.material.map.dispose(); }
+  a.bubble = sprite(text.length > 40 ? text.slice(0, 38) + "…" : text, 0.32, { bg: "rgba(239,227,207,.95)", color: "#1b0e07", size: 36 });
+  a.bubble.position.y = 2.8; a.g.add(a.bubble); a.bubbleT = performance.now() + 6000;
+}
+const avatars = {}; // pid → avatar (including mine)
+
+/* ---------- Me: walking, turning, and not walking through walls ---------- */
+const R = 0.42;
+const startAt = roomCentre("Entrance Hall");
+const spawnA = Math.random() * Math.PI * 2, spawnD = 1.5 + Math.random() * 2.5;
+const my = { x: startAt[0] + Math.cos(spawnA) * spawnD, z: startAt[1] + 1 + Math.sin(spawnA) * spawnD, ry: Math.PI, room: "Entrance Hall" };
+window.__shd3d = { my }; // for the tests
+function blocked(x, z) { for (const [a, b, c, d] of colliders) if (x > a - R && x < c + R && z > b - R && z < d + R) return true; return false; }
+function moveBy(dx, dz) { // slide along walls
+  if (!blocked(my.x + dx, my.z)) my.x += dx;
+  if (!blocked(my.x, my.z + dz)) my.z += dz;
+}
+const keys = {};
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; keys[e.key.toLowerCase()] = true; if (e.key === "Enter") { e.preventDefault(); $("#sayIn").focus(); } });
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+let look = 0; // looking around, on top of facing forward
+let stick = null; const stickEl = $("#stick");
+const drags = {};
+canvas.addEventListener("pointerdown", e => {
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {} document.activeElement && document.activeElement.blur();
+  const walk = e.pointerType !== "mouse" && e.clientX < innerWidth / 2 && !stick;
+  drags[e.pointerId] = { x: e.clientX, y: e.clientY, walk };
+  if (walk) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.style.display = "block"; stickEl.style.left = e.clientX + "px"; stickEl.style.top = e.clientY + "px"; stickEl.firstElementChild.style.transform = ""; }
+});
+canvas.addEventListener("pointermove", e => {
+  const d = drags[e.pointerId]; if (!d) return;
+  if (d.walk && stick) { let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), max = 50; if (m > max) { dx *= max / m; dy *= max / m; } stick.dx = dx / max; stick.dy = dy / max; stickEl.firstElementChild.style.transform = `translate(${dx}px, ${dy}px)`; return; }
+  my.ry -= (e.clientX - d.x) * 0.006; d.x = e.clientX; d.y = e.clientY;
+});
+const endDrag = e => { const d = drags[e.pointerId]; delete drags[e.pointerId]; if (d && d.walk) { stick = null; stickEl.style.display = "none"; } };
+canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
+if (matchMedia("(pointer: coarse)").matches) $("#help").innerHTML = "Drag on the <b>left</b> to walk, on the <b>right</b> to look around.";
+
+function step(dt) {
+  let fwd = 0, turn = 0;
+  if (keys.w || keys.arrowup) fwd += 1;
+  if (keys.s || keys.arrowdown) fwd -= 1;
+  if (keys.a || keys.arrowleft) turn += 1;
+  if (keys.d || keys.arrowright) turn -= 1;
+  if (stick) { fwd = -stick.dy; turn = -stick.dx * 0.9; }
+  my.ry += turn * 2.2 * dt;
+  const speed = 4.2 * fwd * dt;
+  if (speed) moveBy(Math.sin(my.ry) * speed, Math.cos(my.ry) * speed);
+  const room = roomAt(my.x, my.z) || my.room;
+  if (room !== my.room) { my.room = room; onRoom(); }
+}
+
+/* ---------- The camera: just behind you, never through a wall ---------- */
+const ray = new THREE.Raycaster(), head = new THREE.Vector3(), back = new THREE.Vector3();
+function placeCamera() {
+  head.set(my.x, 1.75, my.z);
+  back.set(-Math.sin(my.ry), 0.38, -Math.cos(my.ry)).normalize();
+  let dist = 3.6;
+  ray.set(head, back); ray.far = dist;
+  const hit = ray.intersectObjects(wallMeshes, false)[0];
+  if (hit) dist = Math.max(0.6, hit.distance - 0.3);
+  camera.position.copy(head).addScaledVector(back, dist);
+  camera.lookAt(my.x + Math.sin(my.ry) * 2, 1.4, my.z + Math.cos(my.ry) * 2);
+}
+
+/* ---------- Talking, room by room ---------- */
+const logEl = $("#log");
+let roomLog = [];
+function addLine(html, sys) { roomLog.push(`<p class="${sys ? "sys" : ""}">${html}</p>`); roomLog = roomLog.slice(-7); logEl.innerHTML = roomLog.join(""); }
+function onRoom() {
+  roomLog = []; logEl.innerHTML = "";
+  addLine(`You walk into the ${roomIcon(my.room)} ${esc(my.room)}.`, true);
+  hud();
+}
+$("#sayForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = $("#sayIn").value.trim().slice(0, 200); if (!text) return;
+  if (dark()) { addLine("It's night: stay quiet in the dark.", true); return; }
+  $("#sayIn").value = ""; $("#sayIn").blur();
+  net.say(text);
+});
+function heard(m) { // a message from someone in my room
+  if (m.room !== my.room) return;
+  addLine(`<b>${esc(m.name)}:</b> ${esc(m.text)}`);
+  const a = avatars[m.pid]; if (a) say(a, m.text);
+}
+
+/* ---------- The host's step, the map, and who's here ---------- */
+const dark = () => G && LIVE_WHERE[liveStep(G)] === "dark";
+const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } return el; };
+function hud() {
+  const here = Object.entries(avatars).filter(([p, a]) => p !== me && a.room === my.room).map(([, a]) => a.name);
+  setHTML($("#roomName"), esc(`${roomIcon(my.room)} ${my.room}`));
+  setHTML($("#roomWho"), esc(here.length ? `Here: ${here.join(", ")}` : "Nobody else is here."));
+  const counts = {}; for (const [p, a] of Object.entries(avatars)) counts[a.room] = (counts[a.room] || 0) + 1;
+  setHTML($("#map"), ROOMS.flat().map(([n, ic]) => `<span class="${n === my.room ? "here" : ""}">${ic} ${esc(n)}${counts[n] ? `<i>${counts[n]}</i>` : ""}</span>`).join(""));
+  const st = G && liveStep(G), el = $("#step");
+  if (!st) { el.hidden = true; return; }
+  const [ic, name] = LIVE_STEP[st] || ["", ""], where = LIVE_WHERE[st];
+  el.hidden = false;
+  setHTML(el, `<b>${ic} ${esc(name)}</b><small>${where === "main" ? "Everyone to the 🏛️ Great Hall" : where === "rooms" ? "Roam the castle: talk in any room" : where === "dark" ? "Night: stay in the dark and quiet" : ""}</small>
+    ${where === "main" && my.room !== "Great Hall" ? `<button class="btn" id="toHall">🏛️ Go to the Great Hall</button>` : ""}`);
+  const b = $("#toHall"); if (b) b.onclick = () => { const [x, z] = roomCentre("Great Hall"), a = Math.random() * Math.PI * 2; my.x = x + Math.cos(a) * 3.7; my.z = z + Math.sin(a) * 3.7; my.ry = Math.atan2(x - my.x, z - my.z); my.room = "Great Hall"; onRoom(); };
+  document.body.classList.toggle("night", st === "night");
+  const night = st === "night";
+  hemi.intensity = night ? 0.18 : 0.55; hemi.color.set(night ? 0x8090ff : 0xffe2b8);
+  for (const l of lights) { l.intensity = night ? 8 : 30; l.color.set(night ? 0x8fa0ff : 0xffb866); }
+}
+
+/* ---------- The link: everyone's moves, through whichever device is the hub ---------- */
+const net = (() => {
+  const HUB = `shd3d-${gid}${EMU ? "-emu" : ""}`;
+  let peer = null, hubConn = null, isHub = false, conns = new Map(), state = {}, retry = 0;
+  const mine = () => ({ pid: me, name: myName, x: +my.x.toFixed(2), z: +my.z.toFixed(2), ry: +my.ry.toFixed(2), room: my.room });
+  function apply(list) { // everyone's positions
+    const seen = new Set();
+    for (const p of list) { if (!p || !p.pid || p.pid === me) continue; seen.add(p.pid);
+      let a = avatars[p.pid]; if (!a) { a = avatars[p.pid] = makeAvatar(p.pid, p.name); a.x = p.x; a.z = p.z; a.ry = p.ry; }
+      setGhost(a, !!((G && G.dead) || {})[p.pid]);
+      a.tx = p.x; a.tz = p.z; a.try = p.ry; if (a.room !== p.room) { a.room = p.room; if (p.room === my.room) addLine(`${esc(p.name)} comes in.`, true); }
+    }
+    for (const pid of Object.keys(avatars)) if (pid !== me && !seen.has(pid)) { scene.remove(avatars[pid].g); delete avatars[pid]; }
+    hud();
+  }
+  function deliver(m) { // the hub sends a message only to the players in that room
+    for (const [conn, pid] of conns) if (state[pid] && state[pid].room === m.room) try { conn.send({ t: "say", m }); } catch (e) {}
+    heard(m);
+  }
+  function becomeHub() {
+    isHub = true; state = { [me]: mine() };
+    peer.on("connection", conn => {
+      conn.on("data", d => {
+        if (!d || typeof d !== "object") return;
+        if (d.t === "me" && d.p && typeof d.p.pid === "string") { conns.set(conn, d.p.pid); state[d.p.pid] = { ...d.p, name: String(d.p.name || "?").slice(0, 30), at: Date.now() }; }
+        if (d.t === "say" && conns.get(conn)) { const pid = conns.get(conn), p = state[pid]; if (p) deliver({ pid, name: p.name, room: p.room, text: String(d.text || "").slice(0, 200) }); }
+      });
+      const gone = () => { const pid = conns.get(conn); conns.delete(conn); if (pid) delete state[pid]; };
+      conn.on("close", gone); conn.on("error", gone);
+    });
+    status("");
+  }
+  function start() {
+    if (peer) try { peer.destroy(); } catch (e) {}
+    isHub = false; hubConn = null; conns = new Map();
+    peer = new Peer(HUB, peerOpts());
+    peer.on("open", () => { retry = 0; becomeHub(); });
+    peer.on("error", e => {
+      if (e.type === "unavailable-id") { // someone else is the hub: join them
+        try { peer.destroy(); } catch (e2) {}
+        peer = new Peer(peerOpts());
+        peer.on("open", () => {
+          hubConn = peer.connect(HUB, { reliable: true, serialization: "json" });
+          hubConn.on("open", () => { retry = 0; status(""); hubConn.send({ t: "me", p: mine() }); });
+          hubConn.on("data", d => { if (d && d.t === "all") apply(d.ps || []); if (d && d.t === "say" && d.m) heard(d.m); });
+          const lost = () => { if (hubConn) { hubConn = null; again(); } };
+          hubConn.on("close", lost); hubConn.on("error", lost);
+        });
+        peer.on("error", again);
+        return;
+      }
+      again();
+    });
+  }
+  function again() { status("Reconnecting…"); clearTimeout(again.t); again.t = setTimeout(start, 400 + Math.random() * 1600 + Math.min(retry++, 5) * 800); }
+  function status(t) { if (t) addLine(t, true); }
+  let last = "", sentAt = 0;
+  setInterval(() => {
+    const p = mine(), k = JSON.stringify(p);
+    if (isHub) {
+      state[me] = p;
+      const now = Date.now(); for (const [pid, s] of Object.entries(state)) if (pid !== me && now - (s.at || now) > 15000) delete state[pid];
+      const ps = Object.values(state); for (const conn of conns.keys()) try { conn.send({ t: "all", ps }); } catch (e) {}
+      apply(ps);
+    } else if (hubConn && hubConn.open && (k !== last || Date.now() - sentAt > 2000)) { hubConn.send({ t: "me", p }); sentAt = Date.now(); }
+    last = k;
+  }, 100);
+  return {
+    start,
+    say(text) { if (isHub) deliver({ pid: me, name: myName, room: my.room, text }); else if (hubConn && hubConn.open) hubConn.send({ t: "say", text }); else addLine("Not connected yet: try again in a moment.", true); }
+  };
+})();
+
+/* ---------- Every frame ---------- */
+let lastT = performance.now();
+function frame(t) {
+  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  if (me) step(dt);
+  const mineA = avatars[me]; if (mineA) { mineA.g.position.set(my.x, 0, my.z); mineA.g.rotation.y = my.ry; mineA.room = my.room; }
+  const k = 1 - Math.pow(0.0001, dt); // smooth the others' moves between updates
+  for (const [pid, a] of Object.entries(avatars)) {
+    if (pid !== me) { a.x += (a.tx - a.x) * k; a.z += (a.tz - a.z) * k; let d = a.try - a.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); a.ry += d * k; a.g.position.set(a.x, 0, a.z); a.g.rotation.y = a.ry; }
+    if (a.ghost) a.g.position.y = 0.25 + Math.sin(t / 600 + a.x) * 0.12;
+    if (a.bubble && t > a.bubbleT) { a.g.remove(a.bubble); a.bubble = null; }
+    a.g.visible = pid === me || a.room === my.room || Math.hypot(a.x - my.x, a.z - my.z) < 14;
+  }
+  placeCamera();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+
+/* ---------- Who am I? From the Shadows game on this device ---------- */
+function cover(text, btns = "") { $("#cover").hidden = !text; $("#coverText").innerHTML = text; $("#coverBtns").innerHTML = btns; }
+const joinLink = `shadows.html${gid ? `?g=${gid}` : ""}${EMU ? (gid ? "&" : "?") + "emu=1" : ""}`;
+if (!gid) cover("Join a game of The Shadows on this device first. Then come back here to walk round Hollow Hall.", `<a class="btn primary" href="${joinLink}">Join a game</a>`);
+else fbStart().then(() => {
+  FB.onSnapshot(gref(gid), s => {
+    if (!s.exists()) return cover("There's no game with that code.", `<a class="btn primary" href="${joinLink}">← The Shadows</a>`);
+    G = s.data();
+    const pid = Object.keys(G.uids || {}).find(p => G.uids[p] === myUid) || (G.st === myUid ? "host" : "");
+    if (!pid) return cover("You're not seated in this game yet. Join on the Shadows app first, and wait for the host to seat you.", `<a class="btn primary" href="${joinLink}">← The Shadows</a>`);
+    if (!me) { me = pid; myName = pid === "host" ? "🗝️ The host" : seatName(G, pid); avatars[me] = makeAvatar(me, myName); avatars[me].room = my.room; cover(""); onRoom(); net.start(); }
+    const dead = G.dead || {};
+    for (const [p, a] of Object.entries(avatars)) setGhost(a, !!dead[p]);
+    hud();
+  }, e => cover("Couldn't open the game: " + esc(e.code || e)));
+}).catch(e => cover("Couldn't connect: " + esc(e.message || e)));
+setInterval(() => { if (G) hud(); }, 5000);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
