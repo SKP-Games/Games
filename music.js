@@ -1,4 +1,4 @@
-// Background music for the shared screens (Espionage's TV, The Shadows' show screen, BoTC's Town Square).
+// Background music for the shared screens (Espionage's TV, The Shadows' TV screen, BoTC's Town Square).
 // Public-domain (CC0) tracks; each screen picks one for each part of the game, and they fade into each other.
 // Music starts off (or on, with defaultOn); the 🎵 button and the volume are remembered on that screen.
 //   music.control(on, volume 0-100)   (switch it from elsewhere, e.g. the Storyteller's 📺 card)

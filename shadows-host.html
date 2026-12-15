@@ -10,17 +10,17 @@
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <link rel="apple-touch-icon" href="img/shadows-icon-180.png">
 <title>The Shadows · Host</title>
-<script>window.APP_V = 219;</script>
-<script src="update.js?v=219"></script>
+<script>window.APP_V = 220;</script>
+<script src="update.js?v=220"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=219"></script>
-<script src="shadows.js?v=219"></script>
+<script src="daily.js?v=220"></script>
+<script src="shadows.js?v=220"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=219">
-<link rel="stylesheet" href="shadows.css?v=219">
+<link rel="stylesheet" href="daily.css?v=220">
+<link rel="stylesheet" href="shadows.css?v=220">
 <link rel="manifest" href="shadows-host.webmanifest">
 </head>
 <body>
@@ -137,7 +137,7 @@ function render(force) {
   if (!force && a && a.closest && a.closest("#app") && a.matches("input[type=text], textarea")) { pending = true; return; }
   pending = false;
   const y = window.scrollY, feed = $("#feed"), atBottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
-  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (EMU ? "?emu=1" : "") : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=219" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
+  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (EMU ? "?emu=1" : "") : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=220" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
     <span class="head-btns"><button class="btn" data-act="rules">📜 How to play</button></span></header>
     ${body()}<footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>${ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : ""}`;
   window.scrollTo(0, y);
@@ -233,7 +233,7 @@ function lobbyHtml() {
   const starts = startOptions(), so = starts[Math.min(ui.startOpt || 0, starts.length - 1)];
   return `${stPush && stPush !== "on" && stPush !== "unsupported" ? stPushHtml() : ""}<section class="card"><h2>${esc(G.name)}: invite the players</h2>
       <div class="row" style="align-items:center"><div class="qr">${qrSvg(playerLink())}</div>
-      <div class="field"><span class="label">Game code</span><span class="code">${gid}</span><button class="btn small" data-act="copy-link">🔗 Copy the players' link</button>${isLive(G) ? `<a class="btn small" href="${showLink()}" target="_blank" rel="noopener">📺 Show screen</a>` : ""}</div></div>
+      <div class="field"><span class="label">Game code</span><span class="code">${gid}</span><button class="btn small" data-act="copy-link">🔗 Copy the players' link</button>${isLive(G) ? `<a class="btn small" href="${showLink()}" target="_blank" rel="noopener">📺 TV screen</a>` : ""}</div></div>
       <p class="hint">Players open the link and type their name. Ask them to use the same phone and browser all game.</p>
       <h3>Waiting to be seated</h3>${joinsHtml(true)}</section>
     <section class="card"><h2>Players &amp; Shadows</h2>
@@ -559,7 +559,7 @@ function modeHtml() {
   const dur = (k, label, opts) => `<div class="field"><span class="label">${label}</span><div class="seg" role="group" aria-label="${esc(label)}">${opts.map(m => `<button data-act="live-dur" data-k="${k}" data-v="${m}" aria-pressed="${+D[k] === m}">${m} min</button>`).join("")}</div></div>`;
   return `<section class="card"><h2>🎥 How will you play?</h2>
     <div class="seg" role="group" aria-label="How to play"><button data-act="live-mode" data-v="" aria-pressed="${!on}">☀️ Over several days</button><button data-act="live-mode" data-v="1" aria-pressed="${on}">🎥 Live, in one evening</button></div>
-    ${on ? `<p class="hint">Everyone meets on Zoom, with breakout rooms they choose themselves. You move the game on, step by step, from your 🎥 Live tab; every phone follows. Share the show screen in Zoom so everyone can see the countdowns, the votes and the reveals.</p>
+    ${on ? `<p class="hint">Everyone meets on Zoom, with breakout rooms they choose themselves. You move the game on, step by step, from your 🎥 Live tab; every phone follows. Share the TV screen in Zoom so everyone can see the countdowns, the votes and the reveals.</p>
       ${dur("task", "🛡️ A shield task", [3, 4, 5, 6])}${dur("whisper", "🤫 The Whisper", [6, 8, 10])}${dur("combination", "💣 The Combination's fuse", [1, 2, 3])}
       ${dur("roam", "🚶 Roaming after the task", [1, 2, 3])}${dur("dayoff", "🚶 Roaming on a day with no task", [5, 7, 9])}${dur("table", "🗣️ The round table", [2, 3, 4, 5])}${dur("vote", "🗳️ The vote", [1, 2])}
       <p class="hint">These are where the countdowns start. You can always add a minute, pause, or move on early. The night lasts as long as you like.</p>
@@ -569,7 +569,7 @@ function modeHtml() {
 // What to do in Zoom as each step begins
 const ZOOM = {
   breakfast: ["Security: tick <b>Start Video</b> again (or turn off Focus Mode)", "Tick <b>Allow participants to unmute themselves</b>, then <b>Ask All to Unmute</b>"],
-  explain: ["Everyone in the main room", "Share the show screen, and read the task out"],
+  explain: ["Everyone in the main room", "Share the TV screen, and read the task out"],
   task: ["<b>Breakout Rooms → Open All Rooms</b>: players choose their own room", "The countdown is on every phone"],
   roam: ["The rooms stay open"],
   table: ["<b>Breakout Rooms → Close All Rooms</b> (10-second countdown)", "Everyone back in the main room"],
@@ -637,14 +637,14 @@ const showLink = () => new URL(`shadows-show.html?g=${gid}${EMU ? "&emu=1" : ""}
 function liveHtml() {
   const L = G.live || {}, step = liveStep(G), d = G.day || 0, t = G.days[d] || {}, [ic, name] = LIVE_STEP[step] || ["", step];
   const left = liveLeft(L), next = liveNextStep(step, t), res = (GR.results || {})[d], trust = trustDay(G, d);
-  if (step === "over") return `<section class="card"><h2>🏁 The game is over</h2><p class="lead">Everyone's side is on the show screen and every phone.</p></section>`;
+  if (step === "over") return `<section class="card"><h2>🏁 The game is over</h2><p class="lead">Everyone's side is on the TV screen and every phone.</p></section>`;
   const order = L.order || [], shown = L.shown || 0, byVoter = Object.fromEntries(ballots.map(b2 => [b2.voter, b2]));
   const nextLabel = step === "count" && shown < order.length ? "" : step === "night" ? "🍳 Serve breakfast" : step === "verdict" ? `⚖️ Reveal ${trust ? "the shield" : "their side"}` : next ? `Next: ${LIVE_STEP[next][0]} ${LIVE_STEP[next][1]}` : "";
   const blocked = step === "count" && !res ? (banishVerdict(countDay()).tied.length > 1 || trust && countDay()[0] && countDay()[1] && countDay()[0].count === countDay()[1].count ? "It's a tie: decide below." : "Counting the votes…") : "";
   const control = `<section class="card live-ctl"><p class="label">Day ${d} · now</p><h2>${ic} ${esc(name)}</h2>
     ${left !== null ? `<p class="clock" data-ends="${L.paused ? "" : L.endsAt}">${mmss(left)}</p>` : ""}
     <div class="row">${left !== null ? `<button class="btn" data-act="live-time" data-k="plus">+1 min</button><button class="btn" data-act="live-time" data-k="${L.paused ? "resume" : "pause"}">${L.paused ? "▶️ Resume" : "⏸️ Pause"}</button>` : ""}
-      <a class="btn" href="${showLink()}" target="_blank" rel="noopener">📺 Show screen</a></div>
+      <a class="btn" href="${showLink()}" target="_blank" rel="noopener">📺 TV screen</a></div>
     ${ZOOM[step] ? `<h3>In Zoom, now</h3><ul class="zoom">${ZOOM[step].map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
     ${blocked ? `<p class="warn">${blocked}</p>` : ""}
     ${nextLabel ? `<div class="row"><button class="btn primary big" data-act="live-next" ${blocked ? "disabled" : ""}>${nextLabel}</button></div>` : ""}
