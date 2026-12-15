@@ -105,6 +105,13 @@ service cloud.firestore {
           && (!shd() || (inWin(today(), 'noms', 'vote') && !isOut(request.resource.data.pid) && !offerPending(request.resource.data.pid)))) || isST();
         allow update, delete: if isST();
       }
+      // The Shadows in 3D: each player's public key for the private room chat. Anyone in the game may read them;
+      // only the device in that seat (or the host, as 'host') can set its own.
+      match /keys3d/{pid} {
+        allow read: if signedIn();
+        allow create, update: if (owns(pid) || (pid == 'host' && isST())) && request.resource.data.keys().hasOnly(['pub', 'at'])
+          && str(request.resource.data.pub, 400) && request.resource.data.at is number;
+      }
       // Private chats between two players (pair = "p1~p2"): only those two can read or write
       match /chats/{pair}/msgs/{id} {
         allow read: if owns(pair.split('~')[0]) || owns(pair.split('~')[1]);
