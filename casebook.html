@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Casebook</title>
-<script>window.APP_V = 222;</script>
-<script src="update.js?v=222"></script>
+<script>window.APP_V = 223;</script>
+<script src="update.js?v=223"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -110,10 +110,10 @@ table.cmp td.ev { font-weight: 500; font-size: .86rem; }
 /* The grimoire: the players in a circle, clockwise from the top, as they sit */
 :root { --parch: #efe4c9; --parch-ink: #2a2118; }
 .circle { position: relative; width: min(100%, 560px); justify-self: center; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; border: 1px solid var(--line);
-  background: url(img/circle-ring.svg?v=222) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
+  background: url(img/circle-ring.svg?v=223) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #3b2858 0%, #241634 62%, #1a1027 100%); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; cursor: pointer; }
 .seat:disabled { cursor: default; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=222) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=223) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center;
   text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; line-height: 1.02; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
 .seat.soft .disc { opacity: .72; outline: 3px dashed var(--muted); outline-offset: 2px; }
@@ -162,7 +162,7 @@ footer a { color: var(--muted); }
 <div id="sheet" hidden></div>
 <nav aria-label="Tabs"><button data-act="tab" data-v="emp"><span>📥</span>Empirical</button><button data-act="tab" data-v="act"><span>📅</span>Actual</button><button data-act="tab" data-v="real"><span>🧩</span>Real</button><button data-act="tab" data-v="retro"><span>🔎</span>Retroduce</button><button data-act="tab" data-v="setup"><span>⚙️</span>Setup</button></nav>
 <div class="toast" id="toast" hidden></div>
-<script src="characters.js?v=222"></script>
+<script src="characters.js?v=223"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
