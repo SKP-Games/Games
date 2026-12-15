@@ -7,19 +7,19 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: Hollow Hall in 3D</title>
-<script>window.APP_V = 221;</script>
-<script src="update.js?v=221"></script>
+<script>window.APP_V = 222;</script>
+<script src="update.js?v=222"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=221"></script>
-<script src="daily.js?v=221"></script>
-<script src="shadows.js?v=221"></script>
+<script src="net.js?v=222"></script>
+<script src="daily.js?v=222"></script>
+<script src="shadows.js?v=222"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=221">
-<link rel="stylesheet" href="shadows.css?v=221">
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=221" } }</script>
+<link rel="stylesheet" href="daily.css?v=222">
+<link rel="stylesheet" href="shadows.css?v=222">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=222" } }</script>
 <style>
 /* Hollow Hall in 3D: the whole screen is the castle, with a few things laid over it */
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -79,7 +79,7 @@ body.night .night-tint { display: block; }
   <div class="log" id="log" aria-live="polite"></div>
   <form class="say" id="sayForm" autocomplete="off"><input id="sayIn" maxlength="200" placeholder="Say something to this room…" aria-label="Say something to this room" enterkeyhint="send"><button class="btn primary" type="submit">Say</button></form>
 </div>
-<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys. Drag to look around. Only the people in the same room see what you type.</div>
+<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys. Drag to look around. Only the people in the same room can read what you type: it's locked so nobody else can.</div>
 <div class="stick" id="stick"><i></i></div>
 <div class="cover" id="cover"><div class="card"><img src="img/shadows-logo.webp" alt="The Shadows" width="600" height="600"><p class="lead" id="coverText">Opening the castle doors…</p><div id="coverBtns"></div></div></div>
 <script type="module">
@@ -88,7 +88,10 @@ body.night .night-tint { display: block; }
    Who you are comes from your seat in the Shadows game on this device (the same hidden sign-in). The game itself still runs on the phones:
    this shows the castle, who's where, and the host's current step.
    Moving about goes device to device (PeerJS, like the Clocktower apps): the first one in becomes the hub that passes everyone's moves on,
-   and if it leaves, another takes over. A message is only passed to the players in the same room. */
+   and if it leaves, another takes over.
+   The room chat is end-to-end encrypted: each device makes a new key pair when it opens, and puts the public half in the game
+   (keys3d/{seat}, which only that seat's own device can write). A message is locked separately for each player in the room, with a key
+   only the two of them can work out, so the hub passes on scrambled text it can't read, and can't fake a message from anyone. */
 import * as THREE from "three";
 
 const $ = s => document.querySelector(s);
@@ -215,6 +218,9 @@ function say(a, text) {
   a.bubble.position.y = 2.8; a.g.add(a.bubble); a.bubbleT = performance.now() + 6000;
 }
 const avatars = {}; // pid → avatar (including mine)
+// Names come from the game itself, never from the link, so nobody can pretend to be someone else
+const nameOf = pid => pid === "host" ? "🗝️ The host" : seatName(G, pid);
+const seated = pid => pid === "host" || ((G && G.seats) || []).some(s => s.id === pid);
 
 /* ---------- Me: walking, turning, and not walking through walls ---------- */
 const R = 0.42;
@@ -285,17 +291,66 @@ function onRoom() {
   addLine(`You walk into the ${roomIcon(my.room)} ${esc(my.room)}.`, true);
   hud();
 }
-$("#sayForm").addEventListener("submit", e => {
+/* ---------- Locking the messages (end-to-end) ---------- */
+const lock = (() => {
+  const EC = { name: "ECDH", namedCurve: "P-256" }, enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  let mine = null; const pubs = {}, shared = {}, seenIv = new Set();
+  async function start() {
+    mine = await crypto.subtle.generateKey(EC, false, ["deriveKey"]);
+    const pub = JSON.stringify(await crypto.subtle.exportKey("jwk", mine.publicKey));
+    await FB.setDoc(gref(gid, "keys3d", me), { pub, at: Date.now() });
+    FB.onSnapshot(gcol(gid, "keys3d"), q => { for (const d of q.docs) { const v = d.data(); if (v && typeof v.pub === "string" && (!pubs[d.id] || pubs[d.id].pub !== v.pub)) { pubs[d.id] = { pub: v.pub }; delete shared[d.id]; } } }, () => {});
+  }
+  async function keyWith(pid) { // the key only my device and theirs can work out
+    const p = pubs[pid]; if (!p || !mine) return null;
+    if (!shared[pid]) shared[pid] = (async () => crypto.subtle.deriveKey({ name: "ECDH", public: await crypto.subtle.importKey("jwk", JSON.parse(p.pub), EC, false, []) }, mine.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]))();
+    try { return await shared[pid]; } catch (e) { delete shared[pid]; return null; }
+  }
+  return {
+    start,
+    has: pid => !!pubs[pid],
+    async seal(to, msg) {
+      const k = await keyWith(to); if (!k) return null;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(`${gid}|${me}|${to}`) }, k, enc.encode(JSON.stringify(msg)));
+      return { to, iv: b64(iv), ct: b64(ct) };
+    },
+    async open(from, part) {
+      try {
+        if (typeof part.iv !== "string" || typeof part.ct !== "string" || seenIv.has(from + part.iv)) return null;
+        const k = await keyWith(from); if (!k) return null;
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(part.iv), additionalData: enc.encode(`${gid}|${from}|${me}`) }, k, unb64(part.ct));
+        seenIv.add(from + part.iv);
+        const m = JSON.parse(dec.decode(pt));
+        return m && typeof m.text === "string" && typeof m.room === "string" && typeof m.at === "number" && Math.abs(Date.now() - m.at) < 120000 ? m : null;
+      } catch (e) { return null; }
+    }
+  };
+})();
+$("#sayForm").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("#sayIn").value.trim().slice(0, 200); if (!text) return;
   if (dark()) { addLine("It's night: stay quiet in the dark.", true); return; }
+  if (!net.ready()) { addLine("Not connected yet: try again in a moment.", true); return; }
   $("#sayIn").value = ""; $("#sayIn").blur();
-  net.say(text);
+  const room = my.room, msg = { text, room, at: Date.now() };
+  const to = Object.entries(avatars).filter(([p, a]) => p !== me && a.room === room).map(([p]) => p);
+  const parts = (await Promise.all(to.map(p => lock.seal(p, msg)))).filter(Boolean);
+  net.say(parts);
+  showSaid(me, msg);
+  const deaf = to.filter(p => !parts.some(x => x.to === p));
+  if (deaf.length) addLine(`${esc(deaf.map(p => avatars[p] ? avatars[p].name : "?").join(", "))} couldn't hear that yet.`, true);
 });
-function heard(m) { // a message from someone in my room
+function showSaid(pid, m) {
   if (m.room !== my.room) return;
-  addLine(`<b>${esc(m.name)}:</b> ${esc(m.text)}`);
-  const a = avatars[m.pid]; if (a) say(a, m.text);
+  addLine(`<b>${esc(nameOf(pid))}:</b> ${esc(m.text)}`);
+  const a = avatars[pid]; if (a) say(a, m.text);
+}
+async function heard(from, part) { // a locked message: only shown if it really came from them, and they said it in my room
+  if (typeof from !== "string" || !part || !seated(from)) return;
+  const m = await lock.open(from, part);
+  if (m) showSaid(from, m);
 }
 
 /* ---------- The host's step, the map, and who's here ---------- */
@@ -327,17 +382,22 @@ const net = (() => {
   const mine = () => ({ pid: me, name: myName, x: +my.x.toFixed(2), z: +my.z.toFixed(2), ry: +my.ry.toFixed(2), room: my.room });
   function apply(list) { // everyone's positions
     const seen = new Set();
-    for (const p of list) { if (!p || !p.pid || p.pid === me) continue; seen.add(p.pid);
-      let a = avatars[p.pid]; if (!a) { a = avatars[p.pid] = makeAvatar(p.pid, p.name); a.x = p.x; a.z = p.z; a.ry = p.ry; }
+    for (const p of list) { if (!p || typeof p.pid !== "string" || p.pid === me || !seated(p.pid)) continue; seen.add(p.pid);
+      if (typeof p.x !== "number" || typeof p.z !== "number" || typeof p.ry !== "number" || typeof p.room !== "string") continue;
+      let a = avatars[p.pid]; if (!a) { a = avatars[p.pid] = makeAvatar(p.pid, nameOf(p.pid)); a.x = p.x; a.z = p.z; a.ry = p.ry; }
       setGhost(a, !!((G && G.dead) || {})[p.pid]);
-      a.tx = p.x; a.tz = p.z; a.try = p.ry; if (a.room !== p.room) { a.room = p.room; if (p.room === my.room) addLine(`${esc(p.name)} comes in.`, true); }
+      a.tx = p.x; a.tz = p.z; a.try = p.ry; if (a.room !== p.room) { a.room = p.room; if (p.room === my.room) addLine(`${esc(a.name)} comes in.`, true); }
     }
     for (const pid of Object.keys(avatars)) if (pid !== me && !seen.has(pid)) { scene.remove(avatars[pid].g); delete avatars[pid]; }
     hud();
   }
-  function deliver(m) { // the hub sends a message only to the players in that room
-    for (const [conn, pid] of conns) if (state[pid] && state[pid].room === m.room) try { conn.send({ t: "say", m }); } catch (e) {}
-    heard(m);
+  function deliver(from, parts) { // the hub passes each locked part to the one player it's for (it can't read them)
+    if (!Array.isArray(parts)) return;
+    for (const part of parts.slice(0, 40)) {
+      if (!part || typeof part.to !== "string") continue;
+      if (part.to === me) { heard(from, part); continue; }
+      for (const [conn, pid] of conns) if (pid === part.to) try { conn.send({ t: "say", from, part: { iv: part.iv, ct: part.ct } }); } catch (e) {}
+    }
   }
   function becomeHub() {
     isHub = true; state = { [me]: mine() };
@@ -345,7 +405,8 @@ const net = (() => {
       conn.on("data", d => {
         if (!d || typeof d !== "object") return;
         if (d.t === "me" && d.p && typeof d.p.pid === "string") { conns.set(conn, d.p.pid); state[d.p.pid] = { ...d.p, name: String(d.p.name || "?").slice(0, 30), at: Date.now() }; }
-        if (d.t === "say" && conns.get(conn)) { const pid = conns.get(conn), p = state[pid]; if (p) deliver({ pid, name: p.name, room: p.room, text: String(d.text || "").slice(0, 200) }); }
+        if (window.__shd3d.trace) window.__shd3d.trace.push(JSON.stringify(d)); // (for the tests: what the hub sees)
+        if (d.t === "say" && conns.get(conn)) deliver(conns.get(conn), d.parts);
       });
       const gone = () => { const pid = conns.get(conn); conns.delete(conn); if (pid) delete state[pid]; };
       conn.on("close", gone); conn.on("error", gone);
@@ -364,7 +425,7 @@ const net = (() => {
         peer.on("open", () => {
           hubConn = peer.connect(HUB, { reliable: true, serialization: "json" });
           hubConn.on("open", () => { retry = 0; status(""); hubConn.send({ t: "me", p: mine() }); });
-          hubConn.on("data", d => { if (d && d.t === "all") apply(d.ps || []); if (d && d.t === "say" && d.m) heard(d.m); });
+          hubConn.on("data", d => { if (d && d.t === "all") apply(d.ps || []); if (d && d.t === "say") heard(d.from, d.part); });
           const lost = () => { if (hubConn) { hubConn = null; again(); } };
           hubConn.on("close", lost); hubConn.on("error", lost);
         });
@@ -389,7 +450,8 @@ const net = (() => {
   }, 100);
   return {
     start,
-    say(text) { if (isHub) deliver({ pid: me, name: myName, room: my.room, text }); else if (hubConn && hubConn.open) hubConn.send({ t: "say", text }); else addLine("Not connected yet: try again in a moment.", true); }
+    ready: () => isHub || !!(hubConn && hubConn.open),
+    say(parts) { if (isHub) deliver(me, parts); else if (hubConn && hubConn.open) hubConn.send({ t: "say", parts }); }
   };
 })();
 
@@ -423,7 +485,7 @@ else fbStart().then(() => {
     G = s.data();
     const pid = Object.keys(G.uids || {}).find(p => G.uids[p] === myUid) || (G.st === myUid ? "host" : "");
     if (!pid) return cover("You're not seated in this game yet. Join on the Shadows app first, and wait for the host to seat you.", `<a class="btn primary" href="${joinLink}">← The Shadows</a>`);
-    if (!me) { me = pid; myName = pid === "host" ? "🗝️ The host" : seatName(G, pid); avatars[me] = makeAvatar(me, myName); avatars[me].room = my.room; cover(""); onRoom(); net.start(); }
+    if (!me) { me = pid; myName = pid === "host" ? "🗝️ The host" : seatName(G, pid); avatars[me] = makeAvatar(me, myName); avatars[me].room = my.room; cover(""); onRoom(); lock.start().then(() => net.start()).catch(e => cover("Couldn't set up the private chat: " + esc(e.message || e))); }
     const dead = G.dead || {};
     for (const [p, a] of Object.entries(avatars)) setGhost(a, !!dead[p]);
     hud();
