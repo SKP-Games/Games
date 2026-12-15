@@ -7,19 +7,19 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: Hollow Hall in 3D</title>
-<script>window.APP_V = 223;</script>
-<script src="update.js?v=223"></script>
+<script>window.APP_V = 224;</script>
+<script src="update.js?v=224"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=223"></script>
-<script src="daily.js?v=223"></script>
-<script src="shadows.js?v=223"></script>
+<script src="net.js?v=224"></script>
+<script src="daily.js?v=224"></script>
+<script src="shadows.js?v=224"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=223">
-<link rel="stylesheet" href="shadows.css?v=223">
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=223" } }</script>
+<link rel="stylesheet" href="daily.css?v=224">
+<link rel="stylesheet" href="shadows.css?v=224">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=224" } }</script>
 <style>
 /* Hollow Hall in 3D: the whole screen is the castle, with a few things laid over it */
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -122,9 +122,14 @@ const ROOMS = [
   [["Conservatory", "🌿", 0x2f3d2c], ["Great Hall", "🏛️", 0x5a3a22], ["Kitchen", "🍳", 0x4a4036]],
   [["Cellar", "🍷", 0x2a2422], ["Entrance Hall", "🚪", 0x3b2a20], ["Dining Room", "🍽️", 0x47261f]]
 ];
-const roomAt = (x, z) => { const i = Math.floor(x / CELL + 1.5), j = Math.floor(z / CELL + 1.5); return i >= 0 && i < 3 && j >= 0 && j < 3 ? ROOMS[j][i][0] : ""; };
+// The night rooms, away from the castle (you're taken there, you can't walk there): your own bedroom, and the Shadows' Conclave.
+// Everyone's bedroom is the same room, but nobody's position is shared at night, so each player only ever sees their own.
+const BED = { name: "Your bedroom", icon: "🛏️", x: 70, z: -20, w: 8, d: 8 }, CON = { name: "The Conclave", icon: "🗡️", x: 70, z: 20, w: 12, d: 12 };
+const NIGHT_ROOMS = [BED, CON];
+const nightRoomAt = (x, z) => NIGHT_ROOMS.find(R => Math.abs(x - R.x) < R.w / 2 && Math.abs(z - R.z) < R.d / 2);
+const roomAt = (x, z) => { const nr = nightRoomAt(x, z); if (nr) return nr.name; const i = Math.floor(x / CELL + 1.5), j = Math.floor(z / CELL + 1.5); return i >= 0 && i < 3 && j >= 0 && j < 3 ? ROOMS[j][i][0] : ""; };
 const roomCentre = name => { for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (ROOMS[j][i][0] === name) return [(i - 1) * CELL, (j - 1) * CELL]; return [0, 0]; };
-const roomIcon = name => { for (const row of ROOMS) for (const r of row) if (r[0] === name) return r[1]; return ""; };
+const roomIcon = name => { const nr = NIGHT_ROOMS.find(R => R.name === name); if (nr) return nr.icon; for (const row of ROOMS) for (const r of row) if (r[0] === name) return r[1]; return ""; };
 
 const canvas = $("#view");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -192,6 +197,33 @@ for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
   const flame = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a })); flame.position.set(cx, WALL_H - 0.75, cz); scene.add(flame);
   const sign = sprite(name, 0.55); sign.position.set(cx, WALL_H - 0.35, cz - CELL / 2 + 0.4); scene.add(sign);
   furnish(name, cx, cz);
+}
+// The bedroom and the Conclave: closed rooms with their own candlelight, which stays lit at night
+const nightLights = [];
+for (const R of NIGHT_ROOMS) {
+  const hx = R.w / 2, hz = R.d / 2;
+  wall(true, R.z - hz, R.x - hx, R.x + hx, false); wall(true, R.z + hz, R.x - hx, R.x + hx, false);
+  wall(false, R.x - hx, R.z - hz, R.z + hz, false); wall(false, R.x + hx, R.z - hz, R.z + hz, false);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.d), mat(R === BED ? 0x3b2a20 : 0x1e1214)); f.rotation.x = -Math.PI / 2; f.position.set(R.x, 0, R.z); scene.add(f);
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.d), mat(0x1a0f0b)); c.rotation.x = Math.PI / 2; c.position.set(R.x, WALL_H, R.z); scene.add(c);
+  const l = new THREE.PointLight(R === BED ? 0xffb060 : 0xff5a3a, R === BED ? 14 : 22, R === BED ? 10 : 14, 1.6); l.position.set(R.x, R === BED ? 2.2 : 2.6, R.z); scene.add(l); nightLights.push(l);
+}
+{ // the bedroom: a bed, a bedside candle, a wardrobe and a rug
+  const x = BED.x, z = BED.z;
+  box(2.2, 0.6, 3.2, x - 1.8, 0.3, z - 1.8, 0x5c3a1e); box(2, 0.25, 2.6, x - 1.8, 0.72, z - 1.5, 0xd8c8b0, false); box(1.4, 0.2, 0.6, x - 1.8, 0.92, z - 3, 0xf2ead8, false);
+  box(2.2, 1.2, 0.2, x - 1.8, 0.6, z - 3.4, 0x3a2414, false);
+  box(0.6, 0.6, 0.6, x - 0.2, 0.3, z - 3.2, 0x3a2414); cyl(0.05, 0.3, x - 0.2, 0.75, z - 3.2, 0xfff0c0, false, 8);
+  box(1.6, 2.6, 0.7, x + 2.8, 1.3, z - 3.4, 0x3b2312); box(2.4, 0.04, 1.6, x + 0.6, 0.02, z + 1.2, 0x6a1f2a, false);
+}
+// The Conclave: a black round table with a seat for each Shadow, and red candles
+const conSeat = k => { const a = k / 8 * Math.PI * 2 + Math.PI / 2; return [CON.x + Math.cos(a) * 3.1, CON.z + Math.sin(a) * 3.1]; };
+{
+  const x = CON.x, z = CON.z;
+  cyl(2.2, 0.15, x, 0.95, z, 0x151012, true, 40); cyl(0.35, 0.9, x, 0.45, z, 0x0e0a0b, false);
+  for (let k = 0; k < 8; k++) { const [sx, sz] = conSeat(k); box(0.6, 1.5, 0.6, sx + (sx - x) * 0.08, 0.75, sz + (sz - z) * 0.08, 0x2a1214, false); }
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; cyl(0.06, 0.35, x + Math.cos(a) * 1.2, 1.2, z + Math.sin(a) * 1.2, 0xb01e1e, false, 8);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff8a4a })); fl.position.set(x + Math.cos(a) * 1.2, 1.43, z + Math.sin(a) * 1.2); scene.add(fl); }
+  const sign = sprite("The Conclave", 0.5, { color: "#e0675b" }); sign.position.set(x, WALL_H - 0.4, z - CON.d / 2 + 0.4); scene.add(sign);
 }
 function furnish(name, cx, cz) {
   const e = CELL / 2 - 1;
@@ -318,7 +350,7 @@ let roomLog = [];
 function addLine(html, sys) { roomLog.push(`<p class="${sys ? "sys" : ""}">${html}</p>`); roomLog = roomLog.slice(-7); logEl.innerHTML = roomLog.join(""); }
 function onRoom() {
   roomLog = []; logEl.innerHTML = "";
-  addLine(`You walk into the ${roomIcon(my.room)} ${esc(my.room)}.`, true);
+  if (!NIGHT_ROOMS.some(R => R.name === my.room)) addLine(`You walk into the ${roomIcon(my.room)} ${esc(my.room)}.`, true);
   hud();
 }
 /* ---------- Locking the messages (end-to-end) ---------- */
@@ -361,7 +393,7 @@ const lock = (() => {
 $("#sayForm").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("#sayIn").value.trim().slice(0, 200); if (!text) return;
-  if (dark()) { addLine("It's night: stay quiet in the dark.", true); return; }
+  if (dark()) { $("#sayIn").value = ""; $("#sayIn").blur(); return night.say(text); }
   if (!net.ready()) { addLine("Not connected yet: try again in a moment.", true); return; }
   $("#sayIn").value = ""; $("#sayIn").blur();
   const room = my.room, msg = { text, room, at: Date.now() };
@@ -383,40 +415,120 @@ async function heard(from, part) { // a locked message: only shown if it really 
   if (m) showSaid(from, m);
 }
 
+/* ---------- Night: Guests in their bedrooms, the Shadows in the Conclave ----------
+   Night is the host's 🌙 step in a live game, or the night's own times in a game over several days.
+   At night nobody's position is shared: every device just says it's asleep, so going to the Conclave gives nobody away.
+   In the Conclave, each Shadow sees the other Shadows at the table (from their own secret: who their allies are), and talks in
+   the Shadows' own chat (games/{gid}/conclave, which only the Shadows and the host can read), the same chat as on the phones. */
+const night = (() => {
+  let on = false, where = "", SEC = null, secDay = -1, hostSides = {}, conMsgs = [], conOff = null, shown = new Set(), dayPos = null;
+  const tonight = () => (G && G.nights && G.nights[String((G.day || 0) + 1)]) || {};
+  const isNight = () => { if (!G) return false; const st = liveStep(G); if (st) return st === "night"; const t = tonight(), n = nowMs(); return !!(t.open && n >= t.open && n < (t.end || 0)); };
+  const shadow = () => me === "host" || !!(SEC && SEC.side === "shadow" && !SEC.out);
+  const allies = () => me === "host" ? Object.keys(hostSides).filter(p => hostSides[p] === "shadow" && !((G.dead || {})[p])) : ((SEC && SEC.allies) || []).filter(p => p !== me && !((G.dead || {})[p]));
+  async function loadSec() {
+    if (secDay === (G.day || 0)) return; secDay = G.day || 0;
+    if (me === "host") { try { const x = await FB.getDoc(gref(gid, "st", "grim")); hostSides = (x.exists() && x.data().sides) || {}; } catch (e) { hostSides = {}; } return; }
+    try { const x = await FB.getDoc(gref(gid, "secret", me)); SEC = x.exists() ? x.data() : null; } catch (e) { SEC = null; }
+  }
+  function listen() {
+    if (conOff || !shadow()) return;
+    conOff = FB.onSnapshot(FB.query(gcol(gid, "conclave"), FB.orderBy("at")), q => {
+      conMsgs = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => !m.at || m.at <= nowMs() + 5000);
+      for (const m of conMsgs) if (!shown.has(m.id)) { shown.add(m.id); if (on && where === CON.name && m.at > Date.now() - 10 * 60000) {
+        const who = m.from === "host" ? "🗝️ The host" : nameOf(m.from); addLine(`<b>${esc(who)}:</b> ${esc(m.text)}`); const a = avatars[m.from]; if (a) say(a, m.text); } }
+    }, () => { conOff = null; });
+  }
+  function go(R, seat) {
+    let x = R.x, z = R.z + 1.5;
+    if (R === CON) { const k = Math.max(0, seat); [x, z] = conSeat(k); x += (x - R.x) * 0.25; z += (z - R.z) * 0.25; }
+    my.x = x; my.z = z; my.ry = Math.atan2(R.x - x, R.z - z); my.room = R.name; onRoom();
+  }
+  async function update() {
+    const want = isNight();
+    if (want === on) return;
+    if (want) {
+      await loadSec(); on = true; dayPos = { x: my.x, z: my.z };
+      if (shadow()) { listen(); const list = [me, ...allies()].sort(); where = CON.name; go(CON, list.indexOf(me));
+        // the history: what the Shadows have said tonight
+        for (const m of conMsgs) shown.add(m.id);
+        addLine(me === "host" ? "You join the Shadows in the Conclave. Only they can see you here." : "You slip away to the Conclave. Only the Shadows are here. Choose tonight's victim on your phone.", true);
+      } else { where = BED.name; go(BED); addLine("You're alone in your bedroom. Lock the door and wait for morning…", true); }
+    } else { on = false; where = ""; goHall(); addLine("☀️ Morning. Everyone comes down to the Great Hall for breakfast.", true); }
+    hud();
+  }
+  return {
+    update,
+    on: () => on,
+    where: () => where,
+    // At night, the others you can see: only your fellow Shadows, at the Conclave table
+    place(pid, a) {
+      if (!on || where !== CON.name || !allies().includes(pid)) { a.room = ""; return false; }
+      const list = [me, ...allies()].sort(), [x, z] = conSeat(list.indexOf(pid)); a.tx = x; a.tz = z; a.try = Math.atan2(CON.x - x, CON.z - z); a.room = CON.name; return true;
+    },
+    async say(text) {
+      if (where !== CON.name) { addLine("You're alone in your bedroom: nobody can hear you.", true); return; }
+      try { await FB.addDoc(gcol(gid, "conclave"), { from: me, text, at: nowMs() }); }
+      catch (e) { addLine("Couldn't send that to the Shadows: try again.", true); }
+    },
+    load: loadSec
+  };
+})();
+
 /* ---------- The host's step, the map, and who's here ---------- */
-const dark = () => G && LIVE_WHERE[liveStep(G)] === "dark";
+const dark = () => night.on();
 const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } return el; };
 function hud() {
   const here = Object.entries(avatars).filter(([p, a]) => p !== me && a.room === my.room).map(([, a]) => a.name);
   setHTML($("#roomName"), esc(`${roomIcon(my.room)} ${my.room}`));
   setHTML($("#roomWho"), esc(here.length ? `Here: ${here.join(", ")}` : "Nobody else is here."));
-  const counts = {}; for (const [p, a] of Object.entries(avatars)) counts[a.room] = (counts[a.room] || 0) + 1;
+  const counts = {}; if (!night.on()) for (const [p, a] of Object.entries(avatars)) counts[a.room] = (counts[a.room] || 0) + 1;
   setHTML($("#map"), ROOMS.flat().map(([n, ic]) => `<span class="${n === my.room ? "here" : ""}">${ic} ${esc(n)}${counts[n] ? `<i>${counts[n]}</i>` : ""}</span>`).join(""));
   const st = G && liveStep(G), el = $("#step");
-  if (!st) { el.hidden = true; vote.render(); return; }
+  const nightNow = night.on(); lightFor(nightNow);
+  const inp = $("#sayIn"), alone = nightNow && night.where() !== CON.name, ph = !nightNow ? "Say something to this room…" : alone ? "Nobody can hear you in here" : "Whisper to the Shadows…";
+  if (inp.placeholder !== ph) { inp.placeholder = ph; inp.disabled = alone; inp.nextElementSibling.disabled = alone; }
+  if (!st || st === "lobby") {
+    const lobby = G && (G.status === "lobby" || st === "lobby");
+    el.hidden = !lobby && !nightNow;
+    if (lobby) setHTML(el, `<b>🏰 Waiting for the game to start</b><small>Explore the castle and meet the others. The host starts the game soon.</small>`);
+    else if (nightNow) setHTML(el, `<b>🌙 Night falls</b><small>${night.where() === CON.name ? "The Shadows meet in the Conclave" : "Stay in your bedroom until morning"}</small>`);
+    vote.render(); return;
+  }
   const [ic, name] = LIVE_STEP[st] || ["", ""], where = LIVE_WHERE[st];
   el.hidden = false;
-  setHTML(el, `<b>${ic} ${esc(name)}</b><small>${where === "main" ? "Everyone to the 🏛️ Great Hall" : where === "rooms" ? "Roam the castle: talk in any room" : where === "dark" ? "Night: stay in the dark and quiet" : ""}</small>
+  setHTML(el, `<b>${ic} ${esc(name)}</b><small>${where === "main" ? "Everyone to the 🏛️ Great Hall" : where === "rooms" ? "Roam the castle: talk in any room" : where === "dark" ? (night.where() === CON.name ? "The Shadows meet in the Conclave" : "Stay in your bedroom until morning") : ""}</small>
     ${where === "main" && my.room !== "Great Hall" ? `<button class="btn" id="toHall">🏛️ Go to the Great Hall</button>` : ""}`);
   const b = $("#toHall"); if (b) b.onclick = goHall;
   vote.render();
-  document.body.classList.toggle("night", st === "night");
-  const night = st === "night";
-  hemi.intensity = night ? 0.18 : 0.55; hemi.color.set(night ? 0x8090ff : 0xffe2b8);
-  for (const l of lights) { l.intensity = night ? 8 : 30; l.color.set(night ? 0x8fa0ff : 0xffb866); }
+}
+function lightFor(n) {
+  if (lightFor.was === n) return; lightFor.was = n;
+  document.body.classList.toggle("night", n);
+  hemi.intensity = n ? 0.18 : 0.55; hemi.color.set(n ? 0x8090ff : 0xffe2b8);
+  for (const l of lights) { l.intensity = n ? 8 : 30; l.color.set(n ? 0x8fa0ff : 0xffb866); }
 }
 
 /* ---------- The link: everyone's moves, through whichever device is the hub ---------- */
 const net = (() => {
   const HUB = `shd3d-${gid}${EMU ? "-emu" : ""}`;
   let peer = null, hubConn = null, isHub = false, conns = new Map(), state = {}, retry = 0;
-  const mine = () => ({ pid: me, name: myName, x: +my.x.toFixed(2), z: +my.z.toFixed(2), ry: +my.ry.toFixed(2), room: my.room });
+  // At night, every device sends the same thing: asleep, and nowhere
+  const mine = () => night.on() ? { pid: me, asleep: true } : ({ pid: me, name: myName, x: +my.x.toFixed(2), z: +my.z.toFixed(2), ry: +my.ry.toFixed(2), room: my.room });
   function apply(list) { // everyone's positions
     const seen = new Set();
     for (const p of list) { if (!p || typeof p.pid !== "string" || p.pid === me || !seated(p.pid)) continue; seen.add(p.pid);
+      if (night.on() || p.asleep) { // night: nobody is anywhere, except your fellow Shadows at the Conclave table
+        let a = avatars[p.pid]; if (!a) { a = avatars[p.pid] = makeAvatar(p.pid, nameOf(p.pid)); a.x = a.tx = CON.x; a.z = a.tz = CON.z; }
+        setGhost(a, !!((G && G.dead) || {})[p.pid]);
+        if (night.on() && night.place(p.pid, a) && (a.x < 40)) { a.x = a.tx; a.z = a.tz; }
+        else if (!night.on()) a.room = "";
+        continue;
+      }
       if (typeof p.x !== "number" || typeof p.z !== "number" || typeof p.ry !== "number" || typeof p.room !== "string") continue;
       let a = avatars[p.pid]; if (!a) { a = avatars[p.pid] = makeAvatar(p.pid, nameOf(p.pid)); a.x = p.x; a.z = p.z; a.ry = p.ry; }
       setGhost(a, !!((G && G.dead) || {})[p.pid]);
+      if (a.x > 40) { a.x = p.x; a.z = p.z; } // just back from the night rooms: jump, don't glide
       a.tx = p.x; a.tz = p.z; a.try = p.ry; if (a.room !== p.room) { a.room = p.room; if (p.room === my.room) addLine(`${esc(a.name)} comes in.`, true); }
     }
     for (const pid of Object.keys(avatars)) if (pid !== me && !seen.has(pid)) { scene.remove(avatars[pid].g); delete avatars[pid]; }
@@ -617,7 +729,7 @@ function frame(t) {
     if (pid !== me) { a.x += (a.tx - a.x) * k; a.z += (a.tz - a.z) * k; let d = a.try - a.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); a.ry += d * k; a.g.position.set(a.x, 0, a.z); a.g.rotation.y = a.ry; }
     if (a.ghost) a.g.position.y = 0.25 + Math.sin(t / 600 + a.x) * 0.12;
     if (a.bubble && t > a.bubbleT) { a.g.remove(a.bubble); a.bubble = null; }
-    a.g.visible = pid === me || a.room === my.room || Math.hypot(a.x - my.x, a.z - my.z) < 14;
+    a.g.visible = pid === me || (a.room !== "" && (a.room === my.room || (!night.on() && Math.hypot(a.x - my.x, a.z - my.z) < 14)));
   }
   vote.frame();
   placeCamera();
@@ -639,10 +751,10 @@ else fbStart().then(() => {
     if (!me) { me = pid; myName = pid === "host" ? "🗝️ The host" : seatName(G, pid); avatars[me] = makeAvatar(me, myName); avatars[me].room = my.room; cover(""); onRoom(); lock.start().then(() => net.start()).catch(e => cover("Couldn't set up the private chat: " + esc(e.message || e))); }
     const dead = G.dead || {};
     for (const [p, a] of Object.entries(avatars)) setGhost(a, !!dead[p]);
-    hud();
+    night.update(); hud();
   }, e => cover("Couldn't open the game: " + esc(e.code || e)));
 }).catch(e => cover("Couldn't connect: " + esc(e.message || e)));
-setInterval(() => { if (G) hud(); }, 5000);
+setInterval(() => { if (G && me) { night.update(); hud(); } }, 3000);
 requestAnimationFrame(frame);
 </script>
 </body>
