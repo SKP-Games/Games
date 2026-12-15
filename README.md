@@ -125,6 +125,18 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
 
 **📺 TV screen** has its own tile on The Shadows' menu (`shadows-show.html`), like the Town Square. Put it on the TV in the room, or share it in Zoom, for a live game. The first time, it asks **Which game?**: type the game code from the host's 🎥 Live tab, or tap one of the host's own games on that device. It remembers the code, so next time it opens straight onto the game. Move the mouse (or tap) to see **← The Shadows**, **Full screen** and **Change code** at the top. The host's 🎥 Live tab still has a 📺 TV screen button that opens it for that game.
 
+### Hollow Hall in 3D (The Shadows, a first try)
+
+**🏰 Hollow Hall in 3D** (`shadows-3d.html`, on The Shadows' menu) lets players walk round the castle as avatars, for games where everyone is apart, like on Zoom. It's a 3 × 3 grid of rooms, each with doorways to its neighbours: the Library, Gallery, Chapel, Conservatory, **Great Hall** (with the round table), Kitchen, Cellar, **Entrance Hall** (where everyone arrives) and Dining Room. Each player is a hooded figure in their own colour with their name above them; dead players are see-through ghosts.
+
+- **Who you are** comes from your seat in the Shadows game on the same device (the same hidden sign-in), so join the game on the Shadows app first. The host's device comes in as 🗝️ The host.
+- **Walking**: W A S D or the arrow keys on a computer, and drag to look around. On a phone or iPad, drag on the left of the screen to walk (a joystick appears) and on the right to look around.
+- **Talking by typing**: what you type goes only to the people in the same room, and shows as a speech bubble over your head. It's cleared when you walk into another room. At night you can't type (stay in the dark).
+- **The host's step** shows at the top (from a live game's 🎥 Live tab). When everyone should be in the main room, a **🏛️ Go to the Great Hall** button takes you straight to the round table. At night the castle goes dark and blue.
+- **The map** (top right) shows every room and how many people are in each.
+- **How it connects**: device to device, with PeerJS, like the Clocktower apps. The first player in becomes the hub that passes everyone's moves on (and each message only to the players in that room); if they leave, someone else takes over. Nothing new is stored in Firebase. 3D uses three.js (`vendor/three/three.min.js`, MIT licence).
+- **Not yet**: the game itself (tasks, votes, the Shadows' murders) still runs on the phones. This only shows the castle, who's where, and lets you talk.
+
 ### Phone notifications (The Shadows)
 
 Players and the Storyteller can tap **🔔 Turn on notifications** (on the Today tab, under 🎭 Me, or in the Storyteller's Settings) to get phone notifications even when the app is closed:
