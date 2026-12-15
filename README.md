@@ -121,6 +121,10 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
    - Notes for each player, and **Deaths** in order.
    - **New game** keeps the players.
 
+### The Shadows' TV screen
+
+**📺 TV screen** has its own tile on The Shadows' menu (`shadows-show.html`), like the Town Square. Put it on the TV in the room, or share it in Zoom, for a live game. The first time, it asks **Which game?**: type the game code from the host's 🎥 Live tab, or tap one of the host's own games on that device. It remembers the code, so next time it opens straight onto the game. Move the mouse (or tap) to see **← The Shadows**, **Full screen** and **Change code** at the top. The host's 🎥 Live tab still has a 📺 TV screen button that opens it for that game.
+
 ### Phone notifications (The Shadows)
 
 Players and the Storyteller can tap **🔔 Turn on notifications** (on the Today tab, under 🎭 Me, or in the Storyteller's Settings) to get phone notifications even when the app is closed:

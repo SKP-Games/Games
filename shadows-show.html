@@ -6,21 +6,21 @@
 <meta name="theme-color" content="#120708">
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
-<title>The Shadows: show screen</title>
-<script>window.APP_V = 219;</script>
-<script src="update.js?v=219"></script>
+<title>The Shadows: TV screen</title>
+<script>window.APP_V = 220;</script>
+<script src="update.js?v=220"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=219"></script>
-<script src="shadows.js?v=219"></script>
-<script src="music.js?v=219"></script>
+<script src="daily.js?v=220"></script>
+<script src="shadows.js?v=220"></script>
+<script src="music.js?v=220"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=219">
-<link rel="stylesheet" href="shadows.css?v=219">
+<link rel="stylesheet" href="daily.css?v=220">
+<link rel="stylesheet" href="shadows.css?v=220">
 <style>
-/* The show screen: shared in Zoom, so big, bold and readable from a little window */
+/* The TV screen: shared in Zoom, so big, bold and readable from a little window */
 html, body { height: 100%; }
 body { margin: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 20%, #2a1210 0%, #120708 70%); }
 .show { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 2.2vh 3vw; box-sizing: border-box; gap: 1.5vh; }
@@ -55,10 +55,18 @@ body { margin: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 2
 .shadow-t { color: #e0675b; } .guest-t { color: #8fb3e6; }
 .night .stage h1 { color: #b9c4e8; }
 /* The way back: hidden while everyone's watching, it appears when the host moves the mouse or taps */
-.back-btn { position: fixed; top: 1.6vh; left: 50%; transform: translateX(-50%); z-index: 10; font-size: 2vh; font-weight: 700; color: var(--fg); text-decoration: none;
-  background: #24110f; box-shadow: 0 4px 14px rgba(0, 0, 0, .6); border: 1px solid #c9a26a; border-radius: 99px; padding: .8vh 1.6vw; opacity: 0; pointer-events: none; transition: opacity .4s; }
-.back-btn.on { opacity: 1; pointer-events: auto; }
-.back-btn:hover { border-color: var(--brass); color: var(--brass); }
+.back-bar { position: fixed; top: 1.6vh; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: .8vw; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.back-bar.on { opacity: 1; pointer-events: auto; }
+.back-bar a, .back-bar button { font: inherit; font-size: 2vh; font-weight: 700; color: var(--fg); text-decoration: none; cursor: pointer; white-space: nowrap;
+  background: #24110f; box-shadow: 0 4px 14px rgba(0, 0, 0, .6); border: 1px solid #c9a26a; border-radius: 99px; padding: .8vh 1.6vw; }
+.back-bar a:hover, .back-bar button:hover { border-color: var(--brass); color: var(--brass); }
+/* No game yet: type its code (remembered for next time), or tap one of the host's games on this device */
+.pick { display: grid; justify-items: center; gap: 2.4vh; text-align: center; }
+.pick .code-in { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.4rem, 8vh, 5rem); letter-spacing: .2em; text-align: center; text-transform: uppercase;
+  width: min(560px, 80vw); background: #1d0d0c; color: var(--brass); border: 3px solid #c9a26a; border-radius: 18px; padding: 1vh 2vw; box-sizing: border-box; }
+.pick .btn { font-size: clamp(1.1rem, 3vh, 1.6rem); padding: 1.2vh 3vw; }
+.pick .mine { display: flex; flex-wrap: wrap; gap: 1.2vh 1vw; justify-content: center; max-width: 80vw; }
+.pick .warn { font-size: 2.6vh; }
 /* The lobby: how to join, and who's been seated so far */
 .lobby { display: grid; grid-template-columns: auto 1fr; gap: 5vw; align-items: center; text-align: left; }
 .join { display: grid; justify-items: center; gap: 1.5vh; text-align: center; }
@@ -73,13 +81,16 @@ body { margin: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 2
 </style>
 </head>
 <body>
-<a id="back" class="back-btn" href="shadows-home.html">← The Shadows</a>
+<div id="back" class="back-bar"><a href="shadows-home.html">← The Shadows</a><button id="fsBtn" type="button">Full screen</button><button id="codeBtn" type="button" hidden>Change code</button></div>
 <div id="app" class="show"><p class="hint">Opening…</p></div>
 <script>
-/* ---------- The Shadows: the show screen ----------
+/* ---------- The Shadows: the TV screen ----------
    The host opens this on their laptop and shares it in Zoom. It only ever shows what's already public: a banished player's
    side reaches it only when the host reveals it. Countdowns, the task's explanation, the votes one at a time, and the reveals. */
-const gid = cleanCode(new URLSearchParams(location.search).get("g"));
+// The code comes from the link, or the last one used on this TV. "Change code" (or ?pick) asks again.
+const SHOW_LS = "shd-show-code", QS = new URLSearchParams(location.search);
+const gid = cleanCode(QS.get("g")) || (QS.has("pick") ? "" : (() => { try { return cleanCode(localStorage.getItem(SHOW_LS)); } catch (e) { return ""; } })());
+const goTo = c => { location.href = `shadows-show.html?${c ? `g=${c}` : "pick=1"}${EMU ? "&emu=1" : ""}`; };
 let G = null, gated = {}, ballots = { d: 0, list: null }, square = [], loadErr = "";
 const $ = s => document.querySelector(s);
 const nm = pid => esc(seatName(G, pid));
@@ -97,7 +108,8 @@ const WHERE = { main: "🏛️ Everyone in the main room", rooms: "🚪 The brea
 
 function render() {
   const app = $("#app");
-  if (loadErr) { app.innerHTML = `<div class="stage"><p>${esc(loadErr)}</p></div>`; return musicNow("lobby", {}); }
+  if (!gid) { pickScreen(); return musicNow("lobby", {}); }
+  if (loadErr) { app.innerHTML = `<div class="stage"><div class="pick"><p>${esc(loadErr)}</p><button class="btn primary" data-pick>Type another code</button></div></div>`; return musicNow("lobby", {}); }
   if (!G) return musicNow("lobby", {});
   const step = liveStep(G) || "lobby", d = G.day || 0, L = G.live || {}, t = (G.days || {})[d] || {};
   const left = L.paused ? L.left : L.endsAt ? Math.max(0, L.endsAt - nowMs()) : null;
@@ -105,10 +117,28 @@ function render() {
   const where = LIVE_WHERE[step] ? `<div class="where">${WHERE[LIVE_WHERE[step]]}</div>` : "";
   const [ic, name] = LIVE_STEP[step] || ["", ""];
   document.body.classList.toggle("night", step === "night");
-  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=219" alt="The Shadows" width="544" height="150"><span class="day">${esc(G.name || "")}${d ? ` · Day ${d}` : ""}</span></div>
+  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=220" alt="The Shadows" width="544" height="150"><span class="day">${esc(G.name || "")}${d ? ` · Day ${d}` : ""}</span></div>
     <div class="stage">${stage(step, d, t, L, ic, name, clock, where)}</div>
     <div>${step === "lobby" ? "" : castleRow()}</div>`;
   musicNow(step, L);
+}
+// Which game? The code is on the host's 🎥 Live tab. The host's own games on this device are one tap away.
+function pickScreen() {
+  const app = $("#app");
+  if (app.querySelector("#codeIn")) return;
+  let mine = []; try { mine = (JSON.parse(localStorage.getItem("shd-host-games")) || []).filter(g => g && g.gid).slice(0, 6); } catch (e) {}
+  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=220" alt="The Shadows" width="544" height="150"><span class="day">📺 TV screen</span></div>
+    <div class="stage"><div class="pick"><h1>Which game?</h1><p>Type the game code from the host's 🎥 Live tab. This TV remembers it for next time.</p>
+      <input class="code-in" id="codeIn" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code">
+      <p class="warn" id="codeErr" hidden>The code has 6 letters and numbers.</p>
+      <button class="btn primary" id="codeGo">Show it</button>
+      ${mine.length ? `<p>Or one of your games on this device:</p><div class="mine">${mine.map(g => `<button class="btn" data-game="${esc(g.gid)}">${esc(g.name || g.gid)}</button>`).join("")}</div>` : ""}</div></div><div></div>`;
+  const inp = $("#codeIn"), go = () => { const c = cleanCode(inp.value); if (c.length !== 6) { $("#codeErr").hidden = false; return; } goTo(c); };
+  $("#codeGo").onclick = go;
+  inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  inp.oninput = () => { $("#codeErr").hidden = true; };
+  for (const b of app.querySelectorAll("[data-game]")) b.onclick = () => goTo(b.dataset.game);
+  inp.focus();
 }
 /* ---------- The music (public domain, CC0: see audio/shadows/CREDITS.md) ---------- */
 // A track for each part of the evening; they fade into each other. Pausing the host's timer pauses the music.
@@ -117,7 +147,7 @@ const SHD_TRACKS = { lobby: ["lobby", "Spooky Waltz"], breakfast: ["breakfast", 
   vote: ["vote", "Ambient Horror"], night: ["night", "Haunted Mansion"], "guests-win": ["guests-win", "Forgotten Victory"], "shadows-win": ["shadows-win", "Death Waltz"] };
 let music = null;
 function musicNow(step, L) {
-  music = music || gameMusic({ dir: "audio/shadows/", tracks: SHD_TRACKS, store: "shd", side: "right", accent: "#c9a26a", dim: true, once: ["guests-win", "shadows-win"], v: 219 });
+  music = music || gameMusic({ dir: "audio/shadows/", tracks: SHD_TRACKS, store: "shd", side: "right", accent: "#c9a26a", dim: true, once: ["guests-win", "shadows-win"], v: 220 });
   const end = gated.end;
   const key = step === "over" ? (end ? (end.winner === "guests" ? "guests-win" : "shadows-win") : "vote")
     : { lobby: "lobby", explain: "lobby", breakfast: "breakfast", task: "task", roam: "task", table: "table", vote: "vote", count: "vote", verdict: "vote", reveal: "vote", night: "night" }[step] || "lobby";
@@ -125,7 +155,7 @@ function musicNow(step, L) {
 }
 const hostNews = d => square.filter(m => m.kind === "st" && m.d === d && m.at <= nowMs());
 function stage(step, d, t, L, ic, name, clock, where) {
-  if (!isLive(G)) return `<p>This game is played over several days: the show screen is for live games.</p>`;
+  if (!isLive(G)) return `<p>This game is played over several days: the TV screen is for live games.</p>`;
   if (step === "lobby") { const seated = G.seats || [], link = new URL(`shadows.html?g=${gid}${EMU ? "&emu=1" : ""}`, location.href).toString();
     let qr = ""; try { const q = qrcode(0, "M"); q.addData(link); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) {}
     return `<div class="lobby"><div class="join">${qr ? `<div class="qr-big">${qr}</div>` : ""}<p>Scan to join, or open The Shadows<br>and type the code</p><div class="code-big">${gid}</div></div>
@@ -199,8 +229,8 @@ async function refreshGated() {
 }
 function watch() {
   FB.onSnapshot(gref(gid), s => {
-    if (!s.exists()) { loadErr = "There's no game with that code."; return render(); }
-    G = s.data(); loadErr = ""; render(); refreshGated();
+    if (!s.exists()) { loadErr = `There's no game with the code ${gid}.`; try { if (localStorage.getItem(SHOW_LS) === gid) localStorage.removeItem(SHOW_LS); } catch (e) {} return render(); }
+    G = s.data(); loadErr = ""; try { localStorage.setItem(SHOW_LS, gid); } catch (e) {} render(); refreshGated();
   }, e => { loadErr = "Couldn't open the game: " + (e.code || e); render(); });
   FB.onSnapshot(FB.query(gcol(gid, "square"), FB.orderBy("at", "desc"), FB.limit(60)), q => { square = q.docs.map(x => x.data()).reverse(); render(); });
 }
@@ -214,7 +244,11 @@ setInterval(() => { if (G) { refreshGated(); render(); } }, 15000);
   const wake = () => { btn.classList.add("on"); clearTimeout(t); t = setTimeout(() => { if (!btn.matches(":hover")) btn.classList.remove("on"); }, 3000); };
   for (const ev of ["mousemove", "touchstart", "keydown"]) addEventListener(ev, wake, { passive: true });
   btn.addEventListener("mouseleave", () => { clearTimeout(t); t = setTimeout(() => btn.classList.remove("on"), 1500); }); }
-if (!gid) loadErr = "Open this from your 🎥 Live tab (it needs the game code).";
+$("#codeBtn").hidden = !gid;
+$("#codeBtn").onclick = () => { try { localStorage.removeItem(SHOW_LS); } catch (e) {} goTo(""); };
+$("#fsBtn").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
+addEventListener("fullscreenchange", () => { $("#fsBtn").textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
+$("#app").addEventListener("click", e => { if (e.target.closest("[data-pick]")) goTo(""); });
 fbStart().then(() => { if (gid) watch(); render(); }).catch(e => { loadErr = "Couldn't connect: " + (e.message || e); render(); });
 render();
 </script>
