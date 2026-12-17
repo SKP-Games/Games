@@ -7,9 +7,9 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Simon's Birthday: Blood on the Clocktower</title>
-<script>window.APP_V = 231;</script>
-<script src="update.js?v=231"></script>
-<script src="characters.js?v=231"></script>
+<script>window.APP_V = 232;</script>
+<script src="update.js?v=232"></script>
+<script src="characters.js?v=232"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -43,10 +43,10 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .fact span.tbc { color: var(--muted); font-weight: 500; font-style: italic; }
 /* The grimoire: the seats round the circle, with whoever has signed up */
 .circle { position: relative; width: min(100%, 640px); margin: 4px auto 0; aspect-ratio: 1; container-type: inline-size; border-radius: 50%;
-  background: url(img/circle-ring.svg?v=231) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+  background: url(img/circle-ring.svg?v=232) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); width: 17cqi; display: grid; justify-items: center; gap: 1cqi; }
 .disc { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; padding: 8%; line-height: 1.05;
-  background: url(img/token-parchment.webp?v=231) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+  background: url(img/token-parchment.webp?v=232) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
 .disc .nm { font-family: var(--font-display); font-size: calc(3.1cqi * var(--fit, 1)); overflow-wrap: break-word; }
 .seat.open .disc { background: rgba(255, 255, 255, .04); border: 3px dashed rgba(217, 180, 90, .45); color: var(--muted); box-shadow: none; }
 .seat.open .disc .nm { font-family: "Alegreya Sans", sans-serif; font-size: 2.3cqi; font-style: italic; }
@@ -66,6 +66,13 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .newbie { border-color: rgba(217, 180, 90, .5); text-align: center; }
 .newbie p { margin: 0; line-height: 1.45; }
 .newbie .big { font-size: 1.1rem; }
+/* Count me in: a ready-written WhatsApp message to the Storyteller */
+.join { display: grid; gap: 8px; justify-items: center; text-align: center; margin-top: 6px; }
+.join h3 { color: var(--brass); }
+.join label { font-weight: 700; }
+.join input { font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, .3); color: var(--fg); width: min(320px, 100%); text-align: center; }
+.join .btn { display: inline-block; padding: 12px 22px; border-radius: 999px; background: #25d366; color: #0b2a17; font-weight: 800; font-size: 1.1rem; text-decoration: none; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); }
+.join .btn:hover { filter: brightness(1.08); }
 footer { color: var(--muted); font-size: .8rem; display: grid; justify-items: center; gap: 10px; }
 img.ccc { width: 130px; height: auto; }
 a { color: var(--brass); }
@@ -91,6 +98,7 @@ a { color: var(--brass); }
   <h2>The Grimoire</h2>
   <p class="note" id="seatNote"></p>
   <div class="circle" id="circle"></div>
+  <div class="join" id="join"></div>
 </section>
 <section class="card">
   <h2 id="scriptName">The characters</h2>
@@ -109,7 +117,8 @@ const EVENT = {
   when: "Sunday 4 April 2027, 1:30pm to 3:30pm",
   where: "Oakenshaw Community Centre, Redditch",
   script: "tb",   // Trouble Brewing
-  storyteller: "Simon" // who runs the game, if you'd like it shown
+  storyteller: "Simon", // who runs the game, if you'd like it shown
+  whatsapp: "447598130364" // "Count me in" messages go here (international format, no + or first 0)
 };
 const SEATS = ["Colleen", "Sophie", "", "", "", "", "", "", "", "", "", ""];
 
@@ -131,6 +140,23 @@ const seats = SEATS.map((name, i) => {
 document.getElementById("circle").innerHTML = seats + `<div class="centre"><span class="count">${taken} / ${n}</span><span class="sub">players so far</span>
   <span class="sub">With ${pc} players:</span>
   <span class="comp">${comp.map((k, i) => `<span class="t-${cls[i]}">${k} ${label[i]}${k === 1 || i === 0 ? "" : "s"}</span>`).join("")}</span></div>`;
+// Count me in: opens WhatsApp with a ready-written message (nothing is sent or saved by this page)
+const join = document.getElementById("join");
+if (EVENT.whatsapp && taken < n) {
+  join.innerHTML = `<h3>🙋 Want to play?</h3>
+    <label for="myName">Your name</label>
+    <input id="myName" autocomplete="name" maxlength="40" placeholder="Type your name">
+    <a class="btn" id="countMeIn" target="_blank" rel="noopener">💬 Count me in</a>
+    <p class="note">This opens WhatsApp with a message to ${esc(EVENT.storyteller || "the Storyteller")} ready to send. Your name goes on a seat once it's been added.</p>`;
+  const nameBox = document.getElementById("myName"), btn = document.getElementById("countMeIn");
+  const day = EVENT.when ? ` on ${EVENT.when.split(",")[0]}` : "";
+  const setLink = () => {
+    const who = nameBox.value.trim();
+    const msg = `Hi${EVENT.storyteller ? " " + EVENT.storyteller : ""}! Count me in for your birthday game of Blood on the Clocktower${day}. My name is ${who ? who + "." : ""}`;
+    btn.href = `https://wa.me/${EVENT.whatsapp}?text=${encodeURIComponent(msg.trim())}`;
+  };
+  nameBox.addEventListener("input", setLink); setLink();
+}
 // The characters on the script
 document.getElementById("scriptName").textContent = `The characters: ${sc.name}`;
 document.getElementById("chars").innerHTML = TEAMS.map(t => `<h3 class="t-${t}">${TEAM_LABEL[t]}</h3><div class="chars">${sc.roles[t].map(([name, , text]) =>
