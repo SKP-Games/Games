@@ -4,7 +4,6 @@
 //   music.control(on, volume 0-100)   (switch it from elsewhere, e.g. the Storyteller's 📺 card)
 //   const music = gameMusic({ dir: "audio/esp/", tracks: { lobby: ["lobby", "Electric City"], ... }, store: "esp", side: "right", v: 158 });
 //   music.set("lobby", paused)   (call it whenever the game changes; the same track keeps playing)
-// The volume goes through the Web Audio mixer (a gain node), because iPads and iPhones ignore an audio element's own volume.
 function gameMusic(o) {
   const ls = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const saved = ls.get(o.store + "-music");
@@ -25,45 +24,60 @@ function gameMusic(o) {
   document.body.appendChild(box);
   const [btn, vol, now] = box.children;
   vol.value = Math.round(M.vol * 100);
-  // The mixer: made (or woken) by a tap, as phones and tablets require
-  // iPads and iPhones mute this kind of web music when they're on silent (the 🔕 bell), even while it says it's playing.
-  // Asking for "playback" (as a music app does) lets it play anyway: newer iPads take the setting; older ones switch over
-  // once an ordinary, unmixed sound is playing, so a silent one is kept looping quietly in the background.
-  let quiet = null;
-  function unmute() {
-    try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
-    if (!/iP(ad|hone|od)|Macintosh/.test(navigator.userAgent) || !("ontouchend" in document)) return;
-    if (!quiet) {
-      const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-      w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-      v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
-      quiet = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" }))); quiet.loop = true; quiet.setAttribute("x-webkit-airplay", "deny");
-    }
-    if (quiet.paused) quiet.play().catch(() => {});
-  }
+  // How it plays: each track is downloaded once, decoded, and played straight through the Web Audio mixer, with its own
+  // volume knob (a gain node) for the fades. iPads and iPhones ignore an audio element's own volume, cap how many audio
+  // elements a page may have, and only let one of them play at a time, so no audio elements are used where there's a mixer.
+  // The mixer has to be woken by a tap; until it is, the button says "Tap to play" (any tap on the screen will do).
+  const AC = window.AudioContext || window.webkitAudioContext;
   function mixer() {
-    unmute();
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!M.ctx && AC) { try { M.ctx = new AC(); } catch (e) { M.ctx = null; } }
+    // Music, like a music app's, rather than sound effects: an iPad doesn't mute it on silent or mix it away
+    try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
+    if (!M.ctx && AC) { try { M.ctx = new AC(); M.ctx.onstatechange = () => { M.blocked = M.on && M.ctx.state !== "running"; ui(); }; } catch (e) { M.ctx = null; } }
     if (M.ctx && M.ctx.state !== "running" && M.ctx.state !== "closed") M.ctx.resume().catch(() => {});   // "suspended", or "interrupted" on iPads and iPhones
     return M.ctx;
   }
-  // A track: the audio element, and its own volume knob in the mixer (or, without a mixer, the element's volume)
-  const made = {};
-  function track(key) {
-    if (made[key]) return made[key];
-    const el = new Audio(`${o.dir}${o.tracks[key][0]}.mp3${o.v ? `?v=${o.v}` : ""}`);
-    el.loop = !(o.once || []).includes(key); el.preload = "auto";
-    const t = { el, key, g: null };
-    const ctx = mixer();
-    if (ctx) { try { const src = ctx.createMediaElementSource(el); t.g = ctx.createGain(); t.g.gain.value = 0; src.connect(t.g).connect(ctx.destination); } catch (e) { t.g = null; } }
-    if (!t.g) el.volume = 0;
-    return (made[key] = t);
+  const url = key => `${o.dir}${o.tracks[key][0]}.mp3${o.v ? `?v=${o.v}` : ""}`;
+  const loops = key => !(o.once || []).includes(key);
+  // Downloads are kept (about 1 MB each); decoded tracks are big, so only the last three are kept
+  const bytes = {}, decoded = new Map();
+  function load(key) {
+    if (decoded.has(key)) { const b = decoded.get(key); decoded.delete(key); decoded.set(key, b); return b; }
+    bytes[key] = bytes[key] || fetch(url(key)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+    const b = bytes[key].then(ab => new Promise((ok, no) => M.ctx.decodeAudioData(ab.slice(0), ok, no)));
+    b.catch(() => { decoded.delete(key); delete bytes[key]; });
+    decoded.set(key, b);
+    while (decoded.size > 3) decoded.delete(decoded.keys().next().value);
+    return b;
   }
+  // A track: its volume knob, and the sound playing through it (or, with no mixer at all, a plain audio element)
+  function track(key) {
+    const t = { key, g: null, el: null, buf: null, src: null, playing: false, done: false, at: 0, offset: 0 };
+    if (mixer()) { t.g = M.ctx.createGain(); t.g.gain.value = 0; t.g.connect(M.ctx.destination); }
+    else { t.el = new Audio(url(key)); t.el.loop = loops(key); t.el.preload = "auto"; t.el.volume = 0; t.el.onended = () => { t.playing = false; t.done = true; ui(); }; }
+    return t;
+  }
+  const pos = t => {
+    if (t.el) return t.el.currentTime;
+    if (!t.playing || !t.buf) return t.offset;
+    const p = M.ctx.currentTime - t.at;
+    return loops(t.key) ? p % t.buf.duration : Math.min(p, t.buf.duration);
+  };
+  function begin(t, from) {
+    if (t.el) { t.el.play().then(() => { t.playing = true; ui(); }).catch(() => { M.blocked = true; ui(); }); return; }
+    const src = M.ctx.createBufferSource(); src.buffer = t.buf; src.loop = loops(t.key); src.connect(t.g);
+    src.onended = () => { if (t.src === src) { t.src = null; t.playing = false; if (!loops(t.key)) t.done = true; ui(); } };
+    src.start(0, from || 0); t.src = src; t.at = M.ctx.currentTime - (from || 0); t.playing = true;
+  }
+  function halt(t) {
+    if (t.el) { t.el.pause(); t.playing = false; return; }
+    t.offset = pos(t); const src = t.src; t.src = null; t.playing = false;
+    if (src) { try { src.stop(); } catch (e) {} src.disconnect(); }
+  }
+  function drop(t) { halt(t); if (t.g) t.g.disconnect(); }
   const level = t => t.g ? t.g.gain.value : t.el.volume;
   function fade(t, to, ms, done) {
     if (t.g) {
-      const g = t.g.gain, c = M.ctx, at = c.currentTime;
+      const g = t.g.gain, at = M.ctx.currentTime;
       g.cancelScheduledValues(at); g.setValueAtTime(g.value, at); g.linearRampToValueAtTime(to, at + ms / 1000);
       if (done) setTimeout(done, ms + 50);
       return;
@@ -79,39 +93,33 @@ function gameMusic(o) {
   }
   function apply() {
     const key = M.want && o.tracks[M.want] ? M.want : null, paused = M.paused;
-    if (!M.on && quiet && !quiet.paused) quiet.pause();
-    if (!M.on || !key) { if (M.cur) { const t = M.cur; M.cur = null; M.key = null; fade(t, 0, 700, () => { if (M.cur !== t) t.el.pause(); }); } return ui(); }
+    if (!M.on || !key) { if (M.cur) { const t = M.cur; M.cur = null; M.key = null; fade(t, 0, 700, () => drop(t)); } M.blocked = false; return ui(); }
+    if (M.ctx) M.blocked = M.ctx.state !== "running";
     if (key !== M.key) {
-      const old = M.cur; if (old) fade(old, 0, 1500, () => { if (M.cur !== old) old.el.pause(); });
+      const old = M.cur; if (old) fade(old, 0, 1500, () => drop(old));
       const t = track(key); M.cur = t; M.key = key;
-      if (t.el.paused) { try { t.el.currentTime = 0; } catch (e) {} if (t.g) { t.g.gain.cancelScheduledValues(M.ctx.currentTime); t.g.gain.setValueAtTime(0, M.ctx.currentTime); } else t.el.volume = 0; }
-      t.el.play().then(() => { if (M.cur !== t) return;
-        if (t.g && M.ctx.state !== "running") { t.el.pause(); M.blocked = true; M.key = null; M.cur = null; return ui(); }   // the mixer is still asleep: wait for a tap
-        M.blocked = false; if (M.paused) t.el.pause(); else fade(t, M.vol, 1500); ui(); })
-        .catch(() => { if (M.cur === t) { M.blocked = true; M.key = null; M.cur = null; } ui(); });
+      const go = () => { if (M.cur !== t || M.paused) return; begin(t, 0); fade(t, M.vol, 1500); ui(); };
+      if (t.el) go();
+      else load(key).then(buf => { t.buf = buf; go(); }).catch(() => {});
     } else if (M.cur) {
       const t = M.cur;
-      if (paused && !t.el.paused) fade(t, 0, 500, () => { if (M.paused && M.cur === t) t.el.pause(); });
-      else if (!paused && t.el.paused) { t.el.play().catch(() => {}); fade(t, M.vol, 800); }
+      if (paused && t.playing) fade(t, 0, 500, () => { if (M.paused && M.cur === t) halt(t); });
+      else if (!paused && !t.playing && !t.done && (t.buf || t.el)) { begin(t, t.offset); fade(t, M.vol, 800); }
     }
     ui();
   }
   btn.addEventListener("click", () => { M.on = !(M.on && !M.blocked); M.blocked = false; ls.set(o.store + "-music", M.on ? "on" : "off"); if (M.on) mixer(); apply(); });
-  vol.addEventListener("input", () => { M.vol = vol.value / 100; ls.set(o.store + "-vol", vol.value); if (M.cur && !M.cur.el.paused) fade(M.cur, M.vol, 80); });
+  vol.addEventListener("input", () => { M.vol = vol.value / 100; ls.set(o.store + "-vol", vol.value); if (M.cur && M.cur.playing) fade(M.cur, M.vol, 80); });
   // If the music was left on, the browser may wait for a tap before it can play: any tap on the screen will do
-  const wake = e => {
-    if (!M.on || box.contains(e.target)) return;
-    if (M.blocked) { M.blocked = false; mixer(); apply(); return; }
-    mixer(); if (M.cur && !M.paused && M.cur.el.paused) M.cur.el.play().catch(() => {});
-  };
+  const wake = e => { if (M.on && !box.contains(e.target)) { mixer(); if (M.blocked && !M.ctx) { M.blocked = false; apply(); } } };
   ["click", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, wake, true));
   ui();
   return {
     set(key, paused) { M.want = key; M.paused = !!paused; apply(); },
     control(on, v) {
-      if (v != null) { M.vol = Math.max(0, Math.min(100, v)) / 100; vol.value = Math.round(M.vol * 100); ls.set(o.store + "-vol", vol.value); if (M.cur && !M.cur.el.paused) fade(M.cur, M.vol, 300); }
+      if (v != null) { M.vol = Math.max(0, Math.min(100, v)) / 100; vol.value = Math.round(M.vol * 100); ls.set(o.store + "-vol", vol.value); if (M.cur && M.cur.playing) fade(M.cur, M.vol, 300); }
       if (on != null && !!on !== M.on) { M.on = !!on; M.blocked = false; ls.set(o.store + "-music", M.on ? "on" : "off"); if (M.on) mixer(); apply(); }
     },
-    state: () => ({ on: M.on, key: M.key, playing: !!(M.cur && !M.cur.el.paused), vol: M.cur ? level(M.cur) : 0, t: M.cur ? M.cur.el.currentTime : 0, blocked: M.blocked, label: btn.textContent, now: now.textContent, mixer: !!(M.cur && M.cur.g) })
+    state: () => ({ on: M.on, key: M.key, playing: !!(M.cur && M.cur.playing), vol: M.cur ? level(M.cur) : 0, t: M.cur ? pos(M.cur) : 0, blocked: M.blocked, label: btn.textContent, now: now.textContent, mixer: !!(M.cur && M.cur.g) })
   };
 }
