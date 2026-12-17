@@ -54,9 +54,9 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 /* The game */
 .game { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3vmin; align-items: center; }
 @media (orientation: portrait) { .game { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; overflow: auto; } body { overflow: auto; } }
-.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=241) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=242) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=241) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=242) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
 .disc .nm { font-family: var(--font-display); font-size: calc(var(--tok) * var(--fs)); overflow-wrap: anywhere; }
 .disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; }
 .disc .rl { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
@@ -83,6 +83,20 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .center .ph { font-family: var(--font-display); color: var(--brass); font-size: clamp(1.6rem, 8cqi, 4rem); line-height: 1; }
 .center .ph.day { font-size: clamp(2.4rem, 14cqi, 8rem); }
 .center .sub { color: var(--muted); font-size: clamp(.9rem, 3.2cqi, 1.5rem); }
+/* The phase and its timer, under the day and the numbers (the middle holds a little more once it's there) */
+.center:has(.cphase) { inset: 24%; gap: .4cqi; }
+.center:has(.cphase) .ph.day { font-size: clamp(2rem, 10cqi, 7rem); }
+.center:has(.cphase) .sub { font-size: clamp(.8rem, 2.6cqi, 1.4rem); }
+.cphase { display: grid; justify-items: center; gap: .3cqi; margin-top: 1.4cqi; padding-top: 1.4cqi; border-top: 1px solid rgba(217, 180, 90, .35); width: 90%; }
+.cph { font-family: var(--font-display); color: var(--brass); font-size: clamp(1rem, 3.9cqi, 2.6rem); line-height: 1.1; white-space: nowrap; }
+.cdig { font-weight: 800; font-size: clamp(2.4rem, 11cqi, 7rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.cphase.low .cdig { color: var(--warn); } .cphase.up .cdig { color: var(--evil); }
+.cup { font-weight: 700; font-size: clamp(.9rem, 3cqi, 1.6rem); color: var(--evil); }
+.ctip { color: var(--muted); font-size: clamp(.75rem, 2.3cqi, 1.3rem); line-height: 1.25; max-width: 34cqi; }
+/* Nothing beside the circle: it fills the screen, in the middle */
+.game.solo { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.game.solo > div { width: 100%; }
+.game.solo .circle { width: min(100%, 96vmin); }
 .panel { display: grid; gap: 2.4vmin; align-content: center; max-height: 100%; overflow: hidden; }
 .card { background: rgba(31,26,39,.85); border: 1px solid var(--line); border-radius: 18px; padding: 2.2vmin 2.8vmin; display: grid; gap: 1vmin; }
 .card h2 { font-size: 1.6em; }
@@ -92,10 +106,6 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .huge { font-weight: 800; font-size: 4.4em; line-height: 1; margin: 0; font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); margin: 0; }
 .list { margin: 0; padding-left: 1.2em; display: grid; gap: .3em; }
-.timer { text-align: center; }
-.timer .huge { font-size: 5.4em; }
-.timer.low .huge { color: var(--warn); }
-.timer.up .huge { color: var(--evil); }
 
 /* Full-screen moments */
 .full { place-items: center; text-align: center; }
@@ -134,7 +144,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .spot { background: radial-gradient(circle at 50% 35%, #2a3f73 0%, #12203f 60%, #070b17 100%); }
 .spot.evil { background: radial-gradient(circle at 50% 35%, #8a1a2c 0%, #4a0c17 55%, #24050b 100%); }
 .spot p { font-size: clamp(1.6rem, 4vw, 3rem); margin: 0; }
-.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=241) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
+.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=242) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
@@ -188,12 +198,12 @@ header h1 { line-height: 0; }
 <a class="back-btn on" id="backBtn" href="botc.html">← BoTC apps</a>
 <div id="app"></div>
 <div class="corner" id="corner" hidden><span class="dot" id="dot"></span><span id="cstat"></span><button id="sheetBtn">Characters</button><button id="fsBtn">Full screen</button><button id="leaveBtn">Change code</button></div>
-<script>window.APP_V = 241;</script>
-<script src="update.js?v=241"></script>
-<script src="characters.js?v=241"></script>
-<script src="music.js?v=241"></script>
+<script>window.APP_V = 242;</script>
+<script src="update.js?v=242"></script>
+<script src="characters.js?v=242"></script>
+<script src="music.js?v=242"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=241"></script>
+<script src="net.js?v=242"></script>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -289,15 +299,16 @@ const PH = [
   { icon: "🗣️", name: "Public discussion", tip: "Talk together. Private notes only to your neighbours now." },
   { icon: "📢", name: "Nominations", tip: "Raise your hand on your phone to nominate. Private notes only to your neighbours." }
 ];
+// Which part of the day it is, with its timer once the Storyteller has started it: shown in the middle of the circle
+function phaseHtml() {
+  if (G.done || G.vote) return "";
+  const t = G.timer, ph = PH[G.phase || 0];
+  const on = t && (t.running || timerLeft(t) < t.total), l = on ? timerLeft(t) : 0;
+  return `<div class="cphase ${on ? (l === 0 ? "up" : l <= 30000 ? "low" : "") : ""}"><span class="cph">${ph.icon} ${esc(G.phaseName || ph.name)}</span>
+    ${on ? `<span class="cdig" id="tDigits">${fmt(l)}</span>${l === 0 ? `<span class="cup">Time's up!</span>` : ""}` : ""}<span class="ctip">${G.notesOff ? ["Talk to each other in person.", "Everyone talks together.", "Raise your hand on your phone to nominate."][G.phase || 0] : (G.phase || 0) === 0 && G.nbOnly ? "Talk to each other in person. Private notes only to your neighbours." : ph.tip}</span></div>`;
+}
 function dayPanel() {
   const cards = [];
-  const t = G.timer, ph = PH[G.phase || 0];
-  // Which part of the day it is, with its timer once the Storyteller has started it
-  if (!G.done && !G.vote) {
-    const on = t && (t.running || timerLeft(t) < t.total), l = on ? timerLeft(t) : 0;
-    cards.push(`<div class="card timer ${on ? (l === 0 ? "up" : l <= 30000 ? "low" : "") : ""}"><h2>${ph.icon} ${esc(G.phaseName || ph.name)}</h2>
-      ${on ? `<p class="huge" id="tDigits">${fmt(l)}</p>${l === 0 ? `<p class="big">Time's up!</p>` : ""}` : ""}<p class="muted">${G.notesOff ? ["Talk to each other in person.", "Everyone talks together.", "Raise your hand on your phone to nominate."][G.phase || 0] : (G.phase || 0) === 0 && G.nbOnly ? "Talk to each other in person. Private notes only to your neighbours." : ph.tip}</p></div>`);
-  }
   if ((G.say || []).length) cards.push(`<div class="card say"><h2>📣 Town talk</h2>${G.say.map(x => `<p class="big"><b>${esc(nameOf(x[1]))}:</b> ${esc(x[2])}</p>`).join("")}</div>`);
   if (G.vote) {
     const v = G.vote, n = v.count != null ? v.count : v.votes.length;
@@ -347,7 +358,7 @@ const TOWN_TRACKS = { day: ["day", "Eclipse Legion"], night: ["night", "Determin
   nominations: ["nominations", "Judge & Jury"], "good-wins": ["good-wins", "Victory"], "evil-wins": ["evil-wins", "The Final Boss"] };
 let music = null, musicAt = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 241 });
+  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 242 });
   if (!G) return music.set("day");   // the day's music, while the TV waits for the Storyteller
   // The Storyteller's 🎵 switch and volume: followed whenever they change it (someone at the TV can still change it here)
   if (G.music && G.music.at !== musicAt) { if (musicAt !== null || G.music.at) music.control(G.music.on, G.music.vol); musicAt = G.music.at; }
@@ -431,7 +442,9 @@ function draw() {
     const l = timerLeft(G.timer);
     app.innerHTML = `<div class="screen full bigtimer ${l === 0 ? "up" : l <= 30000 ? "low" : ""}"><div class="full-inner"><p class="big">Day ${G.n} · ${G.alive} alive</p><p class="huge" id="tDigits">${fmt(l)}</p><p class="big">${l === 0 ? "Time's up!" : G.timer.running ? esc(G.timer.label || "Discussion time") : "Paused"}</p></div></div>`;
   } else if (m === "day") {
-    app.innerHTML = `<div class="screen game"><div>${circle({ center: `<span class="ph day">Day ${G.n}</span><span class="sub">${G.alive} alive · ${G.need} to execute</span>${compHtml(G.comp, G.travs, false)}` })}</div><div class="panel">${dayPanel()}</div></div>`;
+    // The circle on its own, big and in the middle, unless there's something to show beside it (hands up, the day's votes…)
+    const side = dayPanel(), ph = phaseHtml();
+    app.innerHTML = `<div class="screen game ${side ? "" : "solo"}"><div>${circle({ center: `<span class="ph day">Day ${G.n}</span><span class="sub">${G.alive} alive · ${G.need} to execute</span>${compHtml(G.comp, G.travs, false)}${ph}` })}</div>${side ? `<div class="panel">${side}</div>` : ""}</div>`;
   } else if (m === "draw") {
     app.innerHTML = `<div class="screen full"><div class="full-inner"><h1 style="font-size:clamp(2.6rem,8vw,6rem)">Drawing characters</h1><p class="big">${G.drawn} of ${G.total} have their character.</p><p class="muted">Pass the Storyteller's phone round to anyone without a phone.</p></div></div>`;
   } else {
