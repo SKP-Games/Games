@@ -6,9 +6,9 @@ with no conditions. It all comes from OpenGameArt.org. Thank you to the composer
 | File | Track | Composer | Source |
 |---|---|---|---|
 | lobby.mp3 | The Old Tower Inn | RandomMind | https://opengameart.org/content/medieval-the-old-tower-inn |
-| day.mp3 | Market Day (loop) | RandomMind | https://opengameart.org/content/medieval-market-day |
+| day.mp3 | Eclipse Legion | vitalezzz | https://opengameart.org/content/eclipse-legion |
 | dawn.mp3 | Lament for a Warrior's Soul | RandomMind | https://opengameart.org/content/fantasy-lament-for-a-warriors-soul |
-| night.mp3 | Dark Forest Theme | cynicmusic | https://opengameart.org/content/dark-forest-theme |
+| night.mp3 | Determined Pursuit (epic orchestra loop) | Emma_MA | https://opengameart.org/content/determined-pursuit-epic-orchestra-loop |
 | nominations.mp3 | Unsolved Investigation | isaiah658 | https://opengameart.org/content/unsolved-investigation |
 | vote.mp3 | Medieval Battle | RandomMind | https://opengameart.org/content/medieval-battle |
 | good-wins.mp3 | Medieval Victory Theme | RandomMind | https://opengameart.org/content/medieval-victory-theme |
