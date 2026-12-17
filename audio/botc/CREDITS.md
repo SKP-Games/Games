@@ -5,7 +5,6 @@ with no conditions. It all comes from OpenGameArt.org. Thank you to the composer
 
 | File | Track | Composer | Source |
 |---|---|---|---|
-| lobby.mp3 | The Old Tower Inn | RandomMind | https://opengameart.org/content/medieval-the-old-tower-inn |
 | day.mp3 | Eclipse Legion | vitalezzz | https://opengameart.org/content/eclipse-legion |
 | dawn.mp3 | Lament for a Warrior's Soul | RandomMind | https://opengameart.org/content/fantasy-lament-for-a-warriors-soul |
 | night.mp3 | Determined Pursuit (epic orchestra loop) | Emma_MA | https://opengameart.org/content/determined-pursuit-epic-orchestra-loop |
