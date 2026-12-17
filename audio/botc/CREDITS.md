@@ -10,7 +10,6 @@ with no conditions. It all comes from OpenGameArt.org. Thank you to the composer
 | dawn.mp3 | Lament for a Warrior's Soul | RandomMind | https://opengameart.org/content/fantasy-lament-for-a-warriors-soul |
 | night.mp3 | Determined Pursuit (epic orchestra loop) | Emma_MA | https://opengameart.org/content/determined-pursuit-epic-orchestra-loop |
 | nominations.mp3 | Judge & Jury | iamoneabe | https://opengameart.org/content/judge-jury |
-| vote.mp3 | Medieval Battle | RandomMind | https://opengameart.org/content/medieval-battle |
 | good-wins.mp3 | Medieval Victory Theme | RandomMind | https://opengameart.org/content/medieval-victory-theme |
 | evil-wins.mp3 | The Final Boss (Cutscene) | Umplix | https://opengameart.org/content/the-final-bosscutscene |
 
