@@ -111,7 +111,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=245) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=246) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -131,9 +131,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=245) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=246) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=245) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=246) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -227,6 +227,11 @@ label.field { display: grid; gap: 6px; }
 .draw[class*="tint-"] .lead, .draw.dawn .lead { font-size: clamp(1.5rem, 3.6vw, 2.1rem); line-height: 1.3; }
 .draw[class*="tint-"] h1, .draw.dawn h1 { font-size: clamp(2.8rem, 9vw, 4.4rem); }
 .draw[class*="tint-"] .nmchip, .draw.dawn .nmchip { font-size: clamp(2.2rem, 7vw, 3.4rem); padding: 8px 24px; border-width: 3px; }
+/* The dawn news fading in once the Storyteller reveals it */
+.news { display: grid; gap: inherit; justify-items: center; width: 100%; }
+.news.fx { animation: newsIn 2.2s ease both; }
+@keyframes newsIn { from { opacity: 0; transform: scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .news.fx { animation-duration: .8s; transform: none; } }
 .draw[class*="tint-"] .charchip { font-size: clamp(1.4rem, 3.4vw, 1.9rem); min-width: 170px; padding: 14px 22px; }
 .draw[class*="tint-"] .charchip .ico { font-size: clamp(3rem, 8vw, 4.4rem); }
 .draw[class*="tint-"] .pickgrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
@@ -301,12 +306,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 245;</script>
-<script src="update.js?v=245"></script>
-<script src="characters.js?v=245"></script>
+<script>window.APP_V = 246;</script>
+<script src="update.js?v=246"></script>
+<script src="characters.js?v=246"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=245"></script>
+<script src="net.js?v=246"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -2325,13 +2330,14 @@ function renderDraw() {
   else if (S.announce && !NP && !D && !show) {
     const A = S.announce;
     // Until the Storyteller reveals it, who died stays hidden here, on the TV and on the players' phones (for the suspense)
-    if (A.held) h = `<p class="lead">Wake up, everyone. It's the dawn of</p><h1>Day ${A.n}</h1><p class="lead">In the night…</p>
+    const fxk = `${S.gameId}:${A.n}`;
+    if (A.held) h = (dawnFx.hold(fxk), `<p class="lead">Wake up, everyone. It's the dawn of</p><h1>Day ${A.n}</h1><p class="lead">In the night…</p>
       <p class="hint">Who died is hidden on the TV and the players' phones until you reveal it.</p>
-      <button class="btn primary huge" data-act="announce-reveal">💀 Reveal who died</button>`;
+      <button class="btn primary huge" data-act="announce-reveal">💀 Reveal who died</button>`);
     else h = `<p class="lead">Wake up, everyone. It's the dawn of</p><h1>Day ${A.n}</h1>
-      ${A.pids.length ? `<p class="lead">In the night…</p><div class="names">${A.pids.map(q => `<span class="nmchip">💀 ${esc(nameOf(q))}</span>`).join("")}</div><p class="lead">${A.pids.length === 1 ? "was" : "were"} found dead.</p>`
+      ${A.pids.length ? `<p class="lead">In the night…</p>` : ""}<div ${dawnFx.news(fxk)}>${A.pids.length ? `<div class="names">${A.pids.map(q => `<span class="nmchip">💀 ${esc(nameOf(q))}</span>`).join("")}</div><p class="lead">${A.pids.length === 1 ? "was" : "were"} found dead.</p>`
         : A.n === 1 ? `<p class="lead">A body was found in the town square.</p><p class="lead">There is a Demon amongst you.</p><p class="lead">Find out who, and execute them before it's too late.</p>` : `<div class="answer small">Nobody died</div><p class="lead">The whole town survived the night.</p>`}
-      ${A.n === 1 ? compHtml(COMP[Math.min(15, tCount())], travIds().length) : ""}
+      ${A.n === 1 ? compHtml(COMP[Math.min(15, tCount())], travIds().length) : ""}</div>
       <button class="btn primary huge" data-act="announce-close">Start the day</button>`;
   }
   else if (NP) h = S.night.view === "handback" ? handback("night-resume", "night-show") : nightPlayerHtml();
