@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1027">
+<link rel="icon" type="image/png" href="img/icon-180.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<title>Simon's Birthday: Blood on the Clocktower</title>
+<script>window.APP_V = 225;</script>
+<script src="update.js?v=225"></script>
+<script src="characters.js?v=225"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root {
+  --bg: #1a1027; --surface: #271a3a; --line: #4b3768; --fg: #efe8f7; --muted: #b4a5ca; --brass: #d9b45a;
+  --good: #4c8ce4; --evil: #e04a62; --parch: #efe4c9; --parch-ink: #2b1d10; --font-display: "IM Fell English SC", Georgia, serif;
+  --felt: radial-gradient(circle at 50% 30%, #3b2858 0%, #241634 62%, #1a1027 100%);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--felt); background-color: var(--bg); color: var(--fg); font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  display: grid; justify-items: center; padding: calc(20px + env(safe-area-inset-top, 0px)) 14px calc(28px + env(safe-area-inset-bottom, 0px)); }
+main { width: min(860px, 100%); display: grid; gap: 22px; text-align: center; }
+p { margin: 0; }
+.back { justify-self: start; color: var(--muted); text-decoration: none; font-weight: 700; }
+.back:hover { color: var(--brass); }
+img.wordmark { width: min(520px, 90%); height: auto; display: block; margin: 0 auto; }
+/* Titles in the logo's style: blackletter, the logo's gold, a heavy dark shadow */
+.goldtext { font-family: "UnifrakturMaguntia", serif; font-weight: 400; color: #e3c46e; background: url(img/gold.webp) center / cover; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(.04em .07em 0 rgba(12,6,3,.95)); }
+h1 { margin: 6px 0 0; font-size: clamp(2.6rem, 9vw, 4.4rem); line-height: 1.05; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
+h2 { margin: 0; font-family: var(--font-display); font-weight: 400; color: var(--brass); font-size: 1.7rem; }
+h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.fact { background: rgba(0, 0, 0, .22); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 2px; }
+.fact .ic { font-size: 1.6rem; }
+.fact b { font-family: var(--font-display); font-weight: 400; color: var(--brass); font-size: 1.05rem; }
+.fact span { color: var(--fg); font-weight: 700; }
+.fact span.tbc { color: var(--muted); font-weight: 500; font-style: italic; }
+/* The grimoire: the seats round the circle, with whoever has signed up */
+.circle { position: relative; width: min(100%, 640px); margin: 4px auto 0; aspect-ratio: 1; container-type: inline-size; border-radius: 50%;
+  background: url(img/circle-ring.svg?v=225) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+.seat { position: absolute; transform: translate(-50%, -50%); width: 17cqi; display: grid; justify-items: center; gap: 1cqi; }
+.disc { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; padding: 8%; line-height: 1.05;
+  background: url(img/token-parchment.webp?v=225) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+.disc .nm { font-family: var(--font-display); font-size: calc(3.1cqi * var(--fit, 1)); overflow-wrap: break-word; }
+.seat.open .disc { background: rgba(255, 255, 255, .04); border: 3px dashed rgba(217, 180, 90, .45); color: var(--muted); box-shadow: none; }
+.seat.open .disc .nm { font-family: "Alegreya Sans", sans-serif; font-size: 2.3cqi; font-style: italic; }
+.seat .no { font-size: 2.1cqi; color: var(--muted); font-weight: 800; }
+.centre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46cqi; display: grid; gap: 1.2cqi; justify-items: center; }
+.centre .count { font-family: var(--font-display); color: var(--brass); font-size: 6cqi; line-height: 1; }
+.centre .sub { color: var(--muted); font-size: 2.8cqi; }
+.centre .comp { display: flex; flex-wrap: wrap; gap: .8cqi 1.6cqi; justify-content: center; font-size: 2.5cqi; font-weight: 800; }
+.t-townsfolk { color: #8fb3ff; } .t-outsider { color: #9fd3ff; } .t-minion { color: #ff8a9a; } .t-demon { color: #ff5a72; }
+/* The characters on the script */
+.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; text-align: left; }
+.char { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.char .disc { width: 64px; border-width: 3px; padding: 0; }
+.char b { font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; }
+.char p { color: var(--muted); font-size: .9rem; line-height: 1.3; }
+.note { color: var(--muted); font-size: .95rem; }
+footer { color: var(--muted); font-size: .8rem; display: grid; justify-items: center; gap: 10px; }
+img.ccc { width: 130px; height: auto; }
+a { color: var(--brass); }
+@media (max-width: 520px) { .disc .nm { font-size: calc(3.6cqi * var(--fit, 1)); } .seat { width: 18cqi; } }
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="botc.html">← Blood on the Clocktower apps</a>
+<header>
+  <img class="wordmark" src="img/botc-logo.webp" alt="Blood on the Clocktower" width="1200" height="262">
+  <h1 class="goldtext">Simon's Birthday</h1>
+  <p class="lead">You're invited to a game of <i>Blood on the Clocktower</i>: a game of bluffing, deduction and murder in a sleepy town.</p>
+</header>
+<section class="card" aria-label="The details">
+  <div class="facts" id="facts"></div>
+</section>
+<section class="card">
+  <h2>The Grimoire</h2>
+  <p class="note" id="seatNote"></p>
+  <div class="circle" id="circle"></div>
+</section>
+<section class="card">
+  <h2 id="scriptName">The characters</h2>
+  <p class="note">Everyone is secretly given one of these characters. The good team (Townsfolk and Outsiders) must find and execute the Demon; the evil team (the Minions and the Demon) must stay hidden until there are only two players left alive. No experience needed: the Storyteller explains everything on the night.</p>
+  <div id="chars"></div>
+</section>
+<footer>
+  <img class="ccc" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215">
+  <span><i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. An unofficial, fan-made page for a private game. <a href="privacy.html">Privacy notice</a></span>
+</footer>
+</main>
+<script>
+/* ---------- Simon's birthday game ----------
+   Change the details and the names here. Up to 12 seats; an empty name ("") is an open seat. */
+const EVENT = {
+  when: "",       // e.g. "Saturday 16 January, 7pm"
+  where: "",      // e.g. "Simon's house"
+  script: "tb",   // Trouble Brewing
+  storyteller: "" // who runs the game, if you'd like it shown
+};
+const SEATS = ["", "", "", "", "", "", "", "", "", "", "", ""];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sc = SCRIPTS[EVENT.script], taken = SEATS.filter(n => n.trim()).length, n = SEATS.length;
+// The details
+const fact = (ic, label, val) => `<div class="fact"><span class="ic" aria-hidden="true">${ic}</span><b>${label}</b>${val ? `<span>${esc(val)}</span>` : `<span class="tbc">To be confirmed</span>`}</div>`;
+document.getElementById("facts").innerHTML = fact("📅", "When", EVENT.when) + fact("📍", "Where", EVENT.where) + fact("📜", "Script", sc.name)
+  + fact("🪑", "Seats", `${taken} of ${n} taken`) + (EVENT.storyteller ? fact("🧙", "Storyteller", EVENT.storyteller) : "");
+// The grimoire: seat 1 at the top, going clockwise
+document.getElementById("seatNote").textContent = taken >= n ? "Every seat is taken!" : taken ? `${n - taken} ${n - taken === 1 ? "seat is" : "seats are"} still open. Names are added as people sign up.` : "All the seats are open. Names are added as people sign up.";
+const pc = taken >= 5 ? taken : n, comp = COMP[pc] || COMP[12], label = ["Townsfolk", "Outsider", "Minion", "Demon"], cls = ["townsfolk", "outsider", "minion", "demon"];
+const seats = SEATS.map((name, i) => {
+  const a = -Math.PI / 2 + i / n * Math.PI * 2, x = 50 + Math.cos(a) * 41.5, y = 50 + Math.sin(a) * 41.5, open = !name.trim();
+  // Shrink long names so whole words fit on the disc
+  const longest = Math.max(...name.trim().split(/\s+/).map(w => w.length)), fit = !open && longest > 7 ? ` style="--fit:${(7 / longest).toFixed(2)}"` : "";
+  return `<div class="seat ${open ? "open" : ""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%"><div class="disc"><span class="nm"${fit}>${open ? "Open seat" : esc(name)}</span></div><span class="no">${i + 1}</span></div>`;
+}).join("");
+document.getElementById("circle").innerHTML = seats + `<div class="centre"><span class="count">${taken} / ${n}</span><span class="sub">players so far</span>
+  <span class="sub">With ${pc} players:</span>
+  <span class="comp">${comp.map((k, i) => `<span class="t-${cls[i]}">${k} ${label[i]}${k === 1 || i === 0 ? "" : "s"}</span>`).join("")}</span></div>`;
+// The characters on the script
+document.getElementById("scriptName").textContent = `The characters: ${sc.name}`;
+document.getElementById("chars").innerHTML = TEAMS.map(t => `<h3 class="t-${t}">${TEAM_LABEL[t]}</h3><div class="chars">${sc.roles[t].map(([name, , text]) =>
+  `<div class="char"><div class="disc tf">${tokenFace(name)}</div><div><b class="t-${t}">${esc(name)}</b><p>${esc(text)}</p></div></div>`).join("")}</div>`).join("");
+</script>
+</body>
+</html>
