@@ -7,9 +7,9 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Simon's Birthday: Blood on the Clocktower</title>
-<script>window.APP_V = 226;</script>
-<script src="update.js?v=226"></script>
-<script src="characters.js?v=226"></script>
+<script>window.APP_V = 227;</script>
+<script src="update.js?v=227"></script>
+<script src="characters.js?v=227"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -30,7 +30,8 @@ p { margin: 0; }
 img.wordmark { width: min(520px, 90%); height: auto; display: block; margin: 0 auto; }
 /* Titles in the logo's style: blackletter, the logo's gold, a heavy dark shadow */
 .goldtext { font-family: "UnifrakturMaguntia", serif; font-weight: 400; color: #e3c46e; background: url(img/gold.webp) center / cover; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(.04em .07em 0 rgba(12,6,3,.95)); }
-h1 { margin: 6px 0 0; font-size: clamp(2.6rem, 9vw, 4.4rem); line-height: 1.05; }
+h1 { margin: 6px 0 0; font-size: clamp(2.4rem, 8vw, 4rem); line-height: 1.1; }
+h1.goldtext { font-family: var(--font-display); letter-spacing: .02em; }
 .lead { font-size: 1.15rem; color: var(--muted); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
 h2 { margin: 0; font-family: var(--font-display); font-weight: 400; color: var(--brass); font-size: 1.7rem; }
@@ -43,10 +44,10 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .fact span.tbc { color: var(--muted); font-weight: 500; font-style: italic; }
 /* The grimoire: the seats round the circle, with whoever has signed up */
 .circle { position: relative; width: min(100%, 640px); margin: 4px auto 0; aspect-ratio: 1; container-type: inline-size; border-radius: 50%;
-  background: url(img/circle-ring.svg?v=226) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+  background: url(img/circle-ring.svg?v=227) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); width: 17cqi; display: grid; justify-items: center; gap: 1cqi; }
 .disc { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; padding: 8%; line-height: 1.05;
-  background: url(img/token-parchment.webp?v=226) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+  background: url(img/token-parchment.webp?v=227) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
 .disc .nm { font-family: var(--font-display); font-size: calc(3.1cqi * var(--fit, 1)); overflow-wrap: break-word; }
 .seat.open .disc { background: rgba(255, 255, 255, .04); border: 3px dashed rgba(217, 180, 90, .45); color: var(--muted); box-shadow: none; }
 .seat.open .disc .nm { font-family: "Alegreya Sans", sans-serif; font-size: 2.3cqi; font-style: italic; }
