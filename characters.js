@@ -229,7 +229,7 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   "Clockmaker", "Grandmother", "Gambler", "Artist", "Fool", "Innkeeper", "Moonchild", "Klutz", "Evil Twin", "Witch", "Cerenovus", "Pit-Hag", "Marionette",
   "Assassin", "Devil's Advocate", "Godfather", "Fang Gu", "Vigormortis", "No Dashii", "Vortox", "Bone Collector", "Apprentice", "Judge"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=245" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=246" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
@@ -283,3 +283,12 @@ const alignOf = r => ["minion", "demon"].includes(teamOf(r)) ? "evil" : "good";
 const COMP = { 5: [3,0,1,1], 6: [3,1,1,1], 7: [5,0,1,1], 8: [5,1,1,1], 9: [5,2,1,1], 10: [7,0,2,1], 11: [7,1,2,1], 12: [7,2,2,1], 13: [9,0,3,1], 14: [9,1,3,1], 15: [9,2,3,1] };
 // Characters who are shown something else when they draw
 const SHOWN = { Drunk: "townsfolk", Lunatic: "demon", Marionette: "townsfolk" };
+// The dawn news, once the Storyteller reveals who died: it fades in (once), and carries on smoothly when the screen redraws mid-fade.
+// held(key) while it's waiting; news(key) gives the attributes for the revealed part (only if it was seen waiting, so a late joiner just sees it).
+const dawnFx = { held: "", key: "", at: 0,
+  hold(key) { this.held = key; this.key = ""; },
+  news(key) {
+    if (this.held !== key) return 'class="news"';
+    if (this.key !== key) { this.key = key; this.at = Date.now(); }
+    return `class="news fx" style="animation-delay:-${Date.now() - this.at}ms"`;
+  } };
