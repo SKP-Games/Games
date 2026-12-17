@@ -7,9 +7,9 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Simon's Birthday: Blood on the Clocktower</title>
-<script>window.APP_V = 229;</script>
-<script src="update.js?v=229"></script>
-<script src="characters.js?v=229"></script>
+<script>window.APP_V = 230;</script>
+<script src="update.js?v=230"></script>
+<script src="characters.js?v=230"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -42,10 +42,10 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .fact span.tbc { color: var(--muted); font-weight: 500; font-style: italic; }
 /* The grimoire: the seats round the circle, with whoever has signed up */
 .circle { position: relative; width: min(100%, 640px); margin: 4px auto 0; aspect-ratio: 1; container-type: inline-size; border-radius: 50%;
-  background: url(img/circle-ring.svg?v=229) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+  background: url(img/circle-ring.svg?v=230) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); width: 17cqi; display: grid; justify-items: center; gap: 1cqi; }
 .disc { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; padding: 8%; line-height: 1.05;
-  background: url(img/token-parchment.webp?v=229) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+  background: url(img/token-parchment.webp?v=230) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
 .disc .nm { font-family: var(--font-display); font-size: calc(3.1cqi * var(--fit, 1)); overflow-wrap: break-word; }
 .seat.open .disc { background: rgba(255, 255, 255, .04); border: 3px dashed rgba(217, 180, 90, .45); color: var(--muted); box-shadow: none; }
 .seat.open .disc .nm { font-family: "Alegreya Sans", sans-serif; font-size: 2.3cqi; font-style: italic; }
@@ -62,6 +62,9 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .char b { font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; }
 .char p { color: var(--muted); font-size: .9rem; line-height: 1.3; }
 .note { color: var(--muted); font-size: .95rem; }
+.newbie { border-color: rgba(217, 180, 90, .5); text-align: center; }
+.newbie p { margin: 0; line-height: 1.45; }
+.newbie .big { font-size: 1.1rem; }
 footer { color: var(--muted); font-size: .8rem; display: grid; justify-items: center; gap: 10px; }
 img.ccc { width: 130px; height: auto; }
 a { color: var(--brass); }
@@ -78,6 +81,11 @@ a { color: var(--brass); }
 <section class="card" aria-label="The details">
   <div class="facts" id="facts"></div>
 </section>
+<section class="card newbie" aria-label="New to the game?">
+  <h2>🌱 New to the game?</h2>
+  <p class="big"><b>You do not need to learn all the characters.</b> The Storyteller guides everyone through the game, step by step: when to wake, what your character does, and what happens next.</p>
+  <p>On the day, you'll be given one character. The best way to start is simply to focus on playing that one. Feel free to have a look through the characters below if you're curious, but there's nothing to revise beforehand.</p>
+</section>
 <section class="card">
   <h2>The Grimoire</h2>
   <p class="note" id="seatNote"></p>
@@ -85,7 +93,7 @@ a { color: var(--brass); }
 </section>
 <section class="card">
   <h2 id="scriptName">The characters</h2>
-  <p class="note">Everyone is secretly given one of these characters. The good team (Townsfolk and Outsiders) must find and execute the Demon; the evil team (the Minions and the Demon) must stay hidden until there are only two players left alive. No experience needed: the Storyteller explains everything on the night.</p>
+  <p class="note">Everyone is secretly given one of these characters. The good team (Townsfolk and Outsiders) must find and execute the Demon; the evil team (the Minions and the Demon) must stay hidden until there are only two players left alive. You only play one of them, and the Storyteller explains everything on the day.</p>
   <div id="chars"></div>
 </section>
 <footer>
