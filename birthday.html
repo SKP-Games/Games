@@ -7,9 +7,9 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Simon's Birthday: Blood on the Clocktower</title>
-<script>window.APP_V = 232;</script>
-<script src="update.js?v=232"></script>
-<script src="characters.js?v=232"></script>
+<script>window.APP_V = 233;</script>
+<script src="update.js?v=233"></script>
+<script src="characters.js?v=233"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -43,10 +43,10 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .fact span.tbc { color: var(--muted); font-weight: 500; font-style: italic; }
 /* The grimoire: the seats round the circle, with whoever has signed up */
 .circle { position: relative; width: min(100%, 640px); margin: 4px auto 0; aspect-ratio: 1; container-type: inline-size; border-radius: 50%;
-  background: url(img/circle-ring.svg?v=232) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+  background: url(img/circle-ring.svg?v=233) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); width: 17cqi; display: grid; justify-items: center; gap: 1cqi; }
 .disc { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; padding: 8%; line-height: 1.05;
-  background: url(img/token-parchment.webp?v=232) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+  background: url(img/token-parchment.webp?v=233) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
 .disc .nm { font-family: var(--font-display); font-size: calc(3.1cqi * var(--fit, 1)); overflow-wrap: break-word; }
 .seat.open .disc { background: rgba(255, 255, 255, .04); border: 3px dashed rgba(217, 180, 90, .45); color: var(--muted); box-shadow: none; }
 .seat.open .disc .nm { font-family: "Alegreya Sans", sans-serif; font-size: 2.3cqi; font-style: italic; }
@@ -73,6 +73,8 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .join input { font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, .3); color: var(--fg); width: min(320px, 100%); text-align: center; }
 .join .btn { display: inline-block; padding: 12px 22px; border-radius: 999px; background: #25d366; color: #0b2a17; font-weight: 800; font-size: 1.1rem; text-decoration: none; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); }
 .join .btn:hover { filter: brightness(1.08); }
+.join .btn.alt { background: transparent; color: #25d366; border: 2px solid #25d366; box-shadow: none; }
+.join .or { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; width: min(420px, 100%); display: grid; gap: 8px; justify-items: center; }
 footer { color: var(--muted); font-size: .8rem; display: grid; justify-items: center; gap: 10px; }
 img.ccc { width: 130px; height: auto; }
 a { color: var(--brass); }
@@ -141,13 +143,16 @@ document.getElementById("circle").innerHTML = seats + `<div class="centre"><span
   <span class="sub">With ${pc} players:</span>
   <span class="comp">${comp.map((k, i) => `<span class="t-${cls[i]}">${k} ${label[i]}${k === 1 || i === 0 ? "" : "s"}</span>`).join("")}</span></div>`;
 // Count me in: opens WhatsApp with a ready-written message (nothing is sent or saved by this page)
-const join = document.getElementById("join");
+const join = document.getElementById("join"), PAGE = "https://skp-games.github.io/Games/birthday.html";
 if (EVENT.whatsapp && taken < n) {
   join.innerHTML = `<h3>🙋 Want to play?</h3>
     <label for="myName">Your name</label>
     <input id="myName" autocomplete="name" maxlength="40" placeholder="Type your name">
     <a class="btn" id="countMeIn" target="_blank" rel="noopener">💬 Count me in</a>
-    <p class="note">This opens WhatsApp with a message to ${esc(EVENT.storyteller || "the Storyteller")} ready to send. Your name goes on a seat once it's been added.</p>`;
+    <p class="note">This opens WhatsApp with a message to ${esc(EVENT.storyteller || "the Storyteller")} ready to send. Your name goes on a seat once it's been added.</p>
+    <div class="or"><h3>👋 Know someone who'd enjoy it?</h3>
+    <a class="btn alt" id="invite" target="_blank" rel="noopener">📨 Invite a friend</a>
+    <p class="note">This opens WhatsApp with an invitation and the link to this page, for you to send to whoever you like.</p></div>`;
   const nameBox = document.getElementById("myName"), btn = document.getElementById("countMeIn");
   const day = EVENT.when ? ` on ${EVENT.when.split(",")[0]}` : "";
   const setLink = () => {
@@ -156,6 +161,12 @@ if (EVENT.whatsapp && taken < n) {
     btn.href = `https://wa.me/${EVENT.whatsapp}?text=${encodeURIComponent(msg.trim())}`;
   };
   nameBox.addEventListener("input", setLink); setLink();
+  // Invite a friend: the invitation, with a link to this page, to send to anyone
+  const invite = [`🎂 You're invited to Simon's birthday game of Blood on the Clocktower!`, "",
+    EVENT.when && `📅 ${EVENT.when}`, EVENT.where && `📍 ${EVENT.where}`, "",
+    `It's a game of bluffing, deduction and murder in a sleepy town, for up to ${n} players. No experience needed: ${EVENT.storyteller ? EVENT.storyteller + " is the Storyteller and" : "the Storyteller"} will guide everyone through it, and you only need to play the one character you're given on the day.`, "",
+    `See who's coming and grab a seat here (tap "Count me in"):`, PAGE].filter(l => l !== false && l !== undefined).join("\n").replace(/\n{3,}/g, "\n\n");
+  document.getElementById("invite").href = `https://wa.me/?text=${encodeURIComponent(invite)}`;
 }
 // The characters on the script
 document.getElementById("scriptName").textContent = `The characters: ${sc.name}`;
