@@ -7,9 +7,9 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Simon's Birthday: Blood on the Clocktower</title>
-<script>window.APP_V = 243;</script>
-<script src="update.js?v=243"></script>
-<script src="characters.js?v=243"></script>
+<script>window.APP_V = 244;</script>
+<script src="update.js?v=244"></script>
+<script src="characters.js?v=244"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=UnifrakturMaguntia&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -43,10 +43,10 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .fact span.tbc { color: var(--muted); font-weight: 500; font-style: italic; }
 /* The grimoire: the seats round the circle, with whoever has signed up */
 .circle { position: relative; width: min(100%, 640px); margin: 4px auto 0; aspect-ratio: 1; container-type: inline-size; border-radius: 50%;
-  background: url(img/circle-ring.svg?v=243) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+  background: url(img/circle-ring.svg?v=244) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); width: 17cqi; display: grid; justify-items: center; gap: 1cqi; }
 .disc { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; text-align: center; padding: 8%; line-height: 1.05;
-  background: url(img/token-parchment.webp?v=243) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+  background: url(img/token-parchment.webp?v=244) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--brass); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
 .disc .nm { font-family: var(--font-display); font-size: calc(3.1cqi * var(--fit, 1)); overflow-wrap: break-word; }
 .seat.open .disc { background: rgba(255, 255, 255, .04); border: 3px dashed rgba(217, 180, 90, .45); color: var(--muted); box-shadow: none; }
 .seat.open .disc .nm { font-family: "Alegreya Sans", sans-serif; font-size: 2.3cqi; font-style: italic; }
@@ -73,6 +73,14 @@ h3 { margin: 6px 0 0; font-family: var(--font-display); font-weight: 400; font-s
 .join input { font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, .3); color: var(--fg); width: min(320px, 100%); text-align: center; }
 .join .btn { display: inline-block; padding: 12px 22px; border-radius: 999px; background: #25d366; color: #0b2a17; font-weight: 800; font-size: 1.1rem; text-decoration: none; box-shadow: 0 3px 10px rgba(0, 0, 0, .35); }
 .join .btn:hover { filter: brightness(1.08); }
+/* Set the mood: one button for the game's music */
+.music { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; text-align: left; }
+.music .play { grid-row: span 3; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--brass); background: transparent; color: var(--brass); font-size: 1.7rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.music .play:hover, .music .play:focus-visible, .music.on .play { background: var(--brass); color: var(--bg); outline: none; }
+.music.on { border-color: var(--brass); }
+.music h2 { font-size: 1.4rem; }
+.music .by { color: var(--muted); font-size: .9rem; }
+.music .when { color: var(--muted); font-size: .95rem; }
 footer { color: var(--muted); font-size: .8rem; display: grid; justify-items: center; gap: 10px; }
 img.ccc { width: 130px; height: auto; }
 a { color: var(--brass); }
@@ -88,6 +96,12 @@ a { color: var(--brass); }
 </header>
 <section class="card" aria-label="The details">
   <div class="facts" id="facts"></div>
+</section>
+<section class="card music" id="music" aria-label="The music">
+  <button class="play" type="button" id="musicBtn" aria-label="Play the music">▶</button>
+  <h2>🎵 Set the mood</h2>
+  <span class="when">The music that plays while the town gathers and through each day: <i>Eclipse Legion</i>.</span>
+  <span class="by">by vitalezzz (public domain, CC0) · <a href="https://opengameart.org/content/eclipse-legion" target="_blank" rel="noopener">source</a></span>
 </section>
 <section class="card newbie" aria-label="New to the game?">
   <h2>🌱 New to the game?</h2>
@@ -161,6 +175,23 @@ if (EVENT.whatsapp && taken < n) {
 document.getElementById("scriptName").textContent = `The characters: ${sc.name}`;
 document.getElementById("chars").innerHTML = TEAMS.map(t => `<h3 class="t-${t}">${TEAM_LABEL[t]}</h3><div class="chars">${sc.roles[t].map(([name, , text]) =>
   `<div class="char"><div class="disc tf">${tokenFace(name)}</div><div><b class="t-${t}">${esc(name)}</b><p>${esc(text)}</p></div></div>`).join("")}</div>`).join("");
+</script>
+<script>
+// Set the mood: plays only when tapped, and keeps playing on an iPhone or iPad with the silent switch on.
+(() => {
+  const btn = document.getElementById("musicBtn"), card = document.getElementById("music");
+  let player = null;
+  const paint = () => { const on = player && !player.paused; card.classList.toggle("on", on); btn.textContent = on ? "⏸" : "▶"; btn.setAttribute("aria-label", on ? "Pause the music" : "Play the music"); };
+  btn.addEventListener("click", () => {
+    if (!player) {
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+      player = new Audio("audio/botc/day.mp3?v=" + (window.APP_V || 1));
+      player.loop = true;
+      ["play", "pause", "ended"].forEach(ev => player.addEventListener(ev, paint));
+    }
+    if (player.paused) player.play().catch(() => {}); else player.pause();
+  });
+})();
 </script>
 </body>
 </html>
