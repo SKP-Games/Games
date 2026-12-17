@@ -183,6 +183,10 @@ A note-taker for a player at a face-to-face game, for the quiet chats around the
 - **📋 Summary** gathers it **by player** (what they say they are, what they told you, and when they died or were executed) or **by day** (who died in the night, each conversation in order, then who was executed). **📋 Copy** puts it on the clipboard as text. Your own nights are folded away at the top of By player (tap to show), and at the end of the copied text. It doesn't show what others said about a player, so you spot those links yourself.
 - **⚙️ Setup**: the players in seat order (or copied from Table Notes or Online Notes), which one is you, the script, and **Add a script** from a script's JSON link (botc-scripts links work), its pasted text or a downloaded file. **New game** clears the notes, your nights, deaths and executions but keeps the players and script.
 
+## Simon's Birthday
+
+An event page for Simon's birthday game of *Blood on the Clocktower* (Trouble Brewing). Open `birthday.html` (or **Simon's Birthday** in the Clocktower menu, `botc.html`). It shows when and where (or "To be confirmed"), the script, how many seats are taken, and the Grimoire as it stands: 12 seats round the circle, seat 1 at the top going clockwise, with a name on each seat that's taken and a dashed "Open seat" on the rest. The middle shows how many have signed up and what the mix of characters would be (Townsfolk, Outsiders, Minions, Demon) for that many players, or for 12 until there are at least 5. Below it are all the Trouble Brewing characters with what they do. Nothing goes online: to change the details or add names, edit the `EVENT` and `SEATS` lists at the top of the page's script (an empty name is an open seat).
+
 ## Casebook
 
 A thinking tool for a player, for working out what's really going on. Open `casebook.html` (or **Casebook** in the Clocktower menu, `botc.html`). It sorts what you know the way critical realism does, in three layers, and adds retroduction. It never says who the Demon is: you make the judgements. Nothing goes online: it's all kept on the device.
