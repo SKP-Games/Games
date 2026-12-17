@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1027">
+<link rel="icon" type="image/png" href="img/icon-180.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<title>Soundtrack · Blood on the Clocktower apps</title>
+<script>window.APP_V = 244;</script>
+<script src="update.js?v=244"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root {
+  --bg: #1a1027; --surface: #271a3a; --line: #4b3768; --fg: #efe8f7; --muted: #b4a5ca; --brass: #d9b45a; --track: #3a2a52;
+  --felt: radial-gradient(circle at 50% 30%, #3b2858 0%, #241634 62%, #1a1027 100%);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f3eef9; --surface: #ffffff; --line: #dfd3ec; --fg: #251a35; --muted: #6c5b84; --brass: #94701f; --track: #e6dcf1; --felt: radial-gradient(circle at 50% 30%, #ffffff 0%, #ece3f6 70%, #e2d6f0 100%); color-scheme: light; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--felt); background-color: var(--bg); color: var(--fg); font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; display: grid; justify-items: center; padding: clamp(16px, 4vw, 40px) clamp(12px, 4vw, 32px) 40px; }
+main { width: min(720px, 100%); display: grid; gap: 18px; }
+.back { justify-self: start; color: var(--muted); text-decoration: none; font-weight: 700; }
+.back:hover { color: var(--brass); }
+h1 { margin: 0; text-align: center; font-family: "IM Fell English SC", Georgia, serif; font-weight: 400; color: var(--brass); font-size: clamp(2.2rem, 7vw, 3.2rem); }
+.intro { margin: 0; text-align: center; color: var(--muted); }
+.tracks { display: grid; gap: 14px; }
+.track { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+.track.on { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); }
+.play { grid-row: span 3; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--brass); background: transparent; color: var(--brass); font-size: 1.7rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.play:hover, .play:focus-visible { background: var(--brass); color: var(--bg); outline: none; }
+.track.on .play { background: var(--brass); color: var(--bg); }
+.when { font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.track h2 { margin: 0; font-family: "IM Fell English SC", Georgia, serif; font-weight: 400; font-size: 1.5rem; color: var(--brass); line-height: 1.1; }
+.by { font-size: .9rem; color: var(--muted); }
+.by a { color: inherit; }
+.bar { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; font-size: .85rem; color: var(--muted); margin-top: 6px; }
+input[type=range] { width: 100%; accent-color: var(--brass); }
+.note { margin: 0; text-align: center; color: var(--muted); font-size: .9rem; }
+footer { display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--muted); font-size: .8rem; margin-top: 8px; }
+footer a { color: inherit; }
+img.ccc { width: 130px; max-width: 45%; height: auto; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="botc.html">← Clocktower apps</a>
+  <h1>Soundtrack</h1>
+  <p class="intro">The music the Town Square TV plays through a game. Tap ▶ to play a track; tap again to pause. One plays at a time.</p>
+  <div class="tracks" id="tracks"></div>
+  <p class="note">All the music is in the public domain (CC0). Thank you to the composers.</p>
+  <footer><img class="ccc" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><span><i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Unofficial fan-made tools. <a href="privacy.html">Privacy notice</a></span></footer>
+</main>
+<script>
+// The Town Square's tracks (audio/botc/, credited in CREDITS.md there), in the order a game meets them.
+const TRACKS = [
+  { file: "day", when: "Waiting to start · dawn · the day · game over", title: "Eclipse Legion", by: "vitalezzz", url: "https://opengameart.org/content/eclipse-legion", len: 232 },
+  { file: "nominations", when: "Nominations and votes", title: "Judge & Jury", by: "iamoneabe", url: "https://opengameart.org/content/judge-jury", len: 144 },
+  { file: "night", when: "Night", title: "Determined Pursuit", by: "Emma_MA", url: "https://opengameart.org/content/determined-pursuit-epic-orchestra-loop", len: 108 },
+  { file: "good-wins", when: "Good wins", title: "The Ancient Legend", by: "vitalezzz", url: "https://opengameart.org/content/the-ancient-legend", len: 131 },
+  { file: "evil-wins", when: "Evil wins", title: "The Final Boss", by: "Umplix", url: "https://opengameart.org/content/the-final-bosscutscene", len: 112 }
+];
+const V = window.APP_V || 1;
+// Keep playing on an iPhone or iPad with the ring/silent switch on.
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+// One player for the page (Safari plays only one at a time anyway).
+const player = new Audio();
+player.preload = "none";
+let cur = -1, seeking = false;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const box = document.getElementById("tracks");
+box.innerHTML = TRACKS.map((t, i) => `
+  <section class="track" id="tr${i}">
+    <button class="play" type="button" data-i="${i}" aria-label="Play ${esc(t.title)}">▶</button>
+    <span class="when">${esc(t.when)}</span>
+    <h2>${esc(t.title)}</h2>
+    <span class="by">by ${esc(t.by)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">source</a></span>
+    <div class="bar"><span class="pos">0:00</span><input type="range" min="0" max="${t.len}" step="1" value="0" data-i="${i}" aria-label="Position in ${esc(t.title)}"><span class="len">${mmss(t.len)}</span></div>
+  </section>`).join("");
+const el = i => document.getElementById("tr" + i);
+function paint() {
+  TRACKS.forEach((t, i) => {
+    const on = i === cur && !player.paused, b = el(i).querySelector(".play");
+    el(i).classList.toggle("on", on);
+    b.textContent = on ? "⏸" : "▶";
+    b.setAttribute("aria-label", (on ? "Pause " : "Play ") + t.title);
+  });
+}
+function tick() {
+  if (cur < 0) return;
+  const r = el(cur).querySelector("input"), d = player.duration;
+  if (isFinite(d) && d > 0) { r.max = Math.round(d); el(cur).querySelector(".len").textContent = mmss(d); }
+  if (!seeking) r.value = player.currentTime;
+  el(cur).querySelector(".pos").textContent = mmss(player.currentTime);
+}
+function load(i) {
+  if (cur >= 0 && cur !== i) { const r = el(cur).querySelector("input"); r.value = 0; el(cur).querySelector(".pos").textContent = "0:00"; }
+  cur = i;
+  player.src = "audio/botc/" + TRACKS[i].file + ".mp3?v=" + V;
+}
+function toggle(i) {
+  if (i === cur && !player.paused) { player.pause(); return; }
+  if (i !== cur) load(i);
+  player.play().catch(() => {});
+}
+box.addEventListener("click", e => { const b = e.target.closest(".play"); if (b) toggle(+b.dataset.i); });
+box.addEventListener("input", e => {
+  const r = e.target.closest("input[type=range]"); if (!r) return;
+  const i = +r.dataset.i; seeking = true;
+  el(i).querySelector(".pos").textContent = mmss(r.value);
+});
+box.addEventListener("change", e => {
+  const r = e.target.closest("input[type=range]"); if (!r) return;
+  const i = +r.dataset.i, at = +r.value; seeking = false;
+  if (i !== cur) { load(i); player.play().catch(() => {}); }
+  const go = () => { try { player.currentTime = at; } catch (x) {} };
+  if (player.readyState >= 1) go(); else player.addEventListener("loadedmetadata", go, { once: true });
+});
+["play", "pause", "ended"].forEach(ev => player.addEventListener(ev, paint));
+["timeupdate", "loadedmetadata", "seeked"].forEach(ev => player.addEventListener(ev, tick));
+player.addEventListener("ended", () => { player.currentTime = 0; tick(); });
+</script>
+</body>
+</html>
