@@ -26,7 +26,23 @@ function gameMusic(o) {
   const [btn, vol, now] = box.children;
   vol.value = Math.round(M.vol * 100);
   // The mixer: made (or woken) by a tap, as phones and tablets require
+  // iPads and iPhones mute this kind of web music when they're on silent (the 🔕 bell), even while it says it's playing.
+  // Asking for "playback" (as a music app does) lets it play anyway: newer iPads take the setting; older ones switch over
+  // once an ordinary, unmixed sound is playing, so a silent one is kept looping quietly in the background.
+  let quiet = null;
+  function unmute() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
+    if (!/iP(ad|hone|od)|Macintosh/.test(navigator.userAgent) || !("ontouchend" in document)) return;
+    if (!quiet) {
+      const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+      quiet = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" }))); quiet.loop = true; quiet.setAttribute("x-webkit-airplay", "deny");
+    }
+    if (quiet.paused) quiet.play().catch(() => {});
+  }
   function mixer() {
+    unmute();
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!M.ctx && AC) { try { M.ctx = new AC(); } catch (e) { M.ctx = null; } }
     if (M.ctx && M.ctx.state !== "running" && M.ctx.state !== "closed") M.ctx.resume().catch(() => {});   // "suspended", or "interrupted" on iPads and iPhones
@@ -63,6 +79,7 @@ function gameMusic(o) {
   }
   function apply() {
     const key = M.want && o.tracks[M.want] ? M.want : null, paused = M.paused;
+    if (!M.on && quiet && !quiet.paused) quiet.pause();
     if (!M.on || !key) { if (M.cur) { const t = M.cur; M.cur = null; M.key = null; fade(t, 0, 700, () => { if (M.cur !== t) t.el.pause(); }); } return ui(); }
     if (key !== M.key) {
       const old = M.cur; if (old) fade(old, 0, 1500, () => { if (M.cur !== old) old.el.pause(); });
