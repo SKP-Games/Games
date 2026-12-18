@@ -240,6 +240,10 @@ label.field { display: grid; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .news.fx { animation-duration: .8s; transform: none; } }
 .draw[class*="tint-"] .charchip { font-size: clamp(1.4rem, 3.4vw, 1.9rem); min-width: 170px; padding: 14px 22px; }
 .draw[class*="tint-"] .charchip .ico { font-size: clamp(3rem, 8vw, 4.4rem); }
+/* Several characters (the Demon's bluffs, the Dreamer's two): three to a row, so the screen doesn't get long on a phone */
+.draw[class*="tint-"] .chars { max-width: 620px; margin-left: auto; margin-right: auto; }
+.draw[class*="tint-"] .chars .charchip { flex: 0 1 calc((100% - 20px) / 3); min-width: 0; padding: 10px 4px; font-size: clamp(.95rem, 4vw, 1.5rem); line-height: 1.15; text-align: center; overflow-wrap: break-word; }
+.draw[class*="tint-"] .chars .charchip .ico { font-size: clamp(2.2rem, 10vw, 3.6rem); }
 .draw[class*="tint-"] .pickgrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
 .draw[class*="tint-"] .pick { min-height: 90px; font-size: clamp(1.5rem, 3.6vw, 2rem); }
 .draw[class*="tint-"] .answer { font-size: clamp(6rem, 24vw, 10rem); }

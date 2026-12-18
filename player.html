@@ -226,6 +226,10 @@ label.field, .field { display: grid; gap: 6px; }
 .night-ov .nmchip { font-family: var(--font-display); font-size: clamp(2rem, 8vw, 3rem); background: var(--surface); border: 3px solid var(--brass); border-radius: 14px; padding: 6px 20px; }
 .night-ov .charchip { display: grid; justify-items: center; gap: 2px; background: var(--parch); color: var(--parch-ink); border: 0; border-radius: 14px; padding: 12px 18px; font-weight: 800; font-size: 1.4rem; min-width: 140px; }
 .night-ov .charchip .ico { font-size: 3rem; line-height: 1.1; }
+/* Several characters (the Demon's bluffs, the Dreamer's two): three to a row, so the screen doesn't get long on a phone */
+.night-ov .chars { max-width: 620px; margin-left: auto; margin-right: auto; }
+.night-ov .chars .charchip { flex: 0 1 calc((100% - 20px) / 3); min-width: 0; padding: 10px 4px; font-size: clamp(.95rem, 4vw, 1.5rem); line-height: 1.15; text-align: center; overflow-wrap: break-word; }
+.night-ov .chars .charchip .ico { font-size: clamp(2.2rem, 10vw, 3.6rem); }
 .night-ov .answer { font-weight: 800; font-size: clamp(5rem, 26vw, 9rem); line-height: 1; color: var(--brass); }
 .night-ov .answer.small { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.4rem, 10vw, 3.6rem); }
 .night-ov .answer.evil-t { color: #ff6b81; }
