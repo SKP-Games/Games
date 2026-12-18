@@ -113,7 +113,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=256) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=257) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -133,9 +133,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=256) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=257) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=256) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=257) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -240,6 +240,10 @@ label.field { display: grid; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .news.fx { animation-duration: .8s; transform: none; } }
 .draw[class*="tint-"] .charchip { font-size: clamp(1.4rem, 3.4vw, 1.9rem); min-width: 170px; padding: 14px 22px; }
 .draw[class*="tint-"] .charchip .ico { font-size: clamp(3rem, 8vw, 4.4rem); }
+/* Several characters (the Demon's bluffs, the Dreamer's two): three to a row, so the screen doesn't get long on a phone */
+.draw[class*="tint-"] .chars { max-width: 620px; margin-left: auto; margin-right: auto; }
+.draw[class*="tint-"] .chars .charchip { flex: 0 1 calc((100% - 20px) / 3); min-width: 0; padding: 10px 4px; font-size: clamp(.95rem, 4vw, 1.5rem); line-height: 1.15; text-align: center; overflow-wrap: break-word; }
+.draw[class*="tint-"] .chars .charchip .ico { font-size: clamp(2.2rem, 10vw, 3.6rem); }
 .draw[class*="tint-"] .pickgrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
 .draw[class*="tint-"] .pick { min-height: 90px; font-size: clamp(1.5rem, 3.6vw, 2rem); }
 .draw[class*="tint-"] .answer { font-size: clamp(6rem, 24vw, 10rem); }
@@ -312,12 +316,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 256;</script>
-<script src="update.js?v=256"></script>
-<script src="characters.js?v=256"></script>
+<script>window.APP_V = 257;</script>
+<script src="update.js?v=257"></script>
+<script src="characters.js?v=257"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=256"></script>
+<script src="net.js?v=257"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -1457,9 +1461,9 @@ function winCheck(ctx = {}) {
   if (live.length <= 2) return { winner: "evil", reason: "Only 2 players are left alive." };
   if (ctx.noExec && inPlay().some(q => roleOf(q) === "Vortox" && alive(q))) return { winner: "evil", reason: "Nobody was executed while the Vortox is alive." };
   if (ctx.noExec && live.length === 3 && live.some(q => roleOf(q) === "Mayor" && !unreliable(q).length)) return { winner: "good", reason: "Only 3 players are alive, nobody was executed, and the Mayor is alive." };
-  // Down to the final 3 with no execution and no Mayor: the Demon kills tonight and only 2 are left, so evil wins now
-  // (with a drunk or poisoned Mayor still alive, the game goes on and the Storyteller decides)
-  if (ctx.noExec && live.length === 3 && !live.some(q => roleOf(q) === "Mayor")) return { winner: "evil", reason: "Only 3 players are alive and nobody was executed, so the Demon wins tonight." };
+  // Down to the final 3 with no execution and no working Mayor (dead, drunk or poisoned): the Demon kills tonight
+  // and only 2 are left, so evil wins now
+  if (ctx.noExec && live.length === 3) return { winner: "evil", reason: "Only 3 players are alive and nobody was executed, so the Demon wins tonight." };
   return null;
 }
 // Stop the game when someone has won. before is the state to go back to. The winner is only the app's suggestion:
@@ -1730,6 +1734,8 @@ function storyHtml() {
     return `the ${esc(r === "Drunk" && S.drawn[q] && S.drawn[q].shown ? S.drawn[q].shown : r)}`; // the Drunk keeps their secret
   };
   const known = q => { shown.add(q); return ""; };
+  // A character the story gives away as it happens (the Virgin, the Slayer): their name is a TV button too
+  const own = q => { shown.add(q); return rn(q); };
   // "Looking back, Dad had been busy: they poisoned Sophie on Night 1 and Mum on Night 2."
   const flashback = q => {
     const list = deeds[q] || [];
@@ -1774,7 +1780,7 @@ function storyHtml() {
         const evil = alignOf(r.role) === "evil" || r.role === "Lunatic";
         if (evil && !shown.has(r.pid)) { // keep the evil team's secrets for later
           for (const [verb, obj] of evilDeed(r)) (deeds[r.pid] = deeds[r.pid] || []).push({ n: ph.n, verb, obj });
-          for (const k of r.kills || []) if (!k.died && k.why && SAVE_WORDS(k.why)) saves.push(`The Demon came for ${ref(k.pid, r.roles)} in the night, but ${SAVE_WORDS(k.why)}.`);
+          for (const k of r.kills || []) if (!k.died && k.why && SAVE_WORDS(k.why)) saves.push(`The Demon came for ${nm(k.pid)} in the night, but ${SAVE_WORDS(k.why)}.`);
           continue;
         }
         // Skip what a character learns or does again, unchanged
@@ -1793,9 +1799,9 @@ function storyHtml() {
     } else {
       H(`Day ${ph.n}`);
       const lines = [ph.n === 1 ? "The first day dawned, and the town began to talk, and to suspect." : DAY_OPEN[(ph.n - 2) % DAY_OPEN.length]];
-      for (const x of ph.shots) lines.push(`${nm(x.by)} stood up, claimed to be the Slayer, and shot at ${nm(x.at)}.${x.died ? ` ${nm(x.at)} fell dead!${reveal(x.at, ph.roles[x.at])} ${nm(x.by)} really was the Slayer.${known(x.by)}` : " Nothing happened."}`);
-      for (const n of ph.noms) lines.push(n.virgin === "executed" ? `${nm(n.by)} nominated ${nm(n.of)}, who turned out to be the Virgin, and ${nm(n.by)}, a Townsfolk, was executed on the spot!${reveal(n.by, ph.roles[n.by])}${known(n.of)}`
-        : `${nm(n.by)} nominated ${nm(n.of)}, and ${plural(n.count, "hand")} ${n.count === 1 ? "was" : "were"} raised${n.need ? (n.count >= n.need ? ", enough to put them on the block" : ", not enough") : ""}.${n.virgin === "nothing" ? ` ${nm(n.of)} was the Virgin, but nothing happened.${known(n.of)}` : ""}`);
+      for (const x of ph.shots) lines.push(`${nm(x.by)} stood up, claimed to be the Slayer, and shot at ${nm(x.at)}.${x.died ? ` ${nm(x.at)} fell dead!${reveal(x.at, ph.roles[x.at])} ${own(x.by)} really was the <b class="t-townsfolk">Slayer</b>.` : " Nothing happened."}`);
+      for (const n of ph.noms) lines.push(n.virgin === "executed" ? `${nm(n.by)} nominated ${own(n.of)}, who turned out to be the <b class="t-townsfolk">Virgin</b>, and ${nm(n.by)}, a Townsfolk, was executed on the spot!${reveal(n.by, ph.roles[n.by])}`
+        : `${nm(n.by)} nominated ${nm(n.of)}, and ${plural(n.count, "hand")} ${n.count === 1 ? "was" : "were"} raised${n.need ? (n.count >= n.need ? ", enough to put them on the block" : ", not enough") : ""}.${n.virgin === "nothing" ? ` ${own(n.of)} was the <b class="t-townsfolk">Virgin</b>, but nothing happened.` : ""}`);
       const e = ph.exec;
       if (e && e.cause !== "nominated the Virgin") lines.push(e.dies ? `As the sun went down, the town executed ${nm(e.pid)}.${reveal(e.pid, ph.roles[e.pid])}` : `As the sun went down, the town executed ${nm(e.pid)}, but ${nm(e.pid)} did not die.`);
       else if (!e) lines.push(ph.noms.length ? "As the sun went down, nobody had enough votes, and nobody was executed." : "Nobody dared to nominate, and as the sun went down, nobody was executed.");
@@ -1884,13 +1890,8 @@ function storyStep(r, ref, nm) {
   const why = (r.why || []).filter(w => !/Drunk/.test(w));
   const lie = r.truth === false ? ` But that was false${why.length ? `, because ${esc(past(why[0]))}` : ""}.` : "";
   const chars = rs => listJoin(rs.map(x => `the ${esc(x)}`));
-  // Hidden evil players stay anonymous in the good team's story: "the Monk and another player"
-  const hiddenEvil = q => !/<b>/.test(ref(q, R)) && alignOf(R[q] || roleOf(q)) === "evil";
-  const refs = qs => {
-    const seen = (qs || []).filter(q => !hiddenEvil(q)).map(q => ref(q, R)), h = (qs || []).filter(hiddenEvil).length;
-    if (h) seen.push(seen.length ? (h === 1 ? "another player" : `${h} other players`) : (h === 1 ? "a player" : `${h === 2 ? "two" : h} players`));
-    return listJoin(seen);
-  };
+  // The players a character chose, checked or was shown, by name: "the Fortune Teller checked Bill and Ben"
+  const refs = qs => listJoin((qs || []).map(nm));
   if (r.key === "MINION") return "The Minions opened their eyes, and saw who their Demon was.";
   if (r.key === "DEMON") return bluffsOn() ? `In turn, the Demon learnt who their Minions were, and was given three characters to bluff as: ${chars(bluffList())}.` : "In turn, the Demon learnt who their Minions were.";
   if (r.key === "TOLD") return `In the dark, ${ref(r.pid, { ...R, [r.pid]: S.start && S.start[r.pid] || r.role })} was woken and told they were now the ${esc(r.now || r.role)}.`;
@@ -1903,23 +1904,23 @@ function storyStep(r, ref, nm) {
   }
   if (a.info === "yesno") return `${who} asked, “${esc(sayOf(a))}” and was told ${I.yes ? "Yes" : "No"}.${lie}`;
   if (a.info === "undertaker") return `${who} learnt that the player executed that day was the ${esc(I.role)}.${lie}`;
-  if (a.info === "sage") return `${who}, killed by the Demon, learnt it was one of two players.${lie}`;
-  if (a.info === "pair") return I.none ? `${who} learnt there were no Outsiders in play.${lie}` : `${who} was shown two players, and learnt that one of them was the ${esc(I.role)}.${lie}`;
+  if (a.info === "sage") return `${who}, killed by the Demon, learnt it was ${(I.pids || []).map(nm).join(" or ") || "one of two players"}.${lie}`;
+  if (a.info === "pair") return I.none ? `${who} learnt there were no Outsiders in play.${lie}` : `${who} was shown ${refs(I.pids)}, and learnt that one of them was the ${esc(I.role)}.${lie}`;
   if (a.info === "outsiders") return `${who} learnt which Outsiders were in play: ${I.roles && I.roles.length ? chars(I.roles) : "none"}.${lie}`;
   if (a.info === "grandchild") return `${who} met their grandchild, ${refs([I.pid])}.${lie}`;
-  if (a.info === "twin") return `${who} and their twin, ${ref(I.pid, R)}, learnt who each other were.`;
+  if (a.info === "twin") return `${who} and their twin, ${nm(I.pid)}, learnt who each other were.`;
   if (a.info === "grim") return `${who} crept a look at the Grimoire.`;
-  if (a.st === "moonchild") return r.stKilled ? `${cap(ref(r.stKilled, R))} died: the Moonchild's choice had fallen on a good player.` : "";
-  if (a.st) return r.stKilled ? `${cap(ref(r.stKilled, R))} died${a.st === "gossip" ? ", because the Gossip's words that day had been true" : ": the Tinker's luck ran out"}.` : "";
+  if (a.st === "moonchild") return r.stKilled ? `${nm(r.stKilled)} died: the Moonchild's choice had fallen on a good player.` : "";
+  if (a.st) return r.stKilled ? `${nm(r.stKilled)} died${a.st === "gossip" ? ", because the Gossip's words that day had been true" : ": the Tinker's luck ran out"}.` : "";
   if (r.skipped) return a.kill ? `${who} chose to kill no-one.` : `${who} chose not to use their ability.`;
   if (a.fake) return `${who} chose to kill ${refs(r.picks)}… but nothing happened.`;
   const verb = STORY_VERB[r.seen && r.seen !== r.role ? r.seen : r.role] || "chose";
   let t = r.key === "Cerenovus" ? `${who} made ${refs(r.picks)} mad about being the ${esc(r.char)}`
-    : r.key === "Pit-Hag" ? `${who} turned ${ref(r.picks[0], R)} into the ${esc(r.char)}`
+    : r.key === "Pit-Hag" ? `${who} turned ${nm(r.picks[0])} into the ${esc(r.char)}`
     : r.key === "Gambler" ? `${who} gambled that ${refs(r.picks)} was the ${esc(r.char)}`
     : r.key === "Philosopher" ? `${who} chose to gain the ability of the ${esc(r.char)}`
     : r.key === "Courtier" ? `${who} chose the ${esc(r.char)}, to make them drunk`
-    : r.key === "Ravenkeeper" ? `With their last breath, ${ref(r.pid, R)} pointed at a player`
+    : r.key === "Ravenkeeper" ? `With their last breath, ${ref(r.pid, R)} pointed at ${refs(r.picks)}`
     : r.key === "Butler" ? `${who} chose ${refs(r.picks)} as their master`
     : `${who} ${verb} ${refs(r.picks)}`;
   if (a.result === "ft") t += `, and was told ${r.answer ? "Yes: one of them was the Demon" : "No"}`;
@@ -1935,11 +1936,11 @@ function storyStep(r, ref, nm) {
   const ks = r.kills || [];
   if (ks.length === 1 && ks[0].died && !ks[0].jump && !ks[0].instead && !(ks[0].pid === r.pid && r.starpass) && !["Pukka", "Gambler"].includes(r.key)) return t.slice(0, -1) + ", killing them.";
   for (const k of ks) {
-    if (k.jump) t += ` ${cap(ref(k.pid, R))} was an Outsider: the Fang Gu jumped into them, and the old Fang Gu died in their place.`;
+    if (k.jump) t += ` ${nm(k.pid)} was an Outsider: the Fang Gu jumped into them, and the old Fang Gu died in their place.`;
     else if (k.died && k.pid === r.pid && r.starpass) t += (r.roles || {})[r.starpass] === "Recluse" ? ` The Imp died by their own hand. With no Minion left, ${ref(r.starpass, R) === "the Recluse" ? "the Recluse" : `${ref(r.starpass, R)}, the Recluse,`} rose as the new Imp, though still good.` : " The Imp died by their own hand, and a Minion rose as the new Imp.";
-    else if (k.died && k.instead) t += ` But the Mayor's luck held, and ${ref(k.instead, R)} died instead.`;
-    else if (k.died) t += r.key === "Gambler" ? " They guessed wrong, and died." : ` ${r.key === "Pukka" ? `The poison took ${ref(k.pid, R)}` : `${cap(ref(k.pid, R))} died`}.`;
-    else if (k.why) t += ` But ${ref(k.pid, R)} survived: ${esc(k.why)}.`;
+    else if (k.died && k.instead) t += ` But the Mayor's luck held, and ${nm(k.instead)} died instead.`;
+    else if (k.died) t += r.key === "Gambler" ? " They guessed wrong, and died." : ` ${r.key === "Pukka" ? `The poison took ${nm(k.pid)}` : `${nm(k.pid)} died`}.`;
+    else if (k.why) t += ` But ${nm(k.pid)} survived: ${esc(k.why)}.`;
   }
   return t;
 }
