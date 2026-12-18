@@ -111,7 +111,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=249) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=250) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -131,9 +131,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=249) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=250) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=249) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=250) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -180,6 +180,10 @@ label.field { display: grid; gap: 6px; }
 .story-text { font-size: 1.15rem; line-height: 1.6; max-width: 70ch; }
 .story-text h3 { margin: 18px 0 4px; font-family: var(--font-display); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 1.4rem; color: var(--brass); }
 .story-text p { margin: 0 0 10px; }
+.tv-nm { font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px dashed var(--brass); padding: 0 1px; margin: 0; cursor: pointer; border-radius: 0; }
+.tv-nm:hover, .tv-nm:focus-visible { background: rgba(217, 180, 90, .15); outline: none; }
+.tv-nm.on { border-bottom-style: solid; }
+.tv-nm .tvi { font-size: .7em; margin-left: .2em; vertical-align: .15em; }
 .trav-btn[aria-pressed="true"] { background: var(--brass); color: var(--on-brass); border-color: var(--brass); }
 .trav-row { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .trav-row:last-child { border-bottom: 0; }
@@ -306,12 +310,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 249;</script>
-<script src="update.js?v=249"></script>
-<script src="characters.js?v=249"></script>
+<script>window.APP_V = 250;</script>
+<script src="update.js?v=250"></script>
+<script src="characters.js?v=250"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=249"></script>
+<script src="net.js?v=250"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -1482,7 +1486,7 @@ function overHtml() {
   const o = S.over;
   if (ui.story) return `<section class="card story">
       <div class="row"><h2 style="margin-right:auto">📜 The Storyteller's script</h2><button class="btn" data-act="story-copy">Copy as text</button><button class="btn" data-act="story">Close</button></div>
-      <p class="hint">Read this out at the reveal. It tells the whole game, then who everyone really was.</p>
+      <p class="hint">Read this out at the reveal. It tells the whole game, then who everyone really was.${S.townOn ? " Tap a name with 📺 as you read it out, and their character flashes up on the TV." : ""}</p>
       <div class="story-text">${storyHtml()}</div>
       <div class="row"><span class="spacer"></span><button class="btn" data-act="story">Close</button></div>
     </section>`;
@@ -1709,6 +1713,9 @@ function storyHtml() {
   const said = {};         // the last thing each info character learnt, so repeats can be skipped
   let nights = 0;
   const nm = q => `<b>${esc(nameOf(q))}</b>`;
+  // Where a character is revealed, the name is a button: tap it as you read it out, and it flashes up on the Town Square
+  const tv = S.townOn && S.over;
+  const rn = q => tv ? `<button class="tv-nm ${(S.revealed || []).includes(q) ? "on" : ""}" data-act="story-show" data-pid="${q}" aria-label="Show ${esc(nameOf(q))} on the TV"><b>${esc(nameOf(q))}</b><span class="tvi" aria-hidden="true">📺</span></button>` : nm(q);
   // A player as the story may name them: by character until revealed, by name after
   const ref = (q, roles) => {
     if (shown.has(q)) return nm(q);
@@ -1741,7 +1748,7 @@ function storyHtml() {
     if (shown.has(q)) return "";
     shown.add(q);
     const d = S.drawn[q], evil = alignOf(role) === "evil";
-    return ` ${nm(q)} was the <b class="t-${teamOf(role)}">${esc(role)}</b>${["Drunk", "Marionette"].includes(role) && d && d.shown ? `, who believed they were the ${esc(d.shown)}` : ""}${evil ? "!" + flashback(q) : "."}`;
+    return ` ${rn(q)} was the <b class="t-${teamOf(role)}">${esc(role)}</b>${["Drunk", "Marionette"].includes(role) && d && d.shown ? `, who believed they were the ${esc(d.shown)}` : ""}${evil ? "!" + flashback(q) : "."}`;
   };
   const chron = [...(S.chron || [])];
   if (S.step === "day" && S.day && !chron.some(c => c.type === "day" && c.n === S.day.n)) chron.push(dayRecord());
@@ -1796,7 +1803,7 @@ function storyHtml() {
   const evil = ids.filter(q => sideOf(q) === "evil");
   if (good.length) {
     H("The town");
-    const who = good.map(q => { known(q); const d = S.drawn[q]; return `${nm(q)} was the <b class="t-${teamOf(d.role)}">${esc(d.role)}</b>${d.role === "Drunk" && d.shown ? ` (who believed they were the ${esc(d.shown)})` : ""}${d.role === "Lunatic" ? ` (who believed they were the ${esc(d.shown)}${flashback(q).replace(/^ Looking back, <b>[^<]*<\/b> had been busy: they/, ", and")})` : ""}`; });
+    const who = good.map(q => { known(q); const d = S.drawn[q]; return `${rn(q)} was the <b class="t-${teamOf(d.role)}">${esc(d.role)}</b>${d.role === "Drunk" && d.shown ? ` (who believed they were the ${esc(d.shown)})` : ""}${d.role === "Lunatic" ? ` (who believed they were the ${esc(d.shown)}${flashback(q).replace(/^ Looking back, <b>[^<]*<\/b> had been busy: they/, ", and")})` : ""}`; });
     const alive = good.filter(q => !S.dead[q]).length;
     P(`Let's meet the rest of the good team. ${listJoin(who)}. ${alive === good.length ? (good.length > 1 ? "All of them survived." : "They survived.") : ""}`);
   }
@@ -1808,8 +1815,8 @@ function storyHtml() {
     const role = `<b class="t-${teamOf(roleOf(q))}">${esc(roleOf(q))}</b>`;
     if (shown.has(q)) return `${nm(q)} was the ${role}${was}, as we found out.`;
     shown.add(q);
-    if (q === lastDemon) return `And the Demon, who has been among you all along… ${nm(q)}, the ${role}${was}!${flashback(q)}${S.dead[q] ? "" : " And they survived the whole game."}`;
-    return `${nm(q)} was the ${role}${was}.${flashback(q)}${S.dead[q] ? "" : " They survived."}`;
+    if (q === lastDemon) return `And the Demon, who has been among you all along… ${rn(q)}, the ${role}${was}!${flashback(q)}${S.dead[q] ? "" : " And they survived the whole game."}`;
+    return `${rn(q)} was the ${role}${was}.${flashback(q)}${S.dead[q] ? "" : " They survived."}`;
   };
   if (ms.length) P(`${ms.length === 1 ? "Working in the shadows was a single Minion." : `Working in the shadows were ${ms.length} Minions.`} ${ms.map(evilLine).join(" ")}`);
   const earlier = ds.filter(q => q !== lastDemon);
@@ -1927,7 +1934,7 @@ function storyStep(r, ref, nm) {
   }
   return t;
 }
-const storyText = () => { const d = document.createElement("div"); d.innerHTML = storyHtml().replace(/<\/(p|h3)>/g, "\n\n"); return d.textContent.trim(); };
+const storyText = () => { const d = document.createElement("div"); d.innerHTML = storyHtml().replace(/<\/(p|h3)>/g, "\n\n"); d.querySelectorAll(".tvi").forEach(e => e.remove()); return d.textContent.trim(); };
 
 /* ---------- Day timer ---------- */
 // end: when it runs out (while running). left: what's left (while paused). total: what it was set to.
@@ -2581,6 +2588,8 @@ document.addEventListener("click", ev => {
     case "reveal-all": S.revealed = S.players.map(p => p.id); S.spot = null; if (S.over) S.over.big = false; S.credits = null; break;
     case "reveal-none": S.revealed = []; S.spot = null; S.credits = null; break;
     case "story": ui.story = !ui.story; break;
+    // A name tapped in the story: flash them up on the Town Square (again, if they're already revealed)
+    case "story-show": { const q = el.dataset.pid; S.revealed = [...new Set([...(S.revealed || []), q])]; S.spot = { id: q, at: Date.now() }; if (S.over) S.over.big = false; S.credits = null; break; }
     case "story-copy": {
       const text = storyText();
       (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { el.textContent = "Copied ✓"; }, () => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".story-text")); getSelection().removeAllRanges(); getSelection().addRange(r); el.textContent = "Selected: copy it now"; });
@@ -2620,7 +2629,7 @@ document.addEventListener("click", ev => {
     default: return;
   }
   render();
-  if (!["reveal-one", "reveal-all", "reveal-none", "timer-set", "timer-add", "timer-go", "timer-reset", "np-pick", "np-char", "num", "truth", "info-toggle", "side", "dead", "unrem", "vote", "reveal", "kill-set", "yn"].includes(el.dataset.act)) window.scrollTo({ top: 0 });
+  if (!["reveal-one", "story-show", "reveal-all", "reveal-none", "timer-set", "timer-add", "timer-go", "timer-reset", "np-pick", "np-char", "num", "truth", "info-toggle", "side", "dead", "unrem", "vote", "reveal", "kill-set", "yn"].includes(el.dataset.act)) window.scrollTo({ top: 0 });
 });
 document.addEventListener("input", ev => {
   const t = ev.target;
