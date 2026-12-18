@@ -7,8 +7,8 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>Soundtrack · Blood on the Clocktower apps</title>
-<script>window.APP_V = 257;</script>
-<script src="update.js?v=257"></script>
+<script>window.APP_V = 258;</script>
+<script src="update.js?v=258"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
@@ -38,6 +38,8 @@ h1 { margin: 0; text-align: center; font-family: "IM Fell English SC", Georgia, 
 .track h2 { margin: 0; font-family: "IM Fell English SC", Georgia, serif; font-weight: 400; font-size: 1.5rem; color: var(--brass); line-height: 1.1; }
 .by { font-size: .9rem; color: var(--muted); }
 .by a { color: inherit; }
+.by a.dl { color: var(--brass); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.by a.dl:hover, .by a.dl:focus-visible { text-decoration: underline; }
 .bar { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; font-size: .85rem; color: var(--muted); margin-top: 6px; }
 input[type=range] { width: 100%; accent-color: var(--brass); }
 .note { margin: 0; text-align: center; color: var(--muted); font-size: .9rem; }
@@ -50,7 +52,7 @@ img.ccc { width: 130px; max-width: 45%; height: auto; }
 <main>
   <a class="back" href="botc.html">← Clocktower apps</a>
   <h1>Soundtrack</h1>
-  <p class="intro">The music the Town Square TV plays through a game. Tap ▶ to play a track; tap again to pause. One plays at a time.</p>
+  <p class="intro">The music the Town Square TV plays through a game. Tap ▶ to play a track; tap again to pause. One plays at a time. Tap ⬇ Download to keep a copy (on an iPhone, then Share → Save to Files).</p>
   <div class="tracks" id="tracks"></div>
   <p class="note">All the music is in the public domain (CC0). Thank you to the composers.</p>
   <footer><img class="ccc" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><span><i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Unofficial fan-made tools. <a href="privacy.html">Privacy notice</a></span></footer>
@@ -80,7 +82,7 @@ box.innerHTML = TRACKS.map((t, i) => `
     <button class="play" type="button" data-i="${i}" aria-label="Play ${esc(t.title)}">▶</button>
     <span class="when">${esc(t.when)}</span>
     <h2>${esc(t.title)}</h2>
-    <span class="by">by ${esc(t.by)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">source</a></span>
+    <span class="by">by ${esc(t.by)} · <a href="${esc(t.url)}" target="_blank" rel="noopener">source</a> · <a class="dl" href="audio/botc/${t.file}.mp3?v=${V}" download="${esc(t.title)}.mp3" aria-label="Download ${esc(t.title)} (MP3)">⬇ Download</a></span>
     <div class="bar"><span class="pos">0:00</span><input type="range" min="0" max="${t.len}" step="1" value="0" data-i="${i}" aria-label="Position in ${esc(t.title)}"><span class="len">${mmss(t.len)}</span></div>
   </section>`).join("");
 const el = i => document.getElementById("tr" + i);
