@@ -54,9 +54,9 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 /* The game */
 .game { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3vmin; align-items: center; }
 @media (orientation: portrait) { .game { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; overflow: auto; } body { overflow: auto; } }
-.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=247) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=248) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=247) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=248) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
 .disc .nm { font-family: var(--font-display); font-size: calc(var(--tok) * var(--fs)); overflow-wrap: anywhere; }
 .disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; }
 .disc .rl { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
@@ -154,7 +154,28 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .spot { background: radial-gradient(circle at 50% 35%, #2a3f73 0%, #12203f 60%, #070b17 100%); }
 .spot.evil { background: radial-gradient(circle at 50% 35%, #8a1a2c 0%, #4a0c17 55%, #24050b 100%); }
 .spot p { font-size: clamp(1.6rem, 4vw, 3rem); margin: 0; }
-.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=247) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
+/* 🎬 The credits: a slow crawl up the screen, like the end of a film */
+.credits { background: radial-gradient(circle at 50% 40%, #1a1226 0%, #09060f 70%, #040207 100%); overflow: hidden; }
+.crawl { position: absolute; left: 0; right: 0; top: 100%; display: grid; justify-items: center; gap: 4.5vh; padding: 0 4vw; animation-name: crawl; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes crawl { to { transform: translateY(calc(-100% - 100vh)); } }
+.cast-h { font-size: clamp(3rem, 12vh, 9rem); line-height: 1; }
+.cast-sub { margin: -2vh 0 2vh; color: var(--muted); font-size: clamp(1.2rem, 3.4vh, 2.4rem); font-style: italic; }
+.cast-team { margin-top: 5vh; font-size: clamp(1.4rem, 4.2vh, 3rem); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.cast-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 3vw; align-items: center; width: min(100%, 1500px); font-size: clamp(1.4rem, 5vh, 3.6rem); line-height: 1.1; }
+.cast-role { text-align: right; font-family: var(--font-display); }
+.cast-role small { display: block; font-family: "Alegreya Sans", sans-serif; font-size: .5em; color: var(--muted); font-style: italic; }
+.cast-row.good .cast-role { color: #bcd4ff; } .cast-row.evil .cast-role { color: #ff9aa8; }
+.cast-ico { font-size: 1.5em; line-height: 1; }
+.cast-name { text-align: left; color: #fff; font-weight: 700; }
+.demonrev { background: radial-gradient(circle at 50% 40%, #6e1020 0%, #2c050d 60%, #0b0104 100%); }
+.demonrev p { margin: 0; font-size: clamp(1.8rem, 5vw, 3.6rem); }
+.demonrev .spot-tok { width: min(40vmin, 440px); }
+.demons.many { display: flex; flex-wrap: wrap; justify-content: center; gap: 3vh 5vw; }   /* the Demon changed hands: side by side */
+.demon { display: grid; justify-items: center; gap: 2vh; }
+.demons.many .spot-tok { width: min(30vmin, 340px); } .demons.many .dead-name { font-size: clamp(2rem, min(8vw, 12vh), 6rem); }
+.demonrev .was { font-size: clamp(1.2rem, 3.2vh, 2.2rem); color: #ffd6dc; }
+.fin .thanks { font-family: var(--font-display); color: var(--brass); }
+.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=248) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
@@ -208,12 +229,12 @@ header h1 { line-height: 0; }
 <a class="back-btn on" id="backBtn" href="botc.html">← BoTC apps</a>
 <div id="app"></div>
 <div class="corner" id="corner" hidden><span class="dot" id="dot"></span><span id="cstat"></span><button id="sheetBtn">Characters</button><button id="fsBtn">Full screen</button><button id="leaveBtn">Change code</button></div>
-<script>window.APP_V = 247;</script>
-<script src="update.js?v=247"></script>
-<script src="characters.js?v=247"></script>
-<script src="music.js?v=247"></script>
+<script>window.APP_V = 248;</script>
+<script src="update.js?v=248"></script>
+<script src="characters.js?v=248"></script>
+<script src="music.js?v=248"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=247"></script>
+<script src="net.js?v=248"></script>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -368,7 +389,7 @@ const TOWN_TRACKS = { day: ["day", "Eclipse Legion"], night: ["night", "Determin
   nominations: ["nominations", "Judge & Jury"], "good-wins": ["good-wins", "The Ancient Legend"], "evil-wins": ["evil-wins", "The Final Boss"] };
 let music = null, musicAt = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 247 });
+  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins"], v: 248 });
   if (!G) return music.set("day");   // the day's music, while the TV waits for the Storyteller
   // The Storyteller's 🎵 switch and volume: followed whenever they change it (someone at the TV can still change it here)
   if (G.music && G.music.at !== musicAt) { if (musicAt !== null || G.music.at) music.control(G.music.on, G.music.vol); musicAt = G.music.at; }
@@ -422,6 +443,7 @@ function draw() {
   $("sheetBtn").setAttribute("aria-pressed", String((G.sheet || mySheet) && m !== "over"));
   // The characters go up when the Storyteller (or someone at the TV) asks, and once everyone has their token
   if (m !== "over" && !G.announce && !G.vote && (G.sheet || mySheet || (m === "setup" && G.dealt))) { app.innerHTML = sheetHtml(); fitSheet(); return; }
+  if (m === "over" && G.winner && G.credits && G.credits.cast) { app.innerHTML = creditsHtml(); return; }
   if (m === "over" && spotOn()) {
     const r = G.roles.find(x => x.id === G.spot.id), c = CHAR[r.role] || {};
     app.innerHTML = `<div class="screen full spot ${r.side}"><div class="full-inner"><div class="dead-name">${esc(nameOf(r.id))}</div><p>was the</p>
@@ -460,6 +482,36 @@ function draw() {
   } else {
     app.innerHTML = lobbyHtml();
   }
+}
+// 🎬 The credits: the cast scrolls up (good team, Travellers, Minions), then "And the Demon was…", then the winner.
+// Timed from when this TV first saw them, so a redraw carries on where it was.
+let credFx = { key: null, start: 0, timer: 0 };
+const CAST_ORDER = ["townsfolk", "outsider", "traveller", "minion"];
+function creditsHtml() {
+  const C = G.credits;
+  if (credFx.key !== C.key) { credFx.key = C.key; credFx.start = Date.now(); }
+  const rest = C.cast.filter(c => c.team !== "demon"), demons = C.cast.filter(c => c.team === "demon");
+  const groups = CAST_ORDER.map(t => [t, rest.filter(c => c.team === t)]).filter(g => g[1].length);
+  const ROLL = Math.round((rest.length + groups.length * .6 + 3) * 2400 + 3000), DEMON = demons.length ? 9000 : 0;
+  const t = Date.now() - credFx.start, phase = C.skip ? "end" : t < ROLL ? "roll" : t < ROLL + DEMON ? "demon" : "end";
+  clearTimeout(credFx.timer);
+  if (phase !== "end") credFx.timer = setTimeout(render, (phase === "roll" ? ROLL : ROLL + DEMON) - t + 30);
+  const role = c => `${esc(c.start ? `${c.start} → ${c.role}` : c.role)}${c.shown ? `<small>who thought they were the ${esc(c.shown)}</small>` : ""}`;
+  if (phase === "roll") {
+    const row = c => `<div class="cast-row ${c.side}"><span class="cast-role">${role(c)}</span><span class="cast-ico" aria-hidden="true">${(CHAR[c.role] || {}).icon || ""}</span><span class="cast-name">${esc(nameOf(c.id))}${c.dead ? " 💀" : ""}</span></div>`;
+    return `<div class="screen full credits roll"><div class="crawl" style="animation-duration:${ROLL}ms;animation-delay:-${t}ms">
+      <h1 class="cast-h">The cast</h1><p class="cast-sub">${esc(G.script || "")}</p>
+      ${groups.map(([team, list]) => `<h2 class="cast-team">${TEAM_LABEL[team]}</h2>${list.map(row).join("")}`).join("")}</div></div>`;
+  }
+  if (phase === "demon") {
+    const dt = t - ROLL;
+    return `<div class="screen full credits demonrev"><div class="full-inner"><p class="big">And the Demon was…</p>
+      <div class="news fx demons ${demons.length > 1 ? "many" : ""}" style="animation-delay:${2600 - dt}ms">${demons.map(d => `<div class="demon"><div class="spot-tok tf evil">${tokenFace(d.role, "", "evil")}</div>
+        <div class="dead-name">${esc(nameOf(d.id))}${d.dead ? " 💀" : ""}</div>${d.start ? `<p class="was">who started as the ${esc(d.start)}</p>` : ""}</div>`).join("")}</div></div></div>`;
+  }
+  const good = G.winner === "good";
+  return `<div class="screen full win fin ${good ? "good" : "evil"}"><div class="full-inner"><div class="side" aria-hidden="true">${good ? "😇" : "😈"}</div>
+    <h1 class="won">${good ? "Good wins!" : "Evil wins!"}</h1>${G.reason ? `<p>${esc(G.reason)}</p>` : ""}<p class="thanks">Thanks for playing!</p></div></div>`;
 }
 // 📜 The script's characters and what they do: who could be in play, never who is who
 const TEAM_MANY = { townsfolk: "Townsfolk", outsider: "Outsiders", minion: "Minions", demon: "Demons" };
