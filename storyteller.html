@@ -111,7 +111,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=250) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=251) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -131,9 +131,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=250) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=251) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=250) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=251) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -310,12 +310,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 250;</script>
-<script src="update.js?v=250"></script>
-<script src="characters.js?v=250"></script>
+<script>window.APP_V = 251;</script>
+<script src="update.js?v=251"></script>
+<script src="characters.js?v=251"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=250"></script>
+<script src="net.js?v=251"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -1796,7 +1796,9 @@ function storyHtml() {
     }
   }
   const o = S.over;
-  if (o) { H("The end"); P(`<b>${o.winner === "good" ? "Good wins!" : "Evil wins!"}</b> ${esc(o.reason)}`); }
+  // The winner: a button too, for the victory screen on the TV and then the credits
+  if (o) { const w = o.winner === "good" ? "Good wins!" : "Evil wins!"; H("The end");
+    P(`${tv ? `<button class="tv-nm" data-act="story-win" aria-label="Show ${w} on the TV, then roll the credits"><b>${w}</b><span class="tvi" aria-hidden="true">📺</span></button>` : `<b>${w}</b>`} ${esc(o.reason)}`); }
   // The grand reveal: the good team first, then the evil team, the Demon last
   const ids = S.players.map(p => p.id).filter(q => S.drawn[q]);
   const good = ids.filter(q => sideOf(q) !== "evil" && !shown.has(q));
@@ -1981,7 +1983,7 @@ function publicState() {
     // Characters go out one at a time, as the Storyteller reveals them
     const shown = S.revealed || [], all = shown.length === S.players.length;
     const told = S.over.announced !== false, why = S.over.winner === S.over.suggested ? S.over.reason : "";
-    const C = told && S.credits ? { key: S.credits.at, skip: !!S.credits.skip, cast: creditsCast() } : null;
+    const C = told && S.credits ? { key: S.credits.at, skip: !!S.credits.skip, wait: S.credits.wait || 0, cast: creditsCast() } : null;
     return { ...st, mode: "over", winner: told ? S.over.winner : null, big: told && !!S.over.big, reason: told && (all || C) ? why : "", spot: S.spot || null, credits: C,
       dead: S.players.filter(p => S.dead[p.id]).map(p => p.id),
       roles: S.players.filter(p => shown.includes(p.id)).map(p => ({ id: p.id, role: roleOf(p.id), side: sideOf(p.id), dead: !!S.dead[p.id] })) };
@@ -2581,6 +2583,8 @@ document.addEventListener("click", ev => {
     case "over-announce": S.over.announced = true; S.over.big = true; break;
     case "over-big": S.over.big = !S.over.big; S.credits = null; break;
     case "credits-roll": S.credits = { at: Date.now() }; S.revealed = S.players.map(p => p.id); S.spot = null; S.over.big = false; break;
+    // From the story: the victory screen on the TV for a few seconds, then the credits roll by themselves
+    case "story-win": S.over.announced = true; S.credits = { at: Date.now(), wait: 6000 }; S.revealed = S.players.map(p => p.id); S.spot = null; S.over.big = false; break;
     case "credits-skip": if (S.credits) S.credits.skip = true; break;
     case "credits-stop": S.credits = null; break;
     case "tv-music": S.tvMusic = { ...tvMusic(), on: !tvMusic().on, at: Date.now() }; break;
@@ -2629,7 +2633,7 @@ document.addEventListener("click", ev => {
     default: return;
   }
   render();
-  if (!["reveal-one", "story-show", "reveal-all", "reveal-none", "timer-set", "timer-add", "timer-go", "timer-reset", "np-pick", "np-char", "num", "truth", "info-toggle", "side", "dead", "unrem", "vote", "reveal", "kill-set", "yn"].includes(el.dataset.act)) window.scrollTo({ top: 0 });
+  if (!["reveal-one", "story-show", "story-win", "reveal-all", "reveal-none", "timer-set", "timer-add", "timer-go", "timer-reset", "np-pick", "np-char", "num", "truth", "info-toggle", "side", "dead", "unrem", "vote", "reveal", "kill-set", "yn"].includes(el.dataset.act)) window.scrollTo({ top: 0 });
 });
 document.addEventListener("input", ev => {
   const t = ev.target;
