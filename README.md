@@ -185,7 +185,7 @@ A note-taker for a player at a face-to-face game, for the quiet chats around the
 
 ## Soundtrack
 
-Open `soundtrack.html` (or **Soundtrack** in the Clocktower menu, `botc.html`) to listen to the Town Square TV's music outside a game. Each of the six tracks has a ▶ button (tap again to pause), a bar to skip through it, what part of the game it's used for (the two winners' tracks also play under 🎬 the credits), and who wrote it. Only one plays at a time. The files are in `audio/botc/`, all CC0 and credited in `audio/botc/CREDITS.md`; if a track changes, update the `TRACKS` list at the top of the page's script too.
+Open `soundtrack.html` (or **Soundtrack** in the Clocktower menu, `botc.html`) to listen to the Town Square TV's music outside a game. Each of the six tracks has a ▶ button (tap again to pause), a bar to skip through it, what part of the game it's used for (the two winners' tracks also play under 🎬 the credits), who wrote it, and **⬇ Download**, which saves the MP3 named after the track ("Eclipse Legion.mp3"). Only one plays at a time. The files are in `audio/botc/`, all CC0 and credited in `audio/botc/CREDITS.md`; if a track changes, update the `TRACKS` list at the top of the page's script too.
 
 ## Simon's Birthday
 
