@@ -38,17 +38,21 @@ function gameMusic(o) {
   }
   const url = key => `${o.dir}${o.tracks[key][0]}.mp3${o.v ? `?v=${o.v}` : ""}`;
   const loops = key => !(o.once || []).includes(key);
-  // Downloads are kept (about 1 MB each); decoded tracks are big, so only the last three are kept
+  // Downloads are kept (about 1 MB each); decoded tracks are big, so only the last three are kept.
+  // Both are kept by file, so two names for the same file (the winner's music, and again for the credits) share them.
   const bytes = {}, decoded = new Map();
+  const fetchBytes = u => bytes[u] = bytes[u] || fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete bytes[u]; throw e; });
   function load(key) {
-    if (decoded.has(key)) { const b = decoded.get(key); decoded.delete(key); decoded.set(key, b); return b; }
-    bytes[key] = bytes[key] || fetch(url(key)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
-    const b = bytes[key].then(ab => new Promise((ok, no) => M.ctx.decodeAudioData(ab.slice(0), ok, no)));
-    b.catch(() => { decoded.delete(key); delete bytes[key]; });
-    decoded.set(key, b);
+    const u = url(key);
+    if (decoded.has(u)) { const b = decoded.get(u); decoded.delete(u); decoded.set(u, b); return b; }
+    const b = fetchBytes(u).then(ab => new Promise((ok, no) => M.ctx.decodeAudioData(ab.slice(0), ok, no)));
+    b.catch(() => { decoded.delete(u); });
+    decoded.set(u, b);
     while (decoded.size > 3) decoded.delete(decoded.keys().next().value);
     return b;
   }
+  // A track that plays once (a winner's fanfare) comes in quickly; the rest fade in gently
+  const fadeIn = key => loops(key) ? 1500 : 300;
   // A track: its volume knob, and the sound playing through it (or, with no mixer at all, a plain audio element)
   function track(key) {
     const t = { key, g: null, el: null, buf: null, src: null, playing: false, done: false, at: 0, offset: 0 };
@@ -98,7 +102,7 @@ function gameMusic(o) {
     if (key !== M.key) {
       const old = M.cur; if (old) fade(old, 0, 1500, () => drop(old));
       const t = track(key); M.cur = t; M.key = key;
-      const go = () => { if (M.cur !== t || M.paused) return; begin(t, 0); fade(t, M.vol, 1500); ui(); };
+      const go = () => { if (M.cur !== t || M.paused) return; begin(t, 0); fade(t, M.vol, fadeIn(key)); ui(); };
       if (t.el) go();
       else load(key).then(buf => { t.buf = buf; go(); }).catch(() => {});
     } else if (M.cur) {
@@ -116,6 +120,10 @@ function gameMusic(o) {
   ui();
   return {
     set(key, paused) { M.want = key; M.paused = !!paused; apply(); },
+    // Get tracks ready before they're needed, so they start straight away: downloaded, and (with decode) unpacked too
+    preload(keys, decode) {
+      keys.filter(k => o.tracks[k]).forEach(k => { if (decode && M.ctx) load(k).catch(() => {}); else fetchBytes(url(k)).catch(() => {}); });
+    },
     control(on, v) {
       if (v != null) { M.vol = Math.max(0, Math.min(100, v)) / 100; vol.value = Math.round(M.vol * 100); ls.set(o.store + "-vol", vol.value); if (M.cur && M.cur.playing) fade(M.cur, M.vol, 300); }
       if (on != null && !!on !== M.on) { M.on = !!on; M.blocked = false; ls.set(o.store + "-music", M.on ? "on" : "off"); if (M.on) mixer(); apply(); }
