@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1a1027">
+<link rel="icon" type="image/png" href="img/icon-180.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<title>The town in 3D · Blood on the Clocktower apps</title>
+<script>window.APP_V = 259;</script>
+<script src="update.js?v=259"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="net.js?v=259"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=259" } }</script>
+<style>
+/* The town in 3D: the whole screen is the town, with a few things laid over it */
+:root { --bg: #1a1027; --panel: rgba(26, 16, 39, .84); --line: #4b3768; --fg: #efe8f7; --muted: #b9abcf; --brass: #d9b45a; --good: #5b9bd5; --evil: #e0525f; --font-display: "IM Fell English SC", Georgia, serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; background: var(--bg); color: var(--fg); font-family: "Alegreya Sans", "Segoe UI", system-ui, sans-serif; }
+#view { position: fixed; inset: 0; display: block; }
+.hud { position: fixed; z-index: 5; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.top { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+.btn { font: inherit; font-weight: 800; color: var(--fg); background: #2d1f44; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-height: 40px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.primary { background: var(--brass); color: #1b1206; border-color: var(--brass); }
+.btn:disabled { opacity: .5; cursor: default; }
+.room-name { font-family: var(--font-display); color: var(--brass); font-size: 1.35rem; letter-spacing: .03em; }
+.room-who { color: var(--muted); font-size: .9rem; margin-top: 2px; max-width: 40vw; }
+.step { text-align: center; max-width: 44vw; }
+.step b { font-family: var(--font-display); font-weight: 400; color: var(--fg); font-size: 1.15rem; letter-spacing: .03em; }
+.step small { display: block; color: var(--muted); }
+.step .clock { font-variant-numeric: tabular-nums; color: var(--brass); font-weight: 800; }
+.map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 176px; padding: 6px; }
+.map span { font-size: .64rem; line-height: 1.15; text-align: center; padding: 5px 2px; border-radius: 6px; background: #2a1d3d; color: var(--muted); }
+.map span.here { background: #6c5326; color: #fbf1d6; font-weight: 800; }
+.map span i { display: block; font-style: normal; font-weight: 800; color: var(--fg); }
+.back { color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; display: inline-block; margin-top: 6px; }
+.chat { left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: min(440px, calc(100vw - 20px)); display: grid; gap: 6px; }
+.log { display: grid; gap: 4px; max-height: 32vh; overflow: hidden; align-content: end; }
+.log p { margin: 0; background: var(--panel); border-radius: 10px; padding: 5px 10px; font-size: .95rem; animation: pop .3s ease; }
+.log p b { color: var(--brass); }
+.log p.pub b { color: #f3d27e; }
+.log p.sys { color: var(--muted); font-style: italic; }
+.say { display: flex; gap: 6px; }
+.say input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--fg); background: rgba(26, 16, 39, .92); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.say input:disabled { opacity: .6; }
+@keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.stick { position: fixed; z-index: 4; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(217, 180, 90, .6); background: rgba(26, 16, 39, .35); pointer-events: none; display: none; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(217, 180, 90, .75); }
+.help { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 270px; font-size: .85rem; color: var(--muted); }
+.cover { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 20%, #3b2858 0%, #1a1027 70%); }
+.cover .card { max-width: 480px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.cover h1 { margin: 0; font-family: var(--font-display); font-weight: 400; color: var(--brass); font-size: 2.2rem; }
+.cover p { margin: 0; font-size: 1.1rem; line-height: 1.4; }
+.cover small { color: var(--muted); font-size: .8rem; }
+.cover img.ccc { width: 120px; height: auto; }
+.night-tint { position: fixed; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(5, 8, 30, .6) 100%); display: none; }
+body.night .night-tint { display: block; }
+@media (max-width: 640px) {
+  .top { gap: 6px; left: 6px; right: 6px; } .chip { padding: 5px 8px; border-radius: 10px; }
+  .map { width: 108px; gap: 2px; padding: 4px; } .map span { font-size: .5rem; padding: 2px 1px; }
+  .room-name { font-size: .92rem; } .room-who { font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; } .back { font-size: .72rem; margin-top: 3px; }
+  .step { max-width: 36vw; } .step b { font-size: .82rem; } .step small { font-size: .68rem; }
+  .help { display: none; } .log { max-height: 16vh; } .log p { font-size: .82rem; padding: 3px 8px; } .chat { left: 6px; width: calc(100vw - 12px); }
+}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div class="night-tint"></div>
+<div class="hud top">
+  <div class="chip"><div class="room-name" id="roomName">The town</div><div class="room-who" id="roomWho"></div><a class="back" href="player.html">← Player app</a></div>
+  <div class="chip step" id="step" hidden></div>
+  <div class="chip map" id="map" aria-label="Map of the town"></div>
+</div>
+<div class="hud chat">
+  <div class="log" id="log" aria-live="polite"></div>
+  <form class="say" id="sayForm" autocomplete="off"><input id="sayIn" maxlength="200" placeholder="Say something to the people here…" aria-label="Say something" enterkeyhint="send"><button class="btn primary" id="sayBtn" type="submit">Say</button></form>
+</div>
+<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys, and drag to look around. Only the people in the same place can read what you type: it's sealed so nobody else can, not even the Storyteller.</div>
+<div class="stick" id="stick"><i></i></div>
+<div class="cover" id="cover"><div class="card"><h1>The town in 3D</h1><p id="coverText">Opening the town gates…</p><div id="coverBtns"></div>
+  <img class="ccc" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><small><i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Unofficial fan-made tools.</small></div></div>
+<script type="module">
+/* ---------- The town in 3D ----------
+   For games where everyone is apart: walk round the town as an avatar, and type to whoever is in the same place.
+   The game itself runs on the Storyteller's app and the players' phones: this follows it. In the day's 💬 Private chats,
+   go anywhere and talk to whoever's there; from 🗣️ Public discussion, everyone is in their seat round the circle in the
+   Town Square, and what you type goes to everyone (📣, as on the phones and the TV). At night, everyone is at home, alone:
+   your night is on your phone.
+   Who you are comes from the Player app on this device (or a link it made for another device): your seat and its secret.
+   This window links to the Storyteller's device, which passes everyone's moves on. What you type is sealed on this device,
+   separately for each player in the same place (ECDH and AES-GCM, built into the browser), with a key only the two of you
+   can work out: the Storyteller's device passes on scrambled text it can't read, and only to players in the same place. */
+import * as THREE from "three";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Who I am: a link from the Player app (#c=CODE&p=SEAT&s=SECRET), or the Player app on this device
+const ID = (() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("c") && h.get("p") && h.get("s")) return { code: h.get("c").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5), pid: h.get("p"), secret: h.get("s") };
+  try { const L = JSON.parse(localStorage.getItem("botc-player-link")) || {}; if (L.code && L.pid && L.secret) return { code: L.code, pid: L.pid, secret: L.secret }; } catch (e) {}
+  return null;
+})();
+let G = null, gAt = 0, me = "", myName = "";
+
+/* ---------- The town: a 3 × 3 grid of places, each with a gateway to its neighbours ---------- */
+const CELL = 14, WALL_H = 4.2, WALL_T = 0.5, DOOR = 3.2;
+// [name, icon, ground colour, indoors?]
+const PLACES = [
+  [["Graveyard", "🪦", 0x3a4a33, false], ["Church", "⛪", 0x4b4652, true], ["Clock Tower", "🕰️", 0x4a3f36, true]],
+  [["Tavern", "🍺", 0x4a301f, true], ["Town Square", "⛲", 0x6b655c, false], ["Market", "🧺", 0x6a5a40, false]],
+  [["Orchard", "🍎", 0x3f5c2d, false], ["Town Gate", "🚪", 0x5c544a, false], ["Blacksmith", "⚒️", 0x3b3431, true]]
+];
+const SQUARE = "Town Square";
+// Home, at night: away from the town (you're taken there, you can't walk there). Everyone's home is the same room,
+// but nobody's position is passed on at night, so each player only ever sees their own.
+const HOME = { name: "Your home", icon: "🏠", x: 80, z: 0, w: 9, d: 9 };
+const placeAt = (x, z) => {
+  if (Math.abs(x - HOME.x) < HOME.w / 2 && Math.abs(z - HOME.z) < HOME.d / 2) return HOME.name;
+  const i = Math.floor(x / CELL + 1.5), j = Math.floor(z / CELL + 1.5);
+  return i >= 0 && i < 3 && j >= 0 && j < 3 ? PLACES[j][i][0] : "";
+};
+const placeIcon = name => { if (name === HOME.name) return HOME.icon; for (const row of PLACES) for (const r of row) if (r[0] === name) return r[1]; return ""; };
+
+const canvas = $("#view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+const scene = new THREE.Scene();
+const SKY_DAY = 0x8fb3d6, SKY_NIGHT = 0x0a0f24;
+scene.background = new THREE.Color(SKY_DAY);
+scene.fog = new THREE.Fog(SKY_DAY, 22, 60);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 160);
+const hemi = new THREE.HemisphereLight(0xfff1d8, 0x4a3b2a, 0.9); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d0, 1.1); sun.position.set(-20, 30, 12); scene.add(sun);
+const colliders = [];   // boxes you can't walk through: [minX, minZ, maxX, maxZ]
+const wallMeshes = [];  // for keeping the camera on your side of a wall
+const mats = {}, mat = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({ color: c }));
+function box(w, h, d, x, y, z, color, solid = true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+  mesh.position.set(x, y, z); scene.add(mesh);
+  if (solid) colliders.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+  return mesh;
+}
+function cyl(r, h, x, y, z, color, solid = true, seg = 18, r2) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r2 == null ? r : r2, r, h, seg), mat(color));
+  mesh.position.set(x, y, z); scene.add(mesh);
+  if (solid) colliders.push([x - r, z - r, x + r, z + r]);
+  return mesh;
+}
+function ball(r, x, y, z, color) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat(color)); m.position.set(x, y, z); scene.add(m); return m; }
+const STONE = 0x8a8072, CAP = 0x6e6558;
+// A town wall along x (horizontal) or z, from a to b, with an optional gateway in the middle
+function wall(horizontal, fixed, a, b, door) {
+  const segs = door ? [[a, (a + b) / 2 - DOOR / 2], [(a + b) / 2 + DOOR / 2, b]] : [[a, b]];
+  for (const [s, e] of segs) {
+    const len = e - s, mid = (s + e) / 2;
+    wallMeshes.push(horizontal ? box(len, WALL_H, WALL_T, mid, WALL_H / 2, fixed, STONE) : box(WALL_T, WALL_H, len, fixed, WALL_H / 2, mid, STONE));
+    horizontal ? box(len, 0.25, WALL_T + 0.16, mid, WALL_H + 0.1, fixed, CAP, false) : box(WALL_T + 0.16, 0.25, len, fixed, WALL_H + 0.1, mid, CAP, false);
+  }
+  if (door) { // an arch over the gateway
+    const c = (a + b) / 2, h = WALL_H - 3.1;
+    wallMeshes.push(horizontal ? box(DOOR, h, WALL_T, c, 3.1 + h / 2, fixed, STONE, false) : box(WALL_T, h, DOOR, fixed, 3.1 + h / 2, c, STONE, false));
+  }
+}
+const HW = CELL * 1.5;
+for (let k = 0; k <= 3; k++) {
+  const p = -HW + k * CELL, outer = k === 0 || k === 3;
+  for (let s = 0; s < 3; s++) { const a = -HW + s * CELL, b = a + CELL; wall(true, p, a, b, !outer); wall(false, p, a, b, !outer); }
+}
+// The fields round the town
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat(0x47612f)); g.rotation.x = -Math.PI / 2; g.position.y = -0.02; scene.add(g); }
+const indoorLights = [];
+const clock = { gears: [] }, forgeLight = {}; // filled in as the town is built, moved every frame
+const labelTex = (text, opts = {}) => {
+  const c = document.createElement("canvas"), x = c.getContext("2d"), fs = opts.size || 48, font = `${opts.weight || 400} ${fs}px ${opts.font || '"IM Fell English SC", Georgia, serif'}`;
+  x.font = font;
+  const w = Math.ceil(x.measureText(text).width) + 40; c.width = w; c.height = fs + 30;
+  x.font = font;
+  if (opts.bg) { x.fillStyle = opts.bg; x.beginPath(); x.roundRect(0, 0, w, c.height, 18); x.fill(); }
+  x.fillStyle = opts.color || "#f1dda6"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, w / 2, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return [t, w / c.height];
+};
+function sprite(text, h, opts) { const [t, ar] = labelTex(text, opts); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(h * ar, h, 1); return s; }
+for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+  const [name, , ground, indoors] = PLACES[j][i], cx = (i - 1) * CELL, cz = (j - 1) * CELL;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mat(ground)); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); scene.add(f);
+  if (indoors) {
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mat(0x2e2219)); c.rotation.x = Math.PI / 2; c.position.set(cx, WALL_H, cz); scene.add(c);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(CELL * 0.74, 3.2, 4), mat(name === "Church" ? 0x4a4f63 : 0x7a3b2a)); roof.rotation.y = Math.PI / 4; roof.position.set(cx, WALL_H + 1.6, cz); scene.add(roof);
+    const l = new THREE.PointLight(0xffc27a, 34, 18, 1.5); l.position.set(cx, WALL_H - 0.8, cz); scene.add(l); indoorLights.push(l);
+  }
+  const sign = sprite(name, 0.6); sign.position.set(cx, 3.5, cz - CELL / 2 + 0.6); scene.add(sign);
+  furnish(name, cx, cz);
+}
+// Home: a closed room with a bed and a candle, for the night
+{
+  const R = HOME, hx = R.w / 2, hz = R.d / 2;
+  wall(true, R.z - hz, R.x - hx, R.x + hx, false); wall(true, R.z + hz, R.x - hx, R.x + hx, false);
+  wall(false, R.x - hx, R.z - hz, R.z + hz, false); wall(false, R.x + hx, R.z - hz, R.z + hz, false);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.d), mat(0x4a3424)); f.rotation.x = -Math.PI / 2; f.position.set(R.x, 0.01, R.z); scene.add(f);
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.d), mat(0x24190f)); c.rotation.x = Math.PI / 2; c.position.set(R.x, WALL_H, R.z); scene.add(c);
+  const l = new THREE.PointLight(0xffb060, 16, 11, 1.6); l.position.set(R.x - 2, 1.6, R.z - 3); scene.add(l);
+  const x = R.x, z = R.z;
+  box(2.2, 0.6, 3.2, x - 2.2, 0.3, z - 2.4, 0x5c3a1e); box(2, 0.25, 2.6, x - 2.2, 0.72, z - 2.1, 0xd9cdb6, false); box(1.4, 0.2, 0.6, x - 2.2, 0.92, z - 3.6, 0xf2ead8, false);
+  box(0.6, 0.6, 0.6, x - 0.6, 0.3, z - 3.7, 0x3a2414); cyl(0.05, 0.3, x - 0.6, 0.75, z - 3.7, 0xfff0c0, false, 8); ball(0.06, x - 0.6, 0.96, z - 3.7, 0xffd27a);
+  box(1.6, 2.6, 0.7, x + 3, 1.3, z - 3.8, 0x3b2312); box(2.6, 0.04, 1.8, x + 0.8, 0.03, z + 1.2, 0x5b2a6e, false);
+  box(1.2, 0.08, 1, x + 3.6, 1.6, z + 1, 0x3b2312, false); // a shelf
+}
+// The square: a seat for each player round the circle, and the well in the middle (redrawn when the players change)
+let seatGroup = null, seatN = -1;
+const seatR = n => Math.min(6, Math.max(3.4, n * 0.42));
+function seatPos(k, n) { const a = -Math.PI / 2 + k / n * Math.PI * 2, r = seatR(n); return [Math.cos(a) * r, Math.sin(a) * r]; }
+function buildSeats(n) {
+  if (n === seatN) return; seatN = n;
+  if (seatGroup) scene.remove(seatGroup);
+  seatGroup = new THREE.Group(); scene.add(seatGroup);
+  for (let k = 0; k < n; k++) { const [x, z] = seatPos(k, n); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.12, 16), mat(0x9a8e7c)); s.position.set(x, 0.06, z); seatGroup.add(s); }
+}
+function furnish(name, cx, cz) {
+  const e = CELL / 2 - 1.2;
+  if (name === "Town Square") {
+    cyl(1.05, 0.8, cx, 0.4, cz, 0x8f8576, true, 24); cyl(0.85, 0.1, cx, 0.82, cz, 0x2b4c6e, false, 24); // the well
+    for (const s of [-1, 1]) box(0.14, 2.2, 0.14, cx + s * 0.85, 1.1, cz, 0x4a321e, false);
+    box(2, 0.14, 0.14, cx, 2.2, cz, 0x4a321e, false); box(0.9, 0.55, 0.9, cx, 2.55, cz, 0x7a3b2a, false);
+    for (const [dx, dz] of [[-e, -e], [e, -e], [-e, e], [e, e]]) { cyl(0.08, 2.8, cx + dx, 1.4, cz + dz, 0x2a2420, true, 8); box(0.35, 0.4, 0.35, cx + dx, 2.95, cz + dz, 0xffe2a0, false); }
+  }
+  if (name === "Tavern") {
+    box(6, 1.1, 1, cx, 0.55, cz - e + 1, 0x5c3a1e); box(6.2, 0.1, 1.2, cx, 1.12, cz - e + 1, 0x7a5232, false);
+    for (let k = 0; k < 4; k++) cyl(0.45, 1.1, cx - 3 + k * 2, 0.55, cz - e - 0.2 + 0.2, 0x6b4426, false, 14);
+    for (const [dx, dz] of [[-3.5, 1.5], [3, 2.5], [-1, 4]]) { cyl(0.8, 0.1, cx + dx, 0.95, cz + dz, 0x6b4426, true, 18); cyl(0.12, 0.9, cx + dx, 0.45, cz + dz, 0x3a2414, false, 8);
+      for (let s = 0; s < 3; s++) { const a = s / 3 * Math.PI * 2; cyl(0.25, 0.6, cx + dx + Math.cos(a) * 1.2, 0.3, cz + dz + Math.sin(a) * 1.2, 0x4a2c16, false, 10); } }
+    for (const [dx, dz] of [[e - 0.2, -2], [e - 0.2, -0.8], [e - 1.3, -1.4]]) cyl(0.5, 1.1, cx + dx, 0.55, cz + dz, 0x7a4a2a, true, 14);
+  }
+  if (name === "Church") {
+    for (let k = 0; k < 3; k++) for (const s of [-1, 1]) box(3.4, 0.9, 0.7, cx + s * 3, 0.45, cz - 0.5 + k * 2.4, 0x3b2312);
+    box(2.6, 1.1, 1, cx, 0.55, cz - e + 0.6, 0xe0d8c8); box(0.18, 1.4, 0.18, cx, 1.8, cz - e + 0.6, 0xd9b45a, false); box(0.8, 0.18, 0.18, cx, 2.15, cz - e + 0.6, 0xd9b45a, false);
+    for (const s of [-1, 1]) { cyl(0.06, 0.4, cx + s * 0.9, 1.3, cz - e + 0.6, 0xfff2c8, false, 8); ball(0.07, cx + s * 0.9, 1.55, cz - e + 0.6, 0xffd27a); }
+    for (const s of [-1, 1]) box(0.1, 2, 1.2, cx + s * (CELL / 2 - 0.3), 2.4, cz - 2, 0x6a7cc9, false); // windows
+  }
+  if (name === "Clock Tower") {
+    // A great clock on the wall, telling the real time, and gears turning
+    const face = new THREE.Mesh(new THREE.CircleGeometry(2.2, 40), mat(0xe9dfc6)); face.position.set(cx, 2.4, cz - CELL / 2 + 0.3); scene.add(face);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.12, 8, 40), mat(0x3a2a18)); rim.position.copy(face.position); scene.add(rim);
+    for (let h = 0; h < 12; h++) { const a = h / 12 * Math.PI * 2, t = box(0.08, 0.32, 0.03, cx + Math.sin(a) * 1.9, 2.4 + Math.cos(a) * 1.9, cz - CELL / 2 + 0.34, 0x2a1d10, false); t.rotation.z = -a; }
+    const hand = (len, w, c) => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.04), mat(c)); m.position.y = len / 2; g.add(m); g.position.set(cx, 2.4, cz - CELL / 2 + 0.38); scene.add(g); return g; };
+    clock.h = hand(1.1, 0.12, 0x1d140b); clock.m = hand(1.7, 0.08, 0x1d140b); clock.s = hand(1.8, 0.03, 0x9b2c2c);
+    for (const [dx, dz, r] of [[-4, 2, 1.4], [-2, 3.6, 0.9], [4, 1, 1.6], [3, 4, 1]]) { const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.3, 14), mat(0x8a6a3a)); g.rotation.x = Math.PI / 2; g.position.set(cx + dx, r + 0.2, cz + dz); scene.add(g); clock.gears.push(g); colliders.push([cx + dx - r, cz + dz - 0.3, cx + dx + r, cz + dz + 0.3]); }
+    for (let k = 0; k < 6; k++) box(1.6, 0.25 + k * 0.35, 1, cx + e - 0.6, (0.25 + k * 0.35) / 2, cz - 4 + k, 0x5a4a3a); // stairs going nowhere
+  }
+  if (name === "Market") {
+    const awn = [0xb03a3a, 0x3a6ab0, 0xd9b45a, 0x3a8a4a];
+    [[-3.5, -3.5], [3.5, -3.5], [-3.5, 3], [3.5, 3]].forEach(([dx, dz], k) => {
+      box(3, 0.9, 1.4, cx + dx, 0.45, cz + dz, 0x6b4426);
+      for (const s of [-1, 1]) for (const t of [-1, 1]) box(0.1, 2.4, 0.1, cx + dx + s * 1.4, 1.2, cz + dz + t * 0.65, 0x3a2414, false);
+      box(3.3, 0.12, 1.9, cx + dx, 2.45, cz + dz, awn[k], false);
+      for (let f = 0; f < 4; f++) ball(0.18, cx + dx - 1 + f * 0.65, 1.05, cz + dz, [0xc0392b, 0xe67e22, 0x27ae60, 0xf1c40f][(f + k) % 4]);
+    });
+    for (const [dx, dz] of [[0, -5.5], [-5.5, 0], [5.5, 0]]) box(0.8, 0.8, 0.8, cx + dx, 0.4, cz + dz, 0x8a6a3a);
+  }
+  if (name === "Graveyard") {
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { const x = cx - 4.2 + k * 2.8 + (r % 2) * 0.6, z = cz - 3.6 + r * 3; box(0.9, 1.1 + ((k + r) % 3) * 0.2, 0.25, x, 0.6, z, 0x9a958c); box(0.9, 0.05, 1.6, x, 0.03, z + 0.9, 0x2f3a28, false); }
+    cyl(0.25, 3.2, cx + 5, 1.6, cz + 4.8, 0x3a2e26, true, 8); // a dead tree
+    for (const [a, l] of [[0.7, 1.6], [-0.9, 1.3], [0.2, 1.1]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, l, 6), mat(0x3a2e26)); b.position.set(cx + 5 + Math.sin(a) * l / 2, 2.6 + Math.cos(a) * l / 3, cz + 4.8); b.rotation.z = -a; scene.add(b); }
+  }
+  if (name === "Orchard") {
+    for (const [dx, dz] of [[-4.5, -4], [0, -4.5], [4.5, -3.5], [-4, 0.5], [4, 1], [-4.5, 4.5], [0.5, 4.5], [4.5, 4.8]]) {
+      cyl(0.18, 1.6, cx + dx, 0.8, cz + dz, 0x5a3d22, true, 8); ball(1.15, cx + dx, 2.2, cz + dz, 0x2f6a2c);
+      for (let f = 0; f < 4; f++) { const a = f * 1.7 + dx; ball(0.11, cx + dx + Math.cos(a) * 1, 2 + (f % 2) * 0.5, cz + dz + Math.sin(a) * 1, 0xc0392b); }
+    }
+  }
+  if (name === "Town Gate") {
+    // The great gate in the town wall, shut, with banners either side
+    box(3.6, 3.6, 0.3, cx, 1.8, cz + CELL / 2 - 0.45, 0x4a321e, false);
+    for (const s of [-1, 1]) { box(1.2, 5.4, 1.2, cx + s * 2.5, 2.7, cz + CELL / 2 - 0.6, 0x7a7062); box(0.9, 2, 0.06, cx + s * 4.5, 2.6, cz + CELL / 2 - 0.3, 0x5b2a6e, false); }
+    box(6.2, 0.8, 1.2, cx, 5, cz + CELL / 2 - 0.6, 0x7a7062, false);
+    box(2.4, 0.05, 7, cx, 0.03, cz, 0x857b6d, false);
+  }
+  if (name === "Blacksmith") {
+    box(3, 1.3, 2, cx - 3.5, 0.65, cz - e + 1, 0x4a4440); box(1.4, 0.3, 1, cx - 3.5, 1.45, cz - e + 1, 0xff7a2a, false); // the forge
+    const l = new THREE.PointLight(0xff7a2a, 18, 9, 1.6); l.position.set(cx - 3.5, 2, cz - e + 1.5); scene.add(l); indoorLights.push(l); forgeLight.l = l;
+    box(0.6, 0.7, 0.6, cx + 1, 0.35, cz, 0x2a2a2a); box(1.3, 0.3, 0.5, cx + 1, 0.85, cz, 0x3a3a3a); // the anvil
+    for (let k = 0; k < 4; k++) box(0.1, 0.9, 0.1, cx + e - 0.3, 1.8, cz - 3 + k * 0.6, 0x5a5a5a, false);
+    box(1.6, 0.9, 0.9, cx + 4, 0.45, cz + 4, 0x3b6b8a);
+  }
+}
+
+/* ---------- The avatars ---------- */
+const COLOURS = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd4ac0d, 0x8e44ad, 0xe67e22, 0x16a085, 0xc2185b, 0x7f8c8d, 0x5d6d7e, 0xa04000, 0x1abc9c, 0x9b59b6, 0x2c3e50, 0xf39c12, 0x6c3483, 0x884ea0, 0x117a65, 0xb9770e, 0x1f618d];
+const players = () => (G && G.players) || [];
+const colourOf = pid => { const k = players().findIndex(p => p.id === pid); return COLOURS[(k < 0 ? 0 : k) % COLOURS.length]; };
+const nameOf = pid => (players().find(p => p.id === pid) || {}).name || "Someone";
+const seatOf = pid => players().findIndex(p => p.id === pid);
+function makeAvatar(pid) {
+  const g = new THREE.Group(), c = colourOf(pid);
+  const robe = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 16), new THREE.MeshLambertMaterial({ color: c })); robe.position.y = 0.75; g.add(robe);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshLambertMaterial({ color: 0xe8cfae })); head.position.y = 1.72; g.add(head);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: c })); hood.position.y = 1.76; hood.rotation.x = -0.25; g.add(hood);
+  for (const s of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), new THREE.MeshLambertMaterial({ color: 0x1a0d08 })); eye.position.set(s * 0.11, 1.75, 0.27); g.add(eye); }
+  const name = nameOf(pid), label = sprite(name, 0.3, { bg: "rgba(26,16,39,.78)", size: 40, font: '"Alegreya Sans", sans-serif', weight: 800 }); label.position.y = 2.3; g.add(label);
+  if (pid === me) label.visible = false; // you know who you are
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.82, 28), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.visible = false; g.add(ring);
+  scene.add(g);
+  return { g, label, ring, bubble: null, bubbleT: 0, tag: null, tagText: "", x: 0, z: 0, ry: 0, tx: 0, tz: 0, try: 0, room: "", name, ghost: false };
+}
+function setGhost(a, ghost) {
+  if (a.ghost === ghost) return; a.ghost = ghost;
+  a.g.traverse(o => { if (o.material && o !== a.label && o !== a.bubble && o !== a.ring && o !== a.tag) { o.material.transparent = ghost; o.material.opacity = ghost ? 0.35 : 1; } });
+}
+function bubble(a, text) {
+  if (a.bubble) { a.g.remove(a.bubble); a.bubble.material.map.dispose(); }
+  a.bubble = sprite(text.length > 42 ? text.slice(0, 40) + "…" : text, 0.34, { bg: "rgba(243,236,224,.96)", color: "#1d1426", size: 36, font: '"Alegreya Sans", sans-serif', weight: 700 });
+  a.bubble.position.y = 2.85; a.g.add(a.bubble); a.bubbleT = performance.now() + 6500;
+}
+// A tag over someone's head: ✋ a raised hand in the vote, 🪓 on the block
+function tag(a, text) {
+  if (a.tagText === text) return; a.tagText = text;
+  if (a.tag) { a.g.remove(a.tag); a.tag.material.map.dispose(); a.tag = null; }
+  if (text) { a.tag = sprite(text, a === avatars[me] ? 0.26 : 0.42, { bg: "rgba(217,180,90,.95)", color: "#1b1206", size: 44, font: '"Alegreya Sans", sans-serif', weight: 800 }); a.tag.position.y = 3.35; a.g.add(a.tag); }
+}
+const avatars = {}; // pid → avatar (including mine)
+
+/* ---------- Me: walking, turning, and not walking through walls ---------- */
+const R = 0.42;
+const my = { x: 0, z: 4, ry: Math.PI, room: SQUARE };
+window.__town3d = { my, avatars, camera, get G() { return G; } }; // for the tests
+function blocked(x, z) { for (const [a, b, c, d] of colliders) if (x > a - R && x < c + R && z > b - R && z < d + R) return true; return false; }
+function moveBy(dx, dz) { if (!blocked(my.x + dx, my.z)) my.x += dx; if (!blocked(my.x, my.z + dz)) my.z += dz; }
+const keys = {};
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; keys[e.key.toLowerCase()] = true; if (e.key === "Enter") { e.preventDefault(); $("#sayIn").focus(); } });
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+let stick = null; const stickEl = $("#stick"); const drags = {};
+canvas.addEventListener("pointerdown", e => {
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {} document.activeElement && document.activeElement.blur();
+  const walk = e.pointerType !== "mouse" && e.clientX < innerWidth / 2 && !stick;
+  drags[e.pointerId] = { x: e.clientX, walk };
+  if (walk) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.style.display = "block"; stickEl.style.left = e.clientX + "px"; stickEl.style.top = e.clientY + "px"; stickEl.firstElementChild.style.transform = ""; }
+});
+canvas.addEventListener("pointermove", e => {
+  const d = drags[e.pointerId]; if (!d) return;
+  if (d.walk && stick) { let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), max = 50; if (m > max) { dx *= max / m; dy *= max / m; } stick.dx = dx / max; stick.dy = dy / max; stickEl.firstElementChild.style.transform = `translate(${dx}px, ${dy}px)`; return; }
+  my.ry -= (e.clientX - d.x) * 0.006; d.x = e.clientX;
+});
+const endDrag = e => { const d = drags[e.pointerId]; delete drags[e.pointerId]; if (d && d.walk) { stick = null; stickEl.style.display = "none"; } };
+canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
+setTimeout(() => { $("#help").style.transition = "opacity 1s"; $("#help").style.opacity = "0"; setTimeout(() => { $("#help").hidden = true; }, 1000); }, 30000);
+if (matchMedia("(pointer: coarse)").matches) $("#help").innerHTML = "Drag on the <b>left</b> to walk, on the <b>right</b> to look around.";
+
+function step(dt) {
+  let fwd = 0, turn = 0;
+  if (keys.w || keys.arrowup) fwd += 1;
+  if (keys.s || keys.arrowdown) fwd -= 1;
+  if (keys.a || keys.arrowleft) turn += 1;
+  if (keys.d || keys.arrowright) turn -= 1;
+  if (stick) { fwd = -stick.dy; turn = -stick.dx * 0.9; }
+  if (mode.seated || mode.night) fwd = 0; // in your seat (or at home): look around, but stay put
+  my.ry += turn * 2.2 * dt;
+  const speed = 4.4 * fwd * dt;
+  if (speed) moveBy(Math.sin(my.ry) * speed, Math.cos(my.ry) * speed);
+  const room = placeAt(my.x, my.z) || my.room;
+  if (room !== my.room) { my.room = room; onRoom(); }
+}
+
+/* ---------- The camera: just behind you, never through a wall ---------- */
+const ray = new THREE.Raycaster(), headV = new THREE.Vector3(), backV = new THREE.Vector3();
+function placeCamera() {
+  headV.set(my.x, 1.75, my.z);
+  backV.set(-Math.sin(my.ry), 0.38, -Math.cos(my.ry)).normalize();
+  let dist = 3.6; ray.set(headV, backV); ray.far = dist;
+  const hit = ray.intersectObjects(wallMeshes, false)[0];
+  if (hit) dist = Math.max(0.6, hit.distance - 0.3);
+  camera.position.copy(headV).addScaledVector(backV, dist);
+  camera.lookAt(my.x + Math.sin(my.ry) * 2, 1.4, my.z + Math.cos(my.ry) * 2);
+}
+
+/* ---------- Where the game is: from the Storyteller's public view (the same as the TV's) ---------- */
+// seated: from 🗣️ Public discussion (and at the dawn news), everyone is in their seat round the circle, and talks to everyone
+const mode = { night: false, seated: false, talk: "room" };
+function modeOf() {
+  if (!G) return { night: false, seated: false, talk: "room" };
+  if (G.mode === "night") return { night: true, seated: false, talk: "off" };
+  if (G.mode === "day") { const seated = (G.phase || 0) > 0 || !!G.vote || !!G.announce; return { night: false, seated, talk: seated ? "public" : "room" }; }
+  return { night: false, seated: false, talk: "room" };
+}
+function goSeat() {
+  const n = players().length, k = seatOf(me);
+  if (k < 0 || !n) return;
+  const [x, z] = seatPos(k, n); my.x = x; my.z = z; my.ry = Math.atan2(-x, -z);
+  if (my.room !== SQUARE) { my.room = SQUARE; onRoom(); }
+}
+function goHome() { my.x = HOME.x + 1.5; my.z = HOME.z + 1.5; my.ry = Math.PI * 1.25; my.room = HOME.name; onRoom(); }
+let lastMode = null;
+function followGame() {
+  buildSeats(players().length);
+  const m = modeOf(), was = lastMode;
+  Object.assign(mode, m);
+  if (!was) { if (m.night) goHome(); else goSeat(); }
+  else if (m.night && !was.night) { goHome(); addLine("🌙 Night falls, and you go home and lock the door. Your night is on your phone.", true); }
+  else if (!m.night && was.night) { goSeat(); addLine("☀️ Morning. The town gathers in the Town Square.", true); }
+  else if (m.seated && !was.seated) { goSeat(); addLine(G.announce ? "🌅 Everyone gathers in the Town Square for the news." : `${G.phase === 2 ? "📢 Nominations" : "🗣️ Public discussion"}: everyone takes their seat in the Town Square. What you type now goes to everyone.`, true); }
+  else if (!m.seated && was.seated && G.mode === "day") addLine("💬 Private chats: go anywhere in town and talk to whoever's there.", true);
+  if (G.mode === "over" && was && was.over !== true) goSeat();
+  mode.over = G.mode === "over";
+  lastMode = { ...mode };
+  // Ghosts, raised hands, the nominee and who's on the block
+  const dead = new Set((G.seats || []).filter(s => s.dead).map(s => s.id).concat(G.dead || []));
+  const v = G.vote, hands = new Set((v && v.votes) || []), block = G.block && G.block.who;
+  for (const [pid, a] of Object.entries(avatars)) {
+    setGhost(a, dead.has(pid));
+    tag(a, v && hands.has(pid) ? "✋" : block === pid && !G.done ? "🪓 On the block" : "");
+    a.ring.visible = !!(v && (v.by === pid || v.of === pid));
+    if (a.ring.visible) a.ring.material.color.set(v.of === pid ? 0xe0525f : 0xffd27a);
+  }
+  // 📣 What's been said to everyone
+  for (const [id, by, text] of G.say || []) if (!saidSeen.has(id)) { saidSeen.add(id); if (saidReady) { addLine(`📣 <b>${esc(nameOf(by))}:</b> ${esc(text)}`, false, "pub"); if (avatars[by]) bubble(avatars[by], text); } }
+  saidReady = true;
+  lightFor(mode.night);
+  hud();
+}
+const saidSeen = new Set(); let saidReady = false;
+
+/* ---------- Talking ---------- */
+const logEl = $("#log");
+let roomLog = [];
+function addLine(html, sys, cls) { roomLog.push(`<p class="${sys ? "sys" : cls || ""}">${html}</p>`); roomLog = roomLog.slice(-7); logEl.innerHTML = roomLog.join(""); }
+function onRoom() {
+  roomLog = roomLog.filter(l => l.includes('class="pub"')); logEl.innerHTML = roomLog.join("");
+  if (my.room !== HOME.name) addLine(`You're in the ${placeIcon(my.room)} ${esc(my.room)}.`, true);
+  hud();
+}
+/* Locking the messages (end to end) */
+const lock = (() => {
+  const EC = { name: "ECDH", namedCurve: "P-256" }, enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  let mine = null, pubJwk = ""; const pubs = {}, shared = {}, seenIv = new Set();
+  async function start() { mine = await crypto.subtle.generateKey(EC, false, ["deriveKey"]); pubJwk = JSON.stringify(await crypto.subtle.exportKey("jwk", mine.publicKey)); }
+  function keys(all) { for (const [pid, pub] of Object.entries(all || {})) if (typeof pub === "string" && pubs[pid] !== pub) { pubs[pid] = pub; delete shared[pid]; } }
+  async function keyWith(pid) { // the key only my device and theirs can work out
+    const p = pubs[pid]; if (!p || !mine) return null;
+    if (!shared[pid]) shared[pid] = (async () => crypto.subtle.deriveKey({ name: "ECDH", public: await crypto.subtle.importKey("jwk", JSON.parse(p), EC, false, []) }, mine.privateKey, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]))();
+    try { return await shared[pid]; } catch (e) { delete shared[pid]; return null; }
+  }
+  return {
+    start, keys, pub: () => pubJwk,
+    async seal(to, msg) {
+      const k = await keyWith(to); if (!k) return null;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(`${ID.code}|${me}|${to}`) }, k, enc.encode(JSON.stringify(msg)));
+      return { to, iv: b64(iv), ct: b64(ct) };
+    },
+    async open(from, part) {
+      try {
+        if (typeof part.iv !== "string" || typeof part.ct !== "string" || seenIv.has(from + part.iv)) return null;
+        const k = await keyWith(from); if (!k) return null;
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(part.iv), additionalData: enc.encode(`${ID.code}|${from}|${me}`) }, k, unb64(part.ct));
+        seenIv.add(from + part.iv);
+        const m = JSON.parse(dec.decode(pt));
+        return m && typeof m.text === "string" && typeof m.room === "string" && typeof m.at === "number" && Math.abs(Date.now() - m.at) < 120000 ? m : null;
+      } catch (e) { return null; }
+    }
+  };
+})();
+$("#sayForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("#sayIn").value.trim().slice(0, 200); if (!text || mode.talk === "off") return;
+  if (!net.ready()) { addLine("Not connected yet: try again in a moment.", true); return; }
+  $("#sayIn").value = ""; $("#sayIn").blur();
+  if (mode.talk === "public") { net.send({ t: "public", text }); return; } // it comes back with everyone else's, from the Storyteller
+  const room = my.room, msg = { text, room, at: Date.now() };
+  const to = Object.entries(avatars).filter(([p, a]) => p !== me && a.room === room).map(([p]) => p);
+  const parts = (await Promise.all(to.map(p => lock.seal(p, msg)))).filter(Boolean);
+  net.send({ t: "say", parts });
+  showSaid(me, msg);
+  if (!to.length) addLine("Nobody else is here to hear you.", true);
+  const deaf = to.filter(p => !parts.some(x => x.to === p));
+  if (deaf.length) addLine(`${esc(deaf.map(nameOf).join(", "))} couldn't hear that yet.`, true);
+});
+function showSaid(pid, m) {
+  if (m.room !== my.room) return;
+  addLine(`<b>${esc(nameOf(pid))}:</b> ${esc(m.text)}`);
+  const a = avatars[pid]; if (a) bubble(a, m.text);
+}
+async function heard(from, part) { // a sealed message: only shown if it really came from them, and they said it here
+  if (typeof from !== "string" || !part || seatOf(from) < 0 || mode.talk !== "room") return;
+  const m = await lock.open(from, part);
+  if (m) showSaid(from, m);
+}
+
+/* ---------- The HUD: where you are, the game's step, the map ---------- */
+const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } return el; };
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function stepHtml() {
+  if (!G) return "";
+  const t = G.timer, left = t ? (t.running ? t.left - (Date.now() - gAt) : t.left) : 0, clock = t ? ` · <span class="clock">${mmss(left)}</span>` : "";
+  if (G.mode === "setup" || G.mode === "draw") return `<b>🏘️ Waiting for the game to start</b><small>${G.mode === "draw" ? "The characters are being handed out: check your phone." : "Explore the town and meet the others."}</small>`;
+  if (G.mode === "night") return `<b>🌙 Night ${G.n || ""}</b><small>The town sleeps. Your night is on your phone.</small>`;
+  if (G.mode === "over") return `<b>🏁 ${G.winner === "good" ? "Good wins!" : G.winner === "evil" ? "Evil wins!" : "The game is over"}</b><small>${G.winner ? "Well played, everyone." : "The Storyteller will tell you who won."}</small>`;
+  if (G.announce) return `<b>🌅 Day ${G.n}</b><small>The Storyteller has news…</small>`;
+  const v = G.vote;
+  if (v) return `<b>🗳️ ${esc(nameOf(v.by))} nominated ${esc(nameOf(v.of))}</b><small>✋ ${v.count} of ${G.need} votes needed. Vote on your phone.</small>`;
+  const ph = G.phase || 0;
+  return `<b>${["💬 Private chats", "🗣️ Public discussion", "📢 Nominations"][ph]}${clock}</b><small>${ph === 0 ? "Go anywhere and talk to whoever's there." : ph === 1 ? "Everyone in their seat. What you type goes to everyone." : "Nominate and vote on your phone."}</small>`;
+}
+function hud() {
+  const here = Object.entries(avatars).filter(([p, a]) => p !== me && a.room === my.room).map(([p]) => nameOf(p));
+  setHTML($("#roomName"), esc(`${placeIcon(my.room)} ${my.room}`));
+  setHTML($("#roomWho"), esc(mode.night ? "Alone, until morning." : here.length ? `Here: ${here.join(", ")}` : "Nobody else is here."));
+  const counts = {}; if (!mode.night) for (const a of Object.values(avatars)) counts[a.room] = (counts[a.room] || 0) + 1;
+  setHTML($("#map"), PLACES.flat().map(([n, ic]) => `<span class="${n === my.room ? "here" : ""}">${ic} ${esc(n)}${counts[n] ? `<i>${counts[n]}</i>` : ""}</span>`).join(""));
+  const el = $("#step"), h = stepHtml(); el.hidden = !h; setHTML(el, h);
+  const inp = $("#sayIn"), ph = mode.talk === "off" ? "At night, the town is silent" : mode.talk === "public" ? "📣 Say something to everyone…" : "Say something to the people here…";
+  if (inp.placeholder !== ph) { inp.placeholder = ph; inp.setAttribute("aria-label", ph); inp.disabled = mode.talk === "off"; $("#sayBtn").disabled = mode.talk === "off"; }
+}
+setInterval(() => { if (G && G.timer && G.timer.running) setHTML($("#step"), stepHtml()); }, 500);
+function lightFor(n) {
+  if (lightFor.was === n) return; lightFor.was = n;
+  document.body.classList.toggle("night", n);
+  scene.background.set(n ? SKY_NIGHT : SKY_DAY); scene.fog.color.set(n ? SKY_NIGHT : SKY_DAY);
+  hemi.intensity = n ? 0.2 : 0.9; hemi.color.set(n ? 0x8090ff : 0xfff1d8); sun.intensity = n ? 0.15 : 1.1; sun.color.set(n ? 0x8fa0ff : 0xfff0d0);
+}
+
+/* ---------- The link to the Storyteller's device ---------- */
+const net = (() => {
+  let peer = null, conn = null, retry = 0, lastData = 0, sentAt = 0, last = "";
+  const mine = () => mode.night ? { t: "pos", asleep: true } : { t: "pos", x: +my.x.toFixed(2), z: +my.z.toFixed(2), ry: +my.ry.toFixed(2), room: my.room };
+  function apply(list) { // everyone's positions
+    const seen = new Set([me]);
+    for (const p of list || []) {
+      if (!p || typeof p.pid !== "string" || p.pid === me || seatOf(p.pid) < 0) continue;
+      if (typeof p.x !== "number" || typeof p.z !== "number" || typeof p.ry !== "number" || typeof p.room !== "string") continue;
+      seen.add(p.pid);
+      let a = avatars[p.pid]; if (!a) { a = avatars[p.pid] = makeAvatar(p.pid); a.x = p.x; a.z = p.z; a.ry = p.ry; a.room = p.room; }
+      if (Math.hypot(a.x - p.x, a.z - p.z) > 6) { a.x = p.x; a.z = p.z; } // taken to a seat: jump, don't glide
+      a.tx = p.x; a.tz = p.z; a.try = p.ry;
+      if (a.room !== p.room) { a.room = p.room; if (p.room === my.room && !mode.seated) addLine(`${esc(a.name)} comes over.`, true); }
+    }
+    for (const pid of Object.keys(avatars)) if (!seen.has(pid)) { scene.remove(avatars[pid].g); delete avatars[pid]; }
+    if (G) followGame(); else hud();
+  }
+  function start() {
+    if (peer) try { peer.destroy(); } catch (e) {}
+    conn = null;
+    peer = new Peer(peerOpts());
+    peer.on("open", () => {
+      const c = conn = peer.connect(`clocktower-town-${ID.code}`, { reliable: true, serialization: "json", metadata: { kind: "walk", pid: ID.pid, secret: ID.secret } });
+      c.on("open", () => { retry = 0; lastData = Date.now(); c.send({ t: "key", key: lock.pub() }); send(mine()); });
+      c.on("data", d => {
+        lastData = Date.now();
+        if (!d || typeof d !== "object") return;
+        if (d.t === "error") { cover(esc(d.why), `<a class="btn primary" href="player.html">← Player app</a>`); stopped = true; try { peer.destroy(); } catch (e) {} return; }
+        if (d.t === "you" && d.pid === ID.pid && !me) { me = d.pid; }
+        if (d.t === "town" && d.st) { G = d.st; gAt = Date.now(); if (me && !avatars[me]) { myName = nameOf(me); avatars[me] = makeAvatar(me); avatars[me].room = my.room; cover(""); } if (me) followGame(); }
+        if (d.t === "keys") lock.keys(d.keys);
+        if (d.t === "all" && me) apply(d.ps);
+        if (d.t === "say") heard(d.from, d.part);
+        if (d.t === "note" && d.why) addLine(esc(d.why), true);
+      });
+      const lost = () => { if (conn === c) { conn = null; again(); } };
+      c.on("close", lost); c.on("error", lost);
+      setTimeout(() => { if (conn === c && !c.open) { conn = null; again(); } }, 15000);
+    });
+    peer.on("error", e => { if (e.type === "peer-unavailable" && !me) cover(`Nobody is sharing a game with code ${esc(ID.code)} right now. Ask the Storyteller to open the 📺 Town Square and start sharing.`, `<a class="btn primary" href="player.html">← Player app</a>`); again(); });
+  }
+  let stopped = false;
+  function again() { if (stopped) return; if (me) addLine("Reconnecting to the Storyteller…", true); clearTimeout(again.t); again.t = setTimeout(start, 1500 + Math.min(retry++, 5) * 1000); }
+  function send(m) { if (conn && conn.open) try { conn.send(m); return true; } catch (e) {} return false; }
+  // My moves, up to ten times a second (and every 2 seconds anyway, so I'm never forgotten)
+  setInterval(() => {
+    if (!me) return;
+    const p = mine(), k = JSON.stringify(p);
+    if (k !== last || Date.now() - sentAt > 2000) { if (send(p)) { sentAt = Date.now(); last = k; } }
+  }, 100);
+  // Nothing from the Storyteller for half a minute: the link has quietly died, so start again
+  setInterval(() => { if (!stopped && conn && Date.now() - lastData > 30000) { lastData = Date.now(); start(); } }, 5000);
+  return { start, ready: () => !!(conn && conn.open), send };
+})();
+
+/* ---------- Every frame ---------- */
+let lastT = performance.now();
+function frame(t) {
+  requestAnimationFrame(frame); // first, so one bad frame never stops the town
+  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  if (me) step(dt);
+  const mineA = avatars[me]; if (mineA) { mineA.g.position.set(my.x, 0, my.z); mineA.g.rotation.y = my.ry; mineA.room = my.room; }
+  const k = 1 - Math.pow(0.0001, dt); // smooth the others' moves between updates
+  for (const [pid, a] of Object.entries(avatars)) {
+    if (pid !== me) { a.x += (a.tx - a.x) * k; a.z += (a.tz - a.z) * k; let d = a.try - a.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); a.ry += d * k; a.g.position.set(a.x, 0, a.z); a.g.rotation.y = a.ry; }
+    if (a.ghost) a.g.position.y = 0.25 + Math.sin(t / 600 + a.x) * 0.12;
+    if (a.bubble && t > a.bubbleT) { a.g.remove(a.bubble); a.bubble = null; }
+    a.g.visible = pid === me || (!mode.night && a.room !== "" && (a.room === my.room || Math.hypot(a.x - my.x, a.z - my.z) < 14));
+  }
+  // The clock tells the real time; the forge flickers
+  const now = new Date(), sec = now.getSeconds() + now.getMilliseconds() / 1000, min = now.getMinutes() + sec / 60, hr = (now.getHours() % 12) + min / 60;
+  if (clock.s) { clock.s.rotation.z = -sec / 60 * Math.PI * 2; clock.m.rotation.z = -min / 60 * Math.PI * 2; clock.h.rotation.z = -hr / 12 * Math.PI * 2; }
+  clock.gears.forEach((g, i) => { g.rotation.y = (i % 2 ? -1 : 1) * t / (1800 + i * 400); });
+  if (forgeLight.l) forgeLight.l.intensity = 16 + Math.sin(t / 90) * 2 + Math.sin(t / 37) * 1.5;
+  placeCamera();
+  renderer.render(scene, camera);
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 82 : 62; camera.updateProjectionMatrix(); } // wider on a phone held upright
+addEventListener("resize", resize); resize();
+
+function cover(text, btns = "") { $("#cover").hidden = !text; $("#coverText").innerHTML = text; $("#coverBtns").innerHTML = btns; }
+if (!ID) cover("Join the Storyteller's game on the Player app first, on this device. Then tap 🏘️ Walk round the town in 3D there.", `<a class="btn primary" href="player.html">Open the Player app</a>`);
+else if (!window.Peer || !crypto.subtle) cover("This browser can't open the town. Try an up-to-date Chrome, Safari, Edge or Firefox.");
+else { cover("Opening the town gates…"); lock.start().then(() => net.start()).catch(e => cover("Couldn't set up the private chat: " + esc(e.message || e))); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

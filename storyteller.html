@@ -113,7 +113,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=258) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=259) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -133,9 +133,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=258) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=259) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=258) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=259) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -316,12 +316,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 258;</script>
-<script src="update.js?v=258"></script>
-<script src="characters.js?v=258"></script>
+<script>window.APP_V = 259;</script>
+<script src="update.js?v=259"></script>
+<script src="characters.js?v=259"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=258"></script>
+<script src="net.js?v=259"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -2032,6 +2032,7 @@ function townStart() {
   peer.on("open", () => { town.status = "on"; town.err = ""; renderTown(); refreshJoin(); });
   peer.on("connection", c => {
     const isPlayer = c.metadata && c.metadata.kind === "player";
+    if (c.metadata && c.metadata.kind === "walk") return walkConn(c);
     c.on("open", () => {
       // A phone coming back says who it is, so it's seated straight away (its night screen stays up)
       const md = c.metadata || {};
@@ -2051,7 +2052,85 @@ function townStart() {
     if (S.townOn && e.type !== "peer-unavailable") setTimeout(() => { if (S.townOn && town.status === "error") townStart(); }, 4000);
   });
 }
-function townStop() { S.townOn = false; if (town.peer) town.peer.destroy(); town = { peer: null, conns: [], status: "off", last: "", players: {}, chats: [], reqs: {}, lobby: "", said: {} }; }
+function townStop() { S.townOn = false; walkReset(); if (town.peer) town.peer.destroy(); town = { peer: null, conns: [], status: "off", last: "", players: {}, chats: [], reqs: {}, lobby: "", said: {} }; }
+
+/* ---------- 🏘️ The town in 3D (town-3d.html) ----------
+   Players walk round the town as avatars and type to whoever is in the same place. Each 3D window links to this device
+   (with its player's seat and secret, like the Player app), and this device passes everyone's moves on to everyone.
+   What they type is sealed on their own device, separately for each player in the same place (ECDH and AES-GCM),
+   so this device passes on scrambled text it can't read, and only to players it knows are in the same place.
+   At night nobody's position is passed on: everyone is at home, alone. */
+const walk = { conns: new Map(), pos: {}, keys: {}, dirty: false };
+const walkReset = () => { for (const c of walk.conns.keys()) try { c.close(); } catch (e) {} Object.assign(walk, { conns: new Map(), pos: {}, keys: {}, dirty: false }); };
+const walkPid = pid => { for (const [c, p] of walk.conns) if (p === pid && c.open) return c; return null; };
+// Talking in a place is open before the game, in the day's 💬 Private chats and at the end; from 🗣️ Public discussion
+// everyone is round the circle in the Town Square, and what they type goes to everyone (📣)
+const walkTalk = () => !!S.over || (S.step !== "night" && !(S.step === "day" && dayPhase() > 0));
+function walkConn(c) {
+  c.on("open", () => {
+    const md = c.metadata || {}, pid = md.pid;
+    if (!pid || !S.players.some(p => p.id === pid) || !(S.linkSecrets || {})[pid] || S.linkSecrets[pid] !== md.secret) {
+      try { c.send({ t: "error", why: "This device isn't in the game. Join from the Player app first, with the Storyteller's code." }); } catch (e) {}
+      return setTimeout(() => { try { c.close(); } catch (e) {} }, 1500);
+    }
+    const old = walkPid(pid); if (old && old !== c) { try { old.send({ t: "error", why: "You've opened the town in another window." }); old.close(); } catch (e) {} walk.conns.delete(old); }
+    walk.conns.set(c, pid);
+    c.send({ t: "you", pid });
+    c.send({ t: "town", st: publicState() });
+    c.send({ t: "keys", keys: walk.keys });
+    renderTown();
+  });
+  c.on("data", m => fromWalker(c, m));
+  const gone = () => { const pid = walk.conns.get(c); walk.conns.delete(c); if (pid && !walkPid(pid)) { delete walk.pos[pid]; walk.dirty = true; } renderTown(); };
+  c.on("close", gone); c.on("error", gone);
+}
+function fromWalker(c, m) {
+  const me = walk.conns.get(c);
+  if (!me || !m || typeof m !== "object") return;
+  if (m.t === "pos") {
+    const num = v => typeof v === "number" && isFinite(v) && Math.abs(v) < 500;
+    if (m.asleep) { if (walk.pos[me]) { delete walk.pos[me]; walk.dirty = true; } return; }
+    if (!num(m.x) || !num(m.z) || !num(m.ry) || typeof m.room !== "string") return;
+    const was = walk.pos[me];
+    walk.pos[me] = { pid: me, x: +m.x.toFixed(2), z: +m.z.toFixed(2), ry: +m.ry.toFixed(2), room: m.room.slice(0, 30), at: Date.now() };
+    walk.dirty = true;
+    if (!was || was.room !== walk.pos[me].room) walkWhere();
+  }
+  if (m.t === "key" && typeof m.key === "string") {
+    walk.keys[me] = m.key.slice(0, 600);
+    for (const k of walk.conns.keys()) if (k.open) try { k.send({ t: "keys", keys: walk.keys }); } catch (e) {}
+  }
+  // Sealed parts, each passed only to its player, and only if they're in the same place as the speaker
+  if (m.t === "say" && Array.isArray(m.parts)) {
+    if (!walkTalk() || !walk.pos[me]) return;
+    const room = walk.pos[me].room;
+    for (const part of m.parts.slice(0, 40)) {
+      if (!part || typeof part.to !== "string" || part.to === me) continue;
+      const tp = walk.pos[part.to], to = walkPid(part.to);
+      if (!tp || tp.room !== room || !to) continue;
+      try { to.send({ t: "say", from: me, part: { iv: String(part.iv).slice(0, 64), ct: String(part.ct).slice(0, 4000) } }); } catch (e) {}
+    }
+  }
+  if (m.t === "public") publicSay(me, m.text, why => c.send({ t: "note", why }));
+}
+// Everyone's moves, ten times a second (only while someone's walking, and never at night)
+setInterval(() => {
+  if (!walk.dirty || !walk.conns.size) return;
+  walk.dirty = false;
+  const ps = S.step === "night" && !S.over ? [] : Object.values(walk.pos).filter(p => walkPid(p.pid));
+  for (const c of walk.conns.keys()) if (c.open) try { c.send({ t: "all", ps }); } catch (e) {}
+}, 100);
+// Where everyone is, for the Storyteller (only redrawn when someone changes place)
+let walkWhereT = 0;
+function walkWhere() { clearTimeout(walkWhereT); walkWhereT = setTimeout(() => { if (ui.townOpen) renderTown(); }, 300); }
+function walkCard() {
+  const on = [...new Set(walk.conns.values())];
+  if (!on.length) return "";
+  const at = {};
+  for (const pid of on) { const p = walk.pos[pid], r = S.step === "night" && !S.over ? "🏠 At home" : p ? p.room : "…"; (at[r] = at[r] || []).push(nameOf(pid)); }
+  return `<h3>🏘️ In the 3D town</h3><p class="hint">Who's where. What they type there is sealed: you can't read it.</p>
+    <p>${Object.entries(at).map(([r, ns]) => `<b>${esc(r)}</b>: ${esc(listJoin(ns))}`).join("<br>")}</p>`;
+}
 
 /* Players linked from the Player app, and their private chats.
    Chat messages pass through here, but they're encrypted end to end by the two phones
@@ -2166,15 +2245,7 @@ function fromPlayer(c, m) {
   }
   if (m.t === "chat-end") endChat(m.id, `${nameOf(me)} ended the chat.`);
   // 📣 Said to everyone: shown on the TV, the phones and here
-  if (m.t === "say") {
-    const text = String(m.text || "").replace(/\s+/g, " ").trim().slice(0, 200);
-    if (!text) return;
-    if (!chatDay()) return c.send({ t: "note", why: "Public chat is only open during the day." });
-    if (Date.now() - (town.said[me] || 0) < 1500) return;
-    town.said[me] = Date.now();
-    S.day.say = [...(S.day.say || []), { id: uid(), by: me, text }].slice(-60);
-    render();
-  }
+  if (m.t === "say") publicSay(me, m.text, why => c.send({ t: "note", why }));
   // Keys and encrypted messages, passed on to the other player in the chat, unread
   if (m.t === "chat-key" || m.t === "chat-msg") {
     const ch = town.chats.find(x => x.id === m.id && (x.a === me || x.b === me));
@@ -2287,6 +2358,16 @@ function lobbyBase() {
     players: S.players.map(p => ({ id: p.id, name: nameOf(p.id), online: !!town.players[p.id], busy: inChat(p.id), dead: !!(S.dead || {})[p.id], k: (S.noteKeys || {})[p.id] || null, ...(p.trav ? { trav: roleOf(p.id) || "Traveller" } : {}) })),
     chats: town.chats.map(c => [c.a, c.b]) };
 }
+// 📣 Said to everyone (from a phone or the 3D town): shown on the TV, the phones, the 3D town and here
+function publicSay(me, text, no) {
+  text = String(text || "").replace(/\s+/g, " ").trim().slice(0, 200);
+  if (!text) return;
+  if (!chatDay()) return no("Public chat is only open during the day.");
+  if (Date.now() - (town.said[me] || 0) < 1500) return;
+  town.said[me] = Date.now();
+  S.day.say = [...(S.day.say || []), { id: uid(), by: me, text }].slice(-60);
+  render();
+}
 const sayList = n => (chatDay() && S.day && S.day.say || []).slice(-n).map(x => [x.id, x.by, x.text]);
 // Send the public view to every Town Square screen, and to other windows on this device
 function townSend(force) {
@@ -2297,6 +2378,7 @@ function townSend(force) {
   sendLobby();
   town.conns = town.conns.filter(c => c.open);
   for (const c of town.conns) { try { c.send(st); } catch (e) {} }
+  for (const c of walk.conns.keys()) if (c.open) try { c.send({ t: "town", st }); } catch (e) {}
 }
 // Check for changes every few seconds, but only send everything again every 20 seconds:
 // the less there is on the line, the quicker the chats get through
@@ -2304,7 +2386,7 @@ let beat = 0;
 // A heartbeat every 8 seconds, so a quiet spell never looks like a lost link: the TV gets the
 // screen again (older TVs only understand that), phones get a tiny "still here"
 setInterval(() => {
-  if (town.conns.length) townSend(true);
+  if (town.conns.length || walk.conns.size) townSend(true);
   for (const P of Object.values(town.players)) if (P.conn && P.conn.open) try { P.conn.send({ t: "ping" }); } catch (e) {}
 }, 8000);
 setInterval(() => { const all = ++beat % 5 === 0; townSend(all); sendLobby(all); }, 4000);
@@ -2327,6 +2409,7 @@ function townCard() {
       <p class="hint">Players can join from the Player app with the same code, and pass each other private notes during the day. You see who passed a note to whom, never what it says: notes are sealed so only the two players can read them.</p>
       <p>${Object.keys(town.players).length ? esc(listJoin(Object.keys(town.players).map(nameOf))) : `<span class="hint">Nobody yet.</span>`}</p>
       ${town.chats.length ? `<p>💬 ${town.chats.map(c => `${esc(nameOf(c.a))} ↔ ${esc(nameOf(c.b))}`).join(" · ")}</p>` : ""}
+      ${walkCard()}
       <div class="row"><button class="btn danger" data-act="town-stop">Stop sharing</button></div>`
     : `<p class="hint">Show the town what's happening on a TV, projector or spare tablet, live: names, deaths, votes and the timer, but never anyone's character.</p>
       <div class="row"><button class="btn primary" data-act="town-start">Start sharing</button></div>`}
