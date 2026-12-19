@@ -7,14 +7,14 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>The town in 3D · Blood on the Clocktower apps</title>
-<script>window.APP_V = 260;</script>
-<script src="update.js?v=260"></script>
+<script>window.APP_V = 261;</script>
+<script src="update.js?v=261"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=260"></script>
+<script src="net.js?v=261"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=260" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=261" } }</script>
 <style>
 /* The town in 3D: the whole screen is the town, with a few things laid over it */
 :root { --bg: #1a1027; --panel: rgba(26, 16, 39, .84); --line: #4b3768; --fg: #efe8f7; --muted: #b9abcf; --brass: #d9b45a; --good: #5b9bd5; --evil: #e0525f; --font-display: "IM Fell English SC", Georgia, serif; color-scheme: dark; }
@@ -52,6 +52,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 @keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 .stick { position: fixed; z-index: 4; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(217, 180, 90, .6); background: rgba(26, 16, 39, .35); pointer-events: none; display: none; }
 .stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(217, 180, 90, .75); }
+.zoom { right: 10px; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; }
+.zoom .btn { width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 1.6rem; line-height: 1; background: var(--panel); }
 .help { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 270px; font-size: .85rem; color: var(--muted); }
 .cover { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 20%, #3b2858 0%, #1a1027 70%); }
 .cover .card { max-width: 480px; text-align: center; display: grid; gap: 14px; justify-items: center; }
@@ -82,7 +84,8 @@ body.night .night-tint { display: block; }
   <div class="log" id="log" aria-live="polite"></div>
   <form class="say" id="sayForm" autocomplete="off"><input id="sayIn" maxlength="200" placeholder="Say something to the people here…" aria-label="Say something" enterkeyhint="send"><button class="btn primary" id="sayBtn" type="submit">Say</button></form>
 </div>
-<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys, and drag to look around. Only the people in the same place can read what you type: it's sealed so nobody else can. The 📜 Storyteller can walk round too, and hears only what's said where they're standing.</div>
+<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys, drag to look around, and scroll (or − ＋) to zoom. Only the people in the same place can read what you type: it's sealed so nobody else can. The 📜 Storyteller can walk round too, and hears only what's said where they're standing.</div>
+<div class="hud zoom" id="zoomBtns"><button class="btn" id="zoomOut" aria-label="Zoom out">−</button><button class="btn" id="zoomIn" aria-label="Zoom in">＋</button></div>
 <div class="stick" id="stick"><i></i></div>
 <div class="cover" id="cover"><div class="card"><h1>The town in 3D</h1><p id="coverText">Opening the town gates…</p><div id="coverBtns"></div>
   <img class="ccc" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><small><i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Unofficial fan-made tools.</small></div></div>
@@ -179,7 +182,7 @@ for (let k = 0; k <= 3; k++) {
 }
 // The fields round the town
 { const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat(0x47612f)); g.rotation.x = -Math.PI / 2; g.position.y = -0.02; scene.add(g); }
-const indoorLights = [];
+const indoorLights = [], roofs = []; // roofs are hidden when the camera is above them (zoomed out)
 const clock = { gears: [] }, forgeLight = {}; // filled in as the town is built, moved every frame
 const labelTex = (text, opts = {}) => {
   const c = document.createElement("canvas"), x = c.getContext("2d"), fs = opts.size || 48, font = `${opts.weight || 400} ${fs}px ${opts.font || '"IM Fell English SC", Georgia, serif'}`;
@@ -196,7 +199,7 @@ for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
   const f = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mat(ground)); f.rotation.x = -Math.PI / 2; f.position.set(cx, 0, cz); scene.add(f);
   if (indoors) {
     const c = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mat(0x2e2219)); c.rotation.x = Math.PI / 2; c.position.set(cx, WALL_H, cz); scene.add(c);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(CELL * 0.74, 3.2, 4), mat(name === "Church" ? 0x4a4f63 : 0x7a3b2a)); roof.rotation.y = Math.PI / 4; roof.position.set(cx, WALL_H + 1.6, cz); scene.add(roof);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(CELL * 0.74, 3.2, 4), mat(name === "Church" ? 0x4a4f63 : 0x7a3b2a)); roof.rotation.y = Math.PI / 4; roof.position.set(cx, WALL_H + 1.6, cz); scene.add(roof); roofs.push(roof);
     const l = new THREE.PointLight(0xffc27a, 34, 18, 1.5); l.position.set(cx, WALL_H - 0.8, cz); scene.add(l); indoorLights.push(l);
   }
   const sign = sprite(name, 0.6); sign.position.set(cx, 3.5, cz - CELL / 2 + 0.6); scene.add(sign);
@@ -347,21 +350,38 @@ addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; key
 addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 let stick = null; const stickEl = $("#stick"); const drags = {};
+// Zoom: how far behind you the camera is. Further out, it also rises, so you look down on the town.
+const ZMIN = 1.8, ZMAX = 18;
+let zoom = (() => { try { const z = +localStorage.getItem("botc-town3d-zoom"); return z >= ZMIN && z <= ZMAX ? z : 3.6; } catch (e) { return 3.6; } })();
+function setZoom(z) { zoom = Math.min(ZMAX, Math.max(ZMIN, z)); try { localStorage.setItem("botc-town3d-zoom", zoom.toFixed(2)); } catch (e) {} }
+canvas.addEventListener("wheel", e => { e.preventDefault(); setZoom(zoom * Math.pow(1.0015, e.deltaY)); }, { passive: false });
+$("#zoomIn").addEventListener("click", () => setZoom(zoom / 1.4));
+$("#zoomOut").addEventListener("click", () => setZoom(zoom * 1.4));
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "+" || e.key === "=") setZoom(zoom / 1.25); if (e.key === "-" || e.key === "_") setZoom(zoom * 1.25); });
+let pinch = null; // two fingers: pinch to zoom (and no walking or turning meanwhile)
+const pinchGap = () => { const p = Object.values(drags); return Math.hypot(p[0].cx - p[1].cx, p[0].cy - p[1].cy); };
 canvas.addEventListener("pointerdown", e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {} document.activeElement && document.activeElement.blur();
+  if (e.pointerType !== "mouse" && Object.keys(drags).length === 1) {
+    drags[e.pointerId] = { x: e.clientX, cx: e.clientX, cy: e.clientY, walk: false };
+    stick = null; stickEl.style.display = "none"; for (const d of Object.values(drags)) d.walk = false;
+    pinch = { gap: pinchGap(), zoom }; return;
+  }
   const walk = e.pointerType !== "mouse" && e.clientX < innerWidth / 2 && !stick;
-  drags[e.pointerId] = { x: e.clientX, walk };
+  drags[e.pointerId] = { x: e.clientX, cx: e.clientX, cy: e.clientY, walk };
   if (walk) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.style.display = "block"; stickEl.style.left = e.clientX + "px"; stickEl.style.top = e.clientY + "px"; stickEl.firstElementChild.style.transform = ""; }
 });
 canvas.addEventListener("pointermove", e => {
   const d = drags[e.pointerId]; if (!d) return;
+  d.cx = e.clientX; d.cy = e.clientY;
+  if (pinch) { if (Object.keys(drags).length === 2) setZoom(pinch.zoom * pinch.gap / Math.max(20, pinchGap())); return; }
   if (d.walk && stick) { let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), max = 50; if (m > max) { dx *= max / m; dy *= max / m; } stick.dx = dx / max; stick.dy = dy / max; stickEl.firstElementChild.style.transform = `translate(${dx}px, ${dy}px)`; return; }
   my.ry -= (e.clientX - d.x) * 0.006; d.x = e.clientX;
 });
-const endDrag = e => { const d = drags[e.pointerId]; delete drags[e.pointerId]; if (d && d.walk) { stick = null; stickEl.style.display = "none"; } };
+const endDrag = e => { const d = drags[e.pointerId]; delete drags[e.pointerId]; if (pinch && Object.keys(drags).length < 2) { pinch = null; for (const k in drags) delete drags[k]; } if (d && d.walk) { stick = null; stickEl.style.display = "none"; } };
 canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
 setTimeout(() => { $("#help").style.transition = "opacity 1s"; $("#help").style.opacity = "0"; setTimeout(() => { $("#help").hidden = true; }, 1000); }, 30000);
-if (matchMedia("(pointer: coarse)").matches) $("#help").innerHTML = "Drag on the <b>left</b> to walk, on the <b>right</b> to look around.";
+if (matchMedia("(pointer: coarse)").matches) $("#help").innerHTML = "Drag on the <b>left</b> to walk, on the <b>right</b> to look around. Pinch (or − ＋) to zoom.";
 
 function step(dt) {
   let fwd = 0, turn = 0;
@@ -382,12 +402,15 @@ function step(dt) {
 const ray = new THREE.Raycaster(), headV = new THREE.Vector3(), backV = new THREE.Vector3();
 function placeCamera() {
   headV.set(my.x, 1.75, my.z);
-  backV.set(-Math.sin(my.ry), 0.38, -Math.cos(my.ry)).normalize();
-  let dist = 3.6; ray.set(headV, backV); ray.far = dist;
-  const hit = ray.intersectObjects(wallMeshes, false)[0];
+  const out = Math.max(0, zoom - 3.6); // zoomed out: higher up, looking down on you
+  backV.set(-Math.sin(my.ry), 0.38 + out * 0.09, -Math.cos(my.ry)).normalize();
+  let dist = zoom; ray.set(headV, backV); ray.far = dist;
+  const hit = zoom < 7 && ray.intersectObjects(wallMeshes, false)[0]; // far out, the camera is above the walls anyway
   if (hit) dist = Math.max(0.6, hit.distance - 0.3);
   camera.position.copy(headV).addScaledVector(backV, dist);
-  camera.lookAt(my.x + Math.sin(my.ry) * 2, 1.4, my.z + Math.cos(my.ry) * 2);
+  const ahead = 2 * Math.max(0, 1 - out / 6);
+  camera.lookAt(my.x + Math.sin(my.ry) * ahead, 1.4 - Math.min(0.6, out * 0.05), my.z + Math.cos(my.ry) * ahead);
+  const above = camera.position.y > WALL_H - 0.2; for (const r of roofs) r.visible = !above;
 }
 
 /* ---------- Where the game is: from the Storyteller's public view (the same as the TV's) ---------- */
