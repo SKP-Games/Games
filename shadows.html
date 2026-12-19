@@ -10,16 +10,16 @@
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <link rel="apple-touch-icon" href="img/shadows-icon-180.png">
 <title>The Shadows</title>
-<script>window.APP_V = 262;</script>
-<script src="update.js?v=262"></script>
+<script>window.APP_V = 263;</script>
+<script src="update.js?v=263"></script>
 <script src="vendor/firebase.js"></script>
-<script src="daily.js?v=262"></script>
-<script src="shadows.js?v=262"></script>
+<script src="daily.js?v=263"></script>
+<script src="shadows.js?v=263"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=262">
-<link rel="stylesheet" href="shadows.css?v=262">
+<link rel="stylesheet" href="daily.css?v=263">
+<link rel="stylesheet" href="shadows.css?v=263">
 <link rel="manifest" href="shadows.webmanifest">
 </head>
 <body>
@@ -170,7 +170,7 @@ function render(force) {
   square = allSquare.filter(m => !m.at || m.at <= nowMs());   // a host post can be held back until its time
   markSeen();
   const feed = $("#feed"), atBottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40, y = window.scrollY;
-  $("#app").innerHTML = `<header><h1><img class="title-img" src="img/title-the-shadows.webp?v=262" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
+  $("#app").innerHTML = `<header><h1><img class="title-img" src="img/title-the-shadows.webp?v=263" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
     <span class="head-btns">${G && G.sched ? `<button class="btn" data-act="cal" aria-label="Add the timetable to your calendar">📅</button>` : ""}<button class="btn" data-act="rules" aria-label="How to play">📜<span class="lbl"> How to play</span></button></span></header>
     ${body()}<footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>${ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : ""}`;
   window.scrollTo(0, y);
@@ -229,6 +229,7 @@ function waitHtml() {
     <p class="lead">You're in, ${nm(me)}. The host will choose the Shadows soon: you'll find out here which side you're on.</p>
     <p class="hint">${plural(G.seats.length, "player")} seated so far.</p>
     <div class="row"><a class="btn primary" href="shadows-3d.html?g=${gid}${EMU ? "&emu=1" : ""}">🏰 Wander round Hollow Hall while you wait</a></div>
+    <div class="row"><a class="btn" href="shadows-video.html?g=${gid}${EMU ? "&emu=1" : ""}">🎥 Meet the others on video</a></div>
     <div class="row"><button class="btn small" data-act="other-game">🎲 Not this game? Join a different one</button></div></section>
     ${timetableHtml()}`;
 }
@@ -272,7 +273,7 @@ function liveBarHtml() {
   const left = L.paused ? L.left : L.endsAt ? Math.max(0, L.endsAt - nowMs()) : null, mm = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
   const sub = step === "night" && myMurder(P()) ? "The Shadows meet: choose who to murder." : step === "table" ? "Speak up on the call, or type at the 🗣️ Table." : step === "vote" ? (trustDay(G, G.day) ? "Who do you trust most? Vote on your phone." : "Vote on your phone: who should be banished?") : step === "count" ? "The votes are being revealed, one at a time." : "";
   return `<section class="banner live-bar ${step === "night" ? "dark" : ""}"><span><span class="ph">${ic} ${esc(name)}</span>${where ? `<span class="where">${WHERE_TXT[where]}</span>` : ""}${sub ? `<span>${sub}</span>` : ""}</span>
-    ${left !== null && left !== undefined ? `<span class="clock" ${L.paused ? "" : `data-ends="${L.endsAt}"`}>${mm(left)}${L.paused ? " ⏸️" : ""}</span>` : ""}<a class="btn small" href="shadows-3d.html?g=${gid}${EMU ? "&emu=1" : ""}" title="Walk round the castle in 3D">🏰 3D</a></section>`;
+    ${left !== null && left !== undefined ? `<span class="clock" ${L.paused ? "" : `data-ends="${L.endsAt}"`}>${mm(left)}${L.paused ? " ⏸️" : ""}</span>` : ""}<a class="btn small" href="shadows-video.html?g=${gid}${EMU ? "&emu=1" : ""}" title="Hollow Hall on video: talk to whoever's in the same room">🎥 Video</a><a class="btn small" href="shadows-3d.html?g=${gid}${EMU ? "&emu=1" : ""}" title="Walk round the castle in 3D">🏰 3D</a></section>`;
 }
 function bannerHtml(p) {
   if (isLive(G) && G.status === "running" && liveStep(G) !== "over") return liveBarHtml();

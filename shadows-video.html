@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120708">
+<script>document.documentElement.dataset.theme = "dark";</script>
+<link rel="icon" type="image/png" href="img/shadows-icon-180.png">
+<title>The Shadows: Hollow Hall on video</title>
+<script>window.APP_V = 263;</script>
+<script src="update.js?v=263"></script>
+<script src="vendor/firebase.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="net.js?v=263"></script>
+<script src="daily.js?v=263"></script>
+<script src="shadows.js?v=263"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="daily.css?v=263">
+<link rel="stylesheet" href="shadows.css?v=263">
+<style>
+/* Hollow Hall on video: a map of the castle's rooms, and a video call with whoever is in the same room */
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #2a1210 0%, #120708 70%) fixed; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+.bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.room-name { font-family: var(--font-display); font-weight: 700; color: var(--brass); font-size: 1.4rem; letter-spacing: .05em; margin: 0; }
+.room-who { color: var(--muted); font-size: .95rem; }
+.back { color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
+.step { background: rgba(20, 9, 9, .82); border: 1px solid #5a3d26; border-radius: 14px; padding: 8px 12px; }
+.step b { font-family: var(--font-display); letter-spacing: .04em; }
+.step small { display: block; color: var(--muted); }
+/* The video tiles */
+.tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 44vw), 1fr)); }
+.tile { position: relative; aspect-ratio: 4 / 3; background: #1b0d0b; border: 2px solid #3b2618; border-radius: 14px; overflow: hidden; }
+.tile video { width: 100%; height: 100%; object-fit: cover; display: block; background: #0c0606; }
+.tile.me video { transform: scaleX(-1); }
+.tile .nm { position: absolute; left: 6px; bottom: 6px; background: rgba(12, 6, 6, .8); border-radius: 8px; padding: 2px 8px; font-weight: 800; font-size: .9rem; }
+.tile .off { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.6rem; color: var(--muted); background: #1b0d0b; }
+.tile.talking { border-color: var(--brass); }
+.tile.ghost video { filter: grayscale(1) brightness(.7); }
+.alone { color: var(--muted); text-align: center; padding: 18px; border: 1px dashed #4a3020; border-radius: 14px; }
+.ctrl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.ctrl .btn[aria-pressed="true"] { border-color: #e0675b; color: #f3b1a9; }
+/* The castle: tap a room to go there */
+.map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.map button { font: inherit; color: var(--fg); background: #2a1412; border: 1px solid #5a3d26; border-radius: 12px; padding: 8px 6px; min-height: 64px; cursor: pointer; display: grid; gap: 2px; align-content: center; text-align: center; }
+.map button b { font-size: .95rem; }
+.map button small { color: var(--muted); font-size: .78rem; line-height: 1.2; }
+.map button.here { background: #6e4e2c; border-color: var(--brass); color: #f7ecd9; cursor: default; }
+.map button.here small { color: #f0dcc0; }
+.map button:disabled:not(.here) { opacity: .5; cursor: default; }
+.note { color: var(--muted); font-size: .9rem; text-align: center; margin: 0; }
+/* Night: everyone asleep */
+.sleep { text-align: center; padding: 40px 16px; display: grid; gap: 10px; justify-items: center; }
+.sleep .moon { font-size: 4rem; }
+.sleep h2 { font-family: var(--font-display); color: var(--brass); margin: 0; letter-spacing: .06em; }
+.sleep p { color: var(--muted); margin: 0; max-width: 420px; }
+body.night { background: radial-gradient(ellipse at 50% 0%, #0f1430 0%, #05060f 75%) fixed; }
+.cover { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 20%, #2a1210 0%, #120708 70%); }
+.cover .card { max-width: 460px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.cover img { width: 120px; height: auto; }
+@media (max-width: 640px) { .room-name { font-size: 1.1rem; } .map button { min-height: 54px; padding: 6px 4px; } .map button b { font-size: .82rem; } .map button small { font-size: .7rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div><h1 class="room-name" id="roomName">Hollow Hall</h1><div class="room-who" id="roomWho"></div></div>
+    <div class="step" id="step" hidden></div>
+    <a class="back" id="back" href="shadows.html">← The Shadows</a>
+  </div>
+  <div id="day">
+    <div class="tiles" id="tiles"></div>
+    <p class="alone" id="alone" hidden>Nobody else is in here. Go to another room to talk to whoever's there.</p>
+  </div>
+  <div class="sleep" id="sleep" hidden><div class="moon">🌙</div><h2>Night falls</h2><p>Everyone goes to sleep. Cameras and microphones are off until morning, so nobody can see who's awake.</p></div>
+  <div class="ctrl" id="ctrl">
+    <button class="btn" id="mic" aria-pressed="false">🎤 Mute</button>
+    <button class="btn" id="cam" aria-pressed="false">📷 Camera off</button>
+  </div>
+  <div class="map" id="map" aria-label="The rooms of Hollow Hall"></div>
+  <p class="note" id="note">Tap a room to go there. Only the people in the same room can see and hear you.</p>
+</div>
+<div class="cover" id="cover"><div class="card"><img src="img/shadows-logo.webp" alt="The Shadows" width="600" height="600"><p class="lead" id="coverText">Opening the castle doors…</p><div id="coverBtns"></div></div></div>
+<script>
+/* ---------- The Shadows: Hollow Hall on video ----------
+   A 2D version of the castle, for playing apart: tap a room to go there, and you're on a video call with whoever else is in it.
+   Who you are comes from your seat in the Shadows game on this device (the same hidden sign-in as the Shadows app).
+   The video goes straight from device to device (WebRTC, through PeerJS), never through a server we run.
+   Each device puts its call address and the room it's in at games/{gid}/vid/{seat}, which only that seat's own device can write.
+   A call is only answered if it really comes from that seat's address, and they really are in the same room.
+   At night, everyone's camera and microphone go off and every call ends: everyone looks the same, asleep. */
+const $ = s => document.querySelector(s);
+const QS = new URLSearchParams(location.search);
+const gid = cleanCode(QS.get("g")) || (() => { try { const c = localStorage.getItem("shd-player-game"); return c && c !== "none" ? cleanCode(c) : ""; } catch (e) { return ""; } })();
+let G = null, me = "", myName = "";
+
+const ROOMS = [
+  ["Library", "📚"], ["Gallery", "🖼️"], ["Chapel", "⛪"],
+  ["Conservatory", "🌿"], ["Great Hall", "🏛️"], ["Kitchen", "🍳"],
+  ["Cellar", "🍷"], ["Entrance Hall", "🚪"], ["Dining Room", "🍽️"]
+];
+const roomIcon = n => (ROOMS.find(r => r[0] === n) || [, ""])[1];
+const nameOf = pid => pid === "host" ? "🗝️ The host" : seatName(G, pid);
+const seated = pid => pid === "host" || ((G && G.seats) || []).some(s => s.id === pid);
+const isDead = pid => !!((G && G.dead) || {})[pid];
+let myRoom = "Entrance Hall";
+
+/* ---------- Night: the host's 🌙 step in a live game, or the night's own times in a game over several days ---------- */
+function isNight() {
+  if (!G) return false;
+  const st = liveStep(G); if (st) return st === "night";
+  const t = (G.nights && G.nights[String((G.day || 0) + 1)]) || {}, n = nowMs();
+  return !!(t.open && n >= t.open && n < (t.end || 0));
+}
+let night = false;
+
+/* ---------- Where everyone is: each device's call address and room ---------- */
+const where = {}; // seat -> { peer, room, at }
+const FRESH = 75000;
+const fresh = pid => { const w = where[pid]; return !!(w && typeof w.peer === "string" && typeof w.at === "number" && nowMs() - w.at < FRESH); };
+const inRoom = room => Object.keys(where).filter(p => p !== me && seated(p) && fresh(p) && where[p].room === room);
+let myPeerId = "", wroteAt = 0, wroteKey = "";
+async function publish(force) {
+  if (!me || !myPeerId) return;
+  const room = night ? "" : myRoom, k = myPeerId + "|" + room;
+  if (!force && k === wroteKey && Date.now() - wroteAt < 30000) return;
+  wroteKey = k; wroteAt = Date.now();
+  try { await FB.setDoc(gref(gid, "vid", me), { peer: myPeerId, room, at: nowMs() }); } catch (e) { wroteKey = ""; }
+}
+
+/* ---------- My camera and microphone ---------- */
+let local = null, micOn = true, camOn = true, noDevices = "";
+function blankStream() { // no camera or microphone: a dark picture and silence, so the calls still work
+  const c = document.createElement("canvas"); c.width = 320; c.height = 240; const x = c.getContext("2d"); x.fillStyle = "#1b0d0b"; x.fillRect(0, 0, 320, 240);
+  const s = c.captureStream ? c.captureStream(1) : new MediaStream();
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(), d = ac.createMediaStreamDestination(); s.addTrack(d.stream.getAudioTracks()[0]); } catch (e) {}
+  return s;
+}
+async function startMedia() {
+  const video = { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 20 }, facingMode: "user" };
+  const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  try { local = await navigator.mediaDevices.getUserMedia({ video, audio }); }
+  catch (e) {
+    try { local = await navigator.mediaDevices.getUserMedia({ audio }); noDevices = "No camera: the others will hear you, but not see you."; const b = blankStream(); for (const t of b.getVideoTracks()) local.addTrack(t); camOn = false; }
+    catch (e2) { local = blankStream(); noDevices = "No camera or microphone: you can see and hear the others, but they can't see or hear you."; micOn = false; camOn = false; }
+  }
+  applyTracks();
+}
+// The tracks I send: off at night, and a ghost can watch and listen but not talk
+const canTalk = () => !night && !isDead(me);
+function applyTracks() {
+  if (!local) return;
+  for (const t of local.getAudioTracks()) t.enabled = micOn && canTalk();
+  for (const t of local.getVideoTracks()) t.enabled = camOn && !night;
+  const mic = $("#mic"), cam = $("#cam");
+  mic.disabled = !canTalk() || noDevices.startsWith("No camera or"); cam.disabled = night || !!noDevices;
+  mic.setAttribute("aria-pressed", String(!micOn || !canTalk())); mic.textContent = isDead(me) ? "👻 Ghosts can't talk" : micOn ? "🎤 Mute" : "🔇 Unmute";
+  cam.setAttribute("aria-pressed", String(!camOn)); cam.textContent = camOn ? "📷 Camera off" : "📷 Camera on";
+  const mt = $("#tiles .me"); if (mt) mt.querySelector(".off").hidden = camOn && !night && !noDevices.startsWith("No camera");
+}
+$("#mic").addEventListener("click", () => { micOn = !micOn; applyTracks(); });
+$("#cam").addEventListener("click", () => { camOn = !camOn; applyTracks(); });
+
+/* ---------- The calls ---------- */
+const calls = new Map(); // seat -> { call, tile, stream, bad }
+let peer = null;
+function tileFor(pid) {
+  const el = document.createElement("div"); el.className = "tile"; el.dataset.pid = pid;
+  el.innerHTML = `<video autoplay playsinline></video><div class="off">👤</div><span class="nm"></span>`;
+  el.querySelector(".nm").textContent = nameOf(pid);
+  return el;
+}
+function show(pid, stream) {
+  const c = calls.get(pid); if (!c) return;
+  c.stream = stream; const v = c.tile.querySelector("video"); v.srcObject = stream;
+  v.play().then(() => { if ($("#unblock")) { $("#unblock").remove(); hud(); } }).catch(e => { // the browser wants a tap before it plays sound
+    if (e && e.name === "NotAllowedError" && !$("#unblock")) { $("#note").innerHTML = `<button class="btn small" id="unblock">🔊 Tap to hear everyone</button>`; $("#unblock").onclick = () => { for (const x of calls.values()) x.tile.querySelector("video").play().catch(() => {}); $("#unblock").remove(); hud(); }; } });
+  c.tile.querySelector(".off").hidden = true;
+  render();
+}
+function hang(pid) {
+  const c = calls.get(pid); if (!c) return;
+  calls.delete(pid); try { c.call.close(); } catch (e) {}
+  c.tile.remove(); render();
+}
+function watch(pid, call) { // keep an eye on the link: a call whose link has dropped is ended
+  call.on("stream", s => show(pid, s));
+  call.on("close", () => { if (calls.get(pid) && calls.get(pid).call === call) hang(pid); });
+  call.on("error", () => { if (calls.get(pid) && calls.get(pid).call === call) hang(pid); });
+}
+// May this seat and I be on a call right now? Only in the daytime, in the same room
+const allowed = pid => !night && !!me && pid !== me && seated(pid) && fresh(pid) && where[pid].room === myRoom;
+function place(pid) { // the seat that sorts first rings the other, so each pair only calls once
+  const call = peer.call(where[pid].peer, local, { metadata: { pid: me } });
+  if (!call) return;
+  calls.set(pid, { call, tile: tileFor(pid), t0: Date.now() }); watch(pid, call); render();
+}
+function answer(call, tries = 0) {
+  const pid = call.metadata && call.metadata.pid;
+  const real = typeof pid === "string" && where[pid] && where[pid].peer === call.peer;
+  if (!real || !allowed(pid)) { // their room or address may not have reached me yet: wait a moment, then give up
+    if (tries < 4 && local) return setTimeout(() => answer(call, tries + 1), 1200);
+    try { call.close(); } catch (e) {} return;
+  }
+  if (calls.has(pid)) hang(pid);
+  call.answer(local);
+  calls.set(pid, { call, tile: tileFor(pid), t0: Date.now() }); watch(pid, call); render();
+}
+function sync() { // ring whoever's in my room, and hang up on anyone who isn't
+  if (!peer || !peer.open || !local) return;
+  for (const pid of [...calls.keys()]) {
+    const c = calls.get(pid), pc = c.call.peerConnection, st = pc && pc.iceConnectionState;
+    if (!allowed(pid)) { hang(pid); continue; }
+    if (st === "failed" || st === "closed" || st === "disconnected") { c.bad = c.bad || Date.now(); if (Date.now() - c.bad > 5000) hang(pid); } else c.bad = 0;
+    if (!c.stream && Date.now() - c.t0 > 20000) hang(pid); // never connected: try again
+  }
+  for (const pid of inRoom(myRoom)) if (me < pid && !calls.has(pid) && allowed(pid)) place(pid);
+}
+function startPeer() {
+  if (peer) try { peer.destroy(); } catch (e) {}
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(16).padStart(2, "0")).join("");
+  peer = new Peer(`shdv-${gid}${EMU ? "-emu" : ""}-${rnd}`, peerOpts());
+  peer.on("open", id => { myPeerId = id; publish(true); });
+  peer.on("call", call => answer(call));
+  peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
+  peer.on("error", e => { if (["network", "server-error", "socket-error", "socket-closed", "unavailable-id"].includes(e.type)) { clearTimeout(startPeer.t); startPeer.t = setTimeout(startPeer, 3000); } });
+}
+
+/* ---------- The screen ---------- */
+const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } return el; };
+function go(room) { if (night || room === myRoom) return; myRoom = room; for (const pid of [...calls.keys()]) hang(pid); publish(true); sync(); hud(); }
+function render() { // the tiles: me first, then everyone on a call with me
+  const box = $("#tiles");
+  let mine = box.querySelector(".me");
+  if (!mine && local) { mine = tileFor(me); mine.classList.add("me"); const v = mine.querySelector("video"); v.muted = true; v.srcObject = local; v.play().catch(() => {}); mine.querySelector(".nm").textContent = myName + " (you)"; box.prepend(mine); applyTracks(); }
+  for (const [pid, c] of calls) { if (c.tile.parentNode !== box) box.appendChild(c.tile); c.tile.classList.toggle("ghost", isDead(pid)); }
+  if (mine) mine.classList.toggle("ghost", isDead(me));
+  $("#alone").hidden = night || inRoom(myRoom).length > 0;
+}
+function hud() {
+  $("#day").hidden = night; $("#sleep").hidden = !night; $("#ctrl").hidden = night; $("#map").hidden = night; document.body.classList.toggle("night", night);
+  const here = night ? [] : inRoom(myRoom);
+  setHTML($("#roomName"), night ? "🌙 Night" : esc(`${roomIcon(myRoom)} ${myRoom}`));
+  setHTML($("#roomWho"), night ? "Everyone is asleep." : esc(here.length ? `Here: ${here.map(nameOf).join(", ")}` : "Nobody else is here."));
+  setHTML($("#map"), ROOMS.map(([n, ic]) => { const who = night ? [] : inRoom(n);
+    return `<button data-room="${esc(n)}" class="${n === myRoom && !night ? "here" : ""}" ${night ? "disabled" : ""}><b>${ic} ${esc(n)}</b><small>${n === myRoom && !night ? "You're here" : ""}${who.length ? `${n === myRoom ? ", with " : ""}${esc(who.map(nameOf).join(", "))}` : ""}</small></button>`; }).join(""));
+  const st = G && liveStep(G), el = $("#step");
+  if (night) { el.hidden = true; }
+  else if (!st || st === "lobby") { el.hidden = !(G && (G.status === "lobby" || st === "lobby")); setHTML(el, `<b>🏰 Waiting for the game to start</b><small>Wander the castle and meet the others.</small>`); }
+  else { const [ic, nm] = LIVE_STEP[st] || ["", ""]; el.hidden = !nm; setHTML(el, `<b>${ic} ${esc(nm)}</b><small>${LIVE_WHERE[st] === "main" ? "Everyone to the 🏛️ Great Hall" : LIVE_WHERE[st] === "rooms" ? "Talk privately in any room" : ""}</small>`); }
+  if (!$("#unblock")) $("#note").textContent = noDevices || (night ? "" : "Tap a room to go there. Only the people in the same room can see and hear you.");
+  render();
+}
+$("#map").addEventListener("click", e => { const b = e.target.closest("[data-room]"); if (b) go(b.dataset.room); });
+function nightNow() {
+  const n = isNight(); if (n === night) return;
+  night = n;
+  if (night) for (const pid of [...calls.keys()]) hang(pid);
+  else myRoom = "Great Hall"; // morning: everyone comes down for breakfast
+  applyTracks(); publish(true); hud();
+}
+
+/* ---------- Who am I? From the Shadows game on this device ---------- */
+function cover(text, btns = "") { $("#cover").hidden = !text; $("#coverText").innerHTML = text; $("#coverBtns").innerHTML = btns; }
+const joinLink = `shadows.html${gid ? `?g=${gid}` : ""}${EMU ? (gid ? "&" : "?") + "emu=1" : ""}`;
+$("#back").href = joinLink;
+if (!gid) cover("Join a game of The Shadows on this device first. Then come back here for the video castle.", `<a class="btn primary" href="${joinLink}">Join a game</a>`);
+else if (!window.Peer || !window.RTCPeerConnection || !navigator.mediaDevices) cover("This browser can't make video calls. Try an up-to-date Chrome, Safari, Edge or Firefox.", `<a class="btn primary" href="${joinLink}">← The Shadows</a>`);
+else fbStart().then(() => {
+  FB.onSnapshot(gcol(gid, "vid"), q => { for (const d of q.docs) where[d.id] = d.data(); sync(); if (me) hud(); }, () => {});
+  FB.onSnapshot(gref(gid), s => {
+    if (!s.exists()) return cover("There's no game with that code.", `<a class="btn primary" href="${joinLink}">← The Shadows</a>`);
+    G = s.data();
+    const pid = Object.keys(G.uids || {}).find(p => G.uids[p] === myUid) || (G.st === myUid ? "host" : "");
+    if (!pid) return cover("You're not seated in this game yet. Join on the Shadows app first, and wait for the host to seat you.", `<a class="btn primary" href="${joinLink}">← The Shadows</a>`);
+    if (!me) {
+      me = pid; myName = nameOf(pid);
+      cover(`You're <b>${esc(myName)}</b>. Everyone in the same room will see and hear you, so find somewhere quiet.`, `<button class="btn primary big" id="enter">🎥 Turn on my camera and go in</button>`);
+      $("#enter").onclick = async () => { $("#enter").disabled = true; $("#enter").textContent = "Starting your camera…"; await startMedia(); cover(""); night = isNight(); applyTracks(); startPeer(); hud(); };
+    }
+    if (local) { nightNow(); hud(); }
+  }, e => cover("Couldn't open the game: " + esc(e.code || e)));
+}).catch(e => cover("Couldn't connect: " + esc(e.message || e)));
+setInterval(() => { if (G && me && local) { nightNow(); publish(); sync(); hud(); } }, 1500);
+window.__shdv = { calls, where, get room() { return myRoom; }, go, get me() { return me; } }; // for the tests
+</script>
+</body>
+</html>
