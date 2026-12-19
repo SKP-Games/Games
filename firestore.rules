@@ -112,6 +112,14 @@ service cloud.firestore {
         allow create, update: if (owns(pid) || (pid == 'host' && isST())) && request.resource.data.keys().hasOnly(['pub', 'at'])
           && str(request.resource.data.pub, 400) && request.resource.data.at is number;
       }
+      // The Shadows on video: each device's call address and the room it's in (empty at night, the same for everyone).
+      // Anyone in the game may read them; only the device in that seat (or the host, as 'host') can set its own.
+      match /vid/{pid} {
+        allow read: if signedIn();
+        allow create, update: if (owns(pid) || (pid == 'host' && isST())) && request.resource.data.keys().hasOnly(['peer', 'room', 'at'])
+          && str(request.resource.data.peer, 80) && request.resource.data.room is string && request.resource.data.room.size() <= 40
+          && request.resource.data.at is number;
+      }
       // Private chats between two players (pair = "p1~p2"): only those two can read or write
       match /chats/{pair}/msgs/{id} {
         allow read: if owns(pair.split('~')[0]) || owns(pair.split('~')[1]);
