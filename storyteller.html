@@ -113,7 +113,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=259) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=260) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -133,9 +133,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=259) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=260) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=259) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=260) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -316,12 +316,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 259;</script>
-<script src="update.js?v=259"></script>
-<script src="characters.js?v=259"></script>
+<script>window.APP_V = 260;</script>
+<script src="update.js?v=260"></script>
+<script src="characters.js?v=260"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=259"></script>
+<script src="net.js?v=260"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -332,7 +332,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const byTeam = (a, b) => TEAMS.indexOf(teamOf(a.role)) - TEAMS.indexOf(teamOf(b.role)) || a.role.localeCompare(b.role);
-const nameOf = pid => { const i = S.players.findIndex(p => p.id === pid); return i < 0 ? "someone" : (S.players[i].name.trim() || `Seat ${i + 1}`); };
+const nameOf = pid => { if (pid === "st") return "📜 The Storyteller"; const i = S.players.findIndex(p => p.id === pid); return i < 0 ? "someone" : (S.players[i].name.trim() || `Seat ${i + 1}`); };
 
 /* ---------- State ---------- */
 const LS = "botc-storyteller-ftf-v1";
@@ -2069,8 +2069,9 @@ const walkTalk = () => !!S.over || (S.step !== "night" && !(S.step === "day" && 
 function walkConn(c) {
   c.on("open", () => {
     const md = c.metadata || {}, pid = md.pid;
-    if (!pid || !S.players.some(p => p.id === pid) || !(S.linkSecrets || {})[pid] || S.linkSecrets[pid] !== md.secret) {
-      try { c.send({ t: "error", why: "This device isn't in the game. Join from the Player app first, with the Storyteller's code." }); } catch (e) {}
+    const ok = pid === "st" ? !!S.stWalk && md.secret === S.stWalk : !!pid && S.players.some(p => p.id === pid) && !!(S.linkSecrets || {})[pid] && S.linkSecrets[pid] === md.secret;
+    if (!ok) {
+      try { c.send({ t: "error", why: pid === "st" ? "This Storyteller link is out of date. Open the 3D town again from the 📺 card on the Storyteller's app." : "This device isn't in the game. Join from the Player app first, with the Storyteller's code." }); } catch (e) {}
       return setTimeout(() => { try { c.close(); } catch (e) {} }, 1500);
     }
     const old = walkPid(pid); if (old && old !== c) { try { old.send({ t: "error", why: "You've opened the town in another window." }); old.close(); } catch (e) {} walk.conns.delete(old); }
@@ -2123,13 +2124,21 @@ setInterval(() => {
 // Where everyone is, for the Storyteller (only redrawn when someone changes place)
 let walkWhereT = 0;
 function walkWhere() { clearTimeout(walkWhereT); walkWhereT = setTimeout(() => { if (ui.townOpen) renderTown(); }, 300); }
+// The Storyteller walks round too: a secret of their own, in the part of the link that never leaves the browser
+function stWalkUrl() {
+  if (!S.stWalk) { S.stWalk = uid() + uid() + uid(); save(); }
+  const u = new URL("town-3d.html" + location.search, location.href); u.hash = new URLSearchParams({ c: S.townCode, p: "st", s: S.stWalk }).toString();
+  return u.href;
+}
 function walkCard() {
   const on = [...new Set(walk.conns.values())];
-  if (!on.length) return "";
+  const go = `<div class="row"><a class="btn" href="${esc(stWalkUrl())}" target="_blank" rel="noopener">🏘️ Walk round the 3D town</a><button class="btn" data-act="walk-st-link">📋 Link for another device</button></div>
+    <p class="hint">Walk round as 📜 The Storyteller: go anywhere, any time, and join any conversation. Whoever's in the same place can see you, and you can read what's said there. Best on a computer or a second device: on a phone, this app has to stay open for the game to keep going.</p>`;
+  if (!on.length) return `<h3>🏘️ The 3D town</h3>${go}`;
   const at = {};
-  for (const pid of on) { const p = walk.pos[pid], r = S.step === "night" && !S.over ? "🏠 At home" : p ? p.room : "…"; (at[r] = at[r] || []).push(nameOf(pid)); }
-  return `<h3>🏘️ In the 3D town</h3><p class="hint">Who's where. What they type there is sealed: you can't read it.</p>
-    <p>${Object.entries(at).map(([r, ns]) => `<b>${esc(r)}</b>: ${esc(listJoin(ns))}`).join("<br>")}</p>`;
+  for (const pid of on) { const p = walk.pos[pid], r = S.step === "night" && !S.over && pid !== "st" ? "🏠 At home" : p ? p.room : "…"; (at[r] = at[r] || []).push(nameOf(pid)); }
+  return `<h3>🏘️ In the 3D town</h3><p class="hint">Who's where. What they type there is sealed: you can only read it if you're standing there too.</p>
+    <p>${Object.entries(at).map(([r, ns]) => `<b>${esc(r)}</b>: ${esc(listJoin(ns))}`).join("<br>")}</p>${go}`;
 }
 
 /* Players linked from the Player app, and their private chats.
@@ -2610,6 +2619,7 @@ document.addEventListener("click", ev => {
     case "tv-sheet": ui.tvSheet = !ui.tvSheet; break;
     case "phase-go": enterPhase(Number(el.dataset.v)); break;
     case "nb-only": S.nbOnly = el.dataset.v === "1"; S.notesOff = el.dataset.v === "off"; sendLobby(true); break;
+    case "walk-st-link": { const u = stWalkUrl(); if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => alert("Copied. Open it on your own computer or tablet to walk round the town as the Storyteller. Keep it to yourself."), () => prompt("Copy this link:", u)); else prompt("Copy this link:", u); return; }
     case "say-del": S.day.say = (S.day.say || []).filter(x => x.id !== el.dataset.id); break;
     case "nom-cancel": S.day.draft = null; break;
     case "mc-pick": { const w = mcWaiting()[0]; if (!w) break; const why = unreliable(w); S.mc = { by: w, pick: el.dataset.pid, day: S.day.n, why: why.length ? listJoin(why) : "" }; S.mcUsed = { ...(S.mcUsed || {}), [w]: true }; break; }

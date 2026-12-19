@@ -7,14 +7,14 @@
 <link rel="icon" type="image/png" href="img/icon-180.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <title>The town in 3D · Blood on the Clocktower apps</title>
-<script>window.APP_V = 259;</script>
-<script src="update.js?v=259"></script>
+<script>window.APP_V = 260;</script>
+<script src="update.js?v=260"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=259"></script>
+<script src="net.js?v=260"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=259" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=260" } }</script>
 <style>
 /* The town in 3D: the whole screen is the town, with a few things laid over it */
 :root { --bg: #1a1027; --panel: rgba(26, 16, 39, .84); --line: #4b3768; --fg: #efe8f7; --muted: #b9abcf; --brass: #d9b45a; --good: #5b9bd5; --evil: #e0525f; --font-display: "IM Fell English SC", Georgia, serif; color-scheme: dark; }
@@ -74,7 +74,7 @@ body.night .night-tint { display: block; }
 <canvas id="view"></canvas>
 <div class="night-tint"></div>
 <div class="hud top">
-  <div class="chip"><div class="room-name" id="roomName">The town</div><div class="room-who" id="roomWho"></div><a class="back" href="player.html">← Player app</a></div>
+  <div class="chip"><div class="room-name" id="roomName">The town</div><div class="room-who" id="roomWho"></div><a class="back" id="backLink" href="player.html">← Player app</a></div>
   <div class="chip step" id="step" hidden></div>
   <div class="chip map" id="map" aria-label="Map of the town"></div>
 </div>
@@ -82,7 +82,7 @@ body.night .night-tint { display: block; }
   <div class="log" id="log" aria-live="polite"></div>
   <form class="say" id="sayForm" autocomplete="off"><input id="sayIn" maxlength="200" placeholder="Say something to the people here…" aria-label="Say something" enterkeyhint="send"><button class="btn primary" id="sayBtn" type="submit">Say</button></form>
 </div>
-<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys, and drag to look around. Only the people in the same place can read what you type: it's sealed so nobody else can, not even the Storyteller.</div>
+<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys, and drag to look around. Only the people in the same place can read what you type: it's sealed so nobody else can. The 📜 Storyteller can walk round too, and hears only what's said where they're standing.</div>
 <div class="stick" id="stick"><i></i></div>
 <div class="cover" id="cover"><div class="card"><h1>The town in 3D</h1><p id="coverText">Opening the town gates…</p><div id="coverBtns"></div>
   <img class="ccc" src="img/ccc-badge.webp" alt="Community Created Content" width="540" height="215"><small><i>Blood on the Clocktower</i> belongs to The Pandemonium Institute. Unofficial fan-made tools.</small></div></div>
@@ -109,6 +109,9 @@ const ID = (() => {
   return null;
 })();
 let G = null, gAt = 0, me = "", myName = "";
+// The Storyteller can walk round too (from the 📺 card on their app): never in a seat, free to go anywhere, day or night
+const isST = !!ID && ID.pid === "st";
+if (isST) document.getElementById("backLink").outerHTML = `<a class="back" href="storyteller.html">← Storyteller</a>`;
 
 /* ---------- The town: a 3 × 3 grid of places, each with a gateway to its neighbours ---------- */
 const CELL = 14, WALL_H = 4.2, WALL_T = 0.5, DOOR = 3.2;
@@ -294,16 +297,23 @@ function furnish(name, cx, cz) {
 /* ---------- The avatars ---------- */
 const COLOURS = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd4ac0d, 0x8e44ad, 0xe67e22, 0x16a085, 0xc2185b, 0x7f8c8d, 0x5d6d7e, 0xa04000, 0x1abc9c, 0x9b59b6, 0x2c3e50, 0xf39c12, 0x6c3483, 0x884ea0, 0x117a65, 0xb9770e, 0x1f618d];
 const players = () => (G && G.players) || [];
-const colourOf = pid => { const k = players().findIndex(p => p.id === pid); return COLOURS[(k < 0 ? 0 : k) % COLOURS.length]; };
-const nameOf = pid => (players().find(p => p.id === pid) || {}).name || "Someone";
+const ST_NAME = "📜 The Storyteller";
+const known = pid => pid === "st" || seatOf(pid) >= 0;
+const colourOf = pid => { if (pid === "st") return 0xd9b45a; const k = players().findIndex(p => p.id === pid); return COLOURS[(k < 0 ? 0 : k) % COLOURS.length]; };
+const nameOf = pid => pid === "st" ? ST_NAME : (players().find(p => p.id === pid) || {}).name || "Someone";
 const seatOf = pid => players().findIndex(p => p.id === pid);
 function makeAvatar(pid) {
   const g = new THREE.Group(), c = colourOf(pid);
   const robe = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 16), new THREE.MeshLambertMaterial({ color: c })); robe.position.y = 0.75; g.add(robe);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshLambertMaterial({ color: 0xe8cfae })); head.position.y = 1.72; g.add(head);
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: c })); hood.position.y = 1.76; hood.rotation.x = -0.25; g.add(hood);
+  if (pid === "st") { // the Storyteller: a gold robe, a tall purple hat and a staff
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.9, 16), new THREE.MeshLambertMaterial({ color: 0x4a2d6e })); hat.position.y = 2.25; g.add(hat);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.05, 20), new THREE.MeshLambertMaterial({ color: 0x4a2d6e })); brim.position.y = 1.86; g.add(brim);
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.1, 8), new THREE.MeshLambertMaterial({ color: 0x5a3a1e })); staff.position.set(0.55, 1.05, 0.15); g.add(staff);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe08a })); orb.position.set(0.55, 2.15, 0.15); g.add(orb);
+  } else { const hood = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: c })); hood.position.y = 1.76; hood.rotation.x = -0.25; g.add(hood); }
   for (const s of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), new THREE.MeshLambertMaterial({ color: 0x1a0d08 })); eye.position.set(s * 0.11, 1.75, 0.27); g.add(eye); }
-  const name = nameOf(pid), label = sprite(name, 0.3, { bg: "rgba(26,16,39,.78)", size: 40, font: '"Alegreya Sans", sans-serif', weight: 800 }); label.position.y = 2.3; g.add(label);
+  const name = nameOf(pid), label = sprite(name, 0.3, { bg: "rgba(26,16,39,.78)", size: 40, font: '"Alegreya Sans", sans-serif', weight: 800 }); label.position.y = pid === "st" ? 2.95 : 2.3; g.add(label);
   if (pid === me) label.visible = false; // you know who you are
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.82, 28), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.visible = false; g.add(ring);
   scene.add(g);
@@ -360,7 +370,7 @@ function step(dt) {
   if (keys.a || keys.arrowleft) turn += 1;
   if (keys.d || keys.arrowright) turn -= 1;
   if (stick) { fwd = -stick.dy; turn = -stick.dx * 0.9; }
-  if (mode.seated || mode.night) fwd = 0; // in your seat (or at home): look around, but stay put
+  if (!isST && (mode.seated || mode.night)) fwd = 0; // in your seat (or at home): look around, but stay put
   my.ry += turn * 2.2 * dt;
   const speed = 4.4 * fwd * dt;
   if (speed) moveBy(Math.sin(my.ry) * speed, Math.cos(my.ry) * speed);
@@ -390,6 +400,7 @@ function modeOf() {
   return { night: false, seated: false, talk: "room" };
 }
 function goSeat() {
+  if (isST) return;
   const n = players().length, k = seatOf(me);
   if (k < 0 || !n) return;
   const [x, z] = seatPos(k, n); my.x = x; my.z = z; my.ry = Math.atan2(-x, -z);
@@ -401,10 +412,10 @@ function followGame() {
   buildSeats(players().length);
   const m = modeOf(), was = lastMode;
   Object.assign(mode, m);
-  if (!was) { if (m.night) goHome(); else goSeat(); }
-  else if (m.night && !was.night) { goHome(); addLine("🌙 Night falls, and you go home and lock the door. Your night is on your phone.", true); }
+  if (!was) { if (isST) { my.x = 0; my.z = 2; my.ry = 0; } else if (m.night) goHome(); else goSeat(); }
+  else if (m.night && !was.night) { if (isST) addLine("🌙 Night falls. Everyone has gone home: the town is yours until morning.", true); else { goHome(); addLine("🌙 Night falls, and you go home and lock the door. Your night is on your phone.", true); } }
   else if (!m.night && was.night) { goSeat(); addLine("☀️ Morning. The town gathers in the Town Square.", true); }
-  else if (m.seated && !was.seated) { goSeat(); addLine(G.announce ? "🌅 Everyone gathers in the Town Square for the news." : `${G.phase === 2 ? "📢 Nominations" : "🗣️ Public discussion"}: everyone takes their seat in the Town Square. What you type now goes to everyone.`, true); }
+  else if (m.seated && !was.seated) { goSeat(); addLine(isST ? `${G.announce ? "🌅 The dawn news" : G.phase === 2 ? "📢 Nominations" : "🗣️ Public discussion"}: everyone takes their seat in the Town Square. What you type now goes to everyone.` : G.announce ? "🌅 Everyone gathers in the Town Square for the news." : `${G.phase === 2 ? "📢 Nominations" : "🗣️ Public discussion"}: everyone takes their seat in the Town Square. What you type now goes to everyone.`, true); }
   else if (!m.seated && was.seated && G.mode === "day") addLine("💬 Private chats: go anywhere in town and talk to whoever's there.", true);
   if (G.mode === "over" && was && was.over !== true) goSeat();
   mode.over = G.mode === "over";
@@ -488,7 +499,7 @@ function showSaid(pid, m) {
   const a = avatars[pid]; if (a) bubble(a, m.text);
 }
 async function heard(from, part) { // a sealed message: only shown if it really came from them, and they said it here
-  if (typeof from !== "string" || !part || seatOf(from) < 0 || mode.talk !== "room") return;
+  if (typeof from !== "string" || !part || !known(from) || mode.talk !== "room") return;
   const m = await lock.open(from, part);
   if (m) showSaid(from, m);
 }
@@ -500,18 +511,18 @@ function stepHtml() {
   if (!G) return "";
   const t = G.timer, left = t ? (t.running ? t.left - (Date.now() - gAt) : t.left) : 0, clock = t ? ` · <span class="clock">${mmss(left)}</span>` : "";
   if (G.mode === "setup" || G.mode === "draw") return `<b>🏘️ Waiting for the game to start</b><small>${G.mode === "draw" ? "The characters are being handed out: check your phone." : "Explore the town and meet the others."}</small>`;
-  if (G.mode === "night") return `<b>🌙 Night ${G.n || ""}</b><small>The town sleeps. Your night is on your phone.</small>`;
+  if (G.mode === "night") return `<b>🌙 Night ${G.n || ""}</b><small>${isST ? "Everyone is at home. The town is yours." : "The town sleeps. Your night is on your phone."}</small>`;
   if (G.mode === "over") return `<b>🏁 ${G.winner === "good" ? "Good wins!" : G.winner === "evil" ? "Evil wins!" : "The game is over"}</b><small>${G.winner ? "Well played, everyone." : "The Storyteller will tell you who won."}</small>`;
   if (G.announce) return `<b>🌅 Day ${G.n}</b><small>The Storyteller has news…</small>`;
   const v = G.vote;
-  if (v) return `<b>🗳️ ${esc(nameOf(v.by))} nominated ${esc(nameOf(v.of))}</b><small>✋ ${v.count} of ${G.need} votes needed. Vote on your phone.</small>`;
+  if (v) return `<b>🗳️ ${esc(nameOf(v.by))} nominated ${esc(nameOf(v.of))}</b><small>✋ ${v.count} of ${G.need} votes needed. ${isST ? "Count them on your app." : "Vote on your phone."}</small>`;
   const ph = G.phase || 0;
   return `<b>${["💬 Private chats", "🗣️ Public discussion", "📢 Nominations"][ph]}${clock}</b><small>${ph === 0 ? "Go anywhere and talk to whoever's there." : ph === 1 ? "Everyone in their seat. What you type goes to everyone." : "Nominate and vote on your phone."}</small>`;
 }
 function hud() {
   const here = Object.entries(avatars).filter(([p, a]) => p !== me && a.room === my.room).map(([p]) => nameOf(p));
   setHTML($("#roomName"), esc(`${placeIcon(my.room)} ${my.room}`));
-  setHTML($("#roomWho"), esc(mode.night ? "Alone, until morning." : here.length ? `Here: ${here.join(", ")}` : "Nobody else is here."));
+  setHTML($("#roomWho"), esc(mode.night ? (isST ? "Everyone else is at home." : "Alone, until morning.") : here.length ? `Here: ${here.join(", ")}` : "Nobody else is here."));
   const counts = {}; if (!mode.night) for (const a of Object.values(avatars)) counts[a.room] = (counts[a.room] || 0) + 1;
   setHTML($("#map"), PLACES.flat().map(([n, ic]) => `<span class="${n === my.room ? "here" : ""}">${ic} ${esc(n)}${counts[n] ? `<i>${counts[n]}</i>` : ""}</span>`).join(""));
   const el = $("#step"), h = stepHtml(); el.hidden = !h; setHTML(el, h);
@@ -533,7 +544,7 @@ const net = (() => {
   function apply(list) { // everyone's positions
     const seen = new Set([me]);
     for (const p of list || []) {
-      if (!p || typeof p.pid !== "string" || p.pid === me || seatOf(p.pid) < 0) continue;
+      if (!p || typeof p.pid !== "string" || p.pid === me || !known(p.pid)) continue;
       if (typeof p.x !== "number" || typeof p.z !== "number" || typeof p.ry !== "number" || typeof p.room !== "string") continue;
       seen.add(p.pid);
       let a = avatars[p.pid]; if (!a) { a = avatars[p.pid] = makeAvatar(p.pid); a.x = p.x; a.z = p.z; a.ry = p.ry; a.room = p.room; }
@@ -554,7 +565,7 @@ const net = (() => {
       c.on("data", d => {
         lastData = Date.now();
         if (!d || typeof d !== "object") return;
-        if (d.t === "error") { cover(esc(d.why), `<a class="btn primary" href="player.html">← Player app</a>`); stopped = true; try { peer.destroy(); } catch (e) {} return; }
+        if (d.t === "error") { cover(esc(d.why), `<a class="btn primary" href="${isST ? "storyteller.html" : "player.html"}">← ${isST ? "Storyteller" : "Player app"}</a>`); stopped = true; try { peer.destroy(); } catch (e) {} return; }
         if (d.t === "you" && d.pid === ID.pid && !me) { me = d.pid; }
         if (d.t === "town" && d.st) { G = d.st; gAt = Date.now(); if (me && !avatars[me]) { myName = nameOf(me); avatars[me] = makeAvatar(me); avatars[me].room = my.room; cover(""); } if (me) followGame(); }
         if (d.t === "keys") lock.keys(d.keys);
