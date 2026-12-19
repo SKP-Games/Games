@@ -224,6 +224,20 @@ A live public view of the Storyteller's game for a TV, projector or spare tablet
 - **Privacy**: the Storyteller app only ever sends public information. Nobody's character leaves the Storyteller's device until the game is over, so there's nothing to find on the Town Square screen.
 - **Full screen** and **Change code** are in the corner.
 
+### The town in 3D (a first try, for games where everyone is apart)
+
+**🏘️ The town in 3D** (`town-3d.html`) lets the players walk round a little town as avatars and type to whoever is in the same place, for games played apart (on Zoom, say). The game itself still runs on the Storyteller's app and the phones: the 3D town follows it.
+
+- **Opening it**: join the Storyteller's game on the Player app (the **🔗 Join the game** card), then tap **🏘️ Walk round the town in 3D** there. To use a computer instead of the phone, tap **📋 Link for a computer** on the phone and open the link on your own computer: it lets that device in as you, so keep it to yourself. The Storyteller needs the 📺 Town Square sharing switched on (it's the same link).
+- **The town**: a 3 × 3 grid of places, each with a gateway to its neighbours: the Graveyard, Church, Clock Tower (its clock tells the real time), Tavern, **Town Square** (with a seat for every player round the circle, and the well), Market, Orchard, Town Gate and Blacksmith. Each player is a hooded figure in their own colour with their name above them; dead players are see-through ghosts.
+- **Walking**: W A S D or the arrow keys on a computer, and drag to look around. On a phone or iPad, drag on the left of the screen to walk (a joystick appears) and on the right to look around. The map (top right) shows every place and how many people are in each.
+- **💬 Private chats** (before the game, the day's first part, and at the end): what you type goes only to the people in the same place, and shows as a speech bubble over your head.
+- **🗣️ Public discussion and 📢 Nominations** (and the dawn news): everyone is taken to their seat round the circle in the Town Square, in seat order, and stays there. What you type goes to everyone (📣 Town talk, the same as on the phones and the TV). In a vote, the nominator stands in a gold ring and the nominee in a red one, and everyone with a hand up has a ✋ over their head. Whoever is on the block has 🪓 over theirs. Nominating and voting are still done on the phones.
+- **🌙 Night**: everyone is taken home, alone, and the chat box is switched off. Your night is on your phone. Nobody's position is passed on at night. In the morning everyone gathers in the Town Square.
+- **The Storyteller** sees who's where under **🏘️ In the 3D town** on the 📺 card, but not what anyone says there.
+- **Private (end-to-end encrypted)**: each 3D window makes a new key pair when it opens, and gives the Storyteller's device only the public half to pass on. What you type is sealed separately for each player in the same place (ECDH and AES-GCM, built into the browser), with a key only the two of you can work out. The Storyteller's device passes on scrambled text it can't read, and only to players it knows are in the same place. Like the ✉️ notes, it trusts the Storyteller's device to pass the right keys on. 3D uses three.js (`vendor/three/three.min.js`, MIT licence).
+- **Not yet**: voice, and the Storyteller walking round too.
+
 ### Private chats between players
 
 Players can link the Player app to the Storyteller's game and pass each other private notes.
