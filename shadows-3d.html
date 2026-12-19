@@ -7,19 +7,19 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: Hollow Hall in 3D</title>
-<script>window.APP_V = 261;</script>
-<script src="update.js?v=261"></script>
+<script>window.APP_V = 262;</script>
+<script src="update.js?v=262"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=261"></script>
-<script src="daily.js?v=261"></script>
-<script src="shadows.js?v=261"></script>
+<script src="net.js?v=262"></script>
+<script src="daily.js?v=262"></script>
+<script src="shadows.js?v=262"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=261">
-<link rel="stylesheet" href="shadows.css?v=261">
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=261" } }</script>
+<link rel="stylesheet" href="daily.css?v=262">
+<link rel="stylesheet" href="shadows.css?v=262">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=262" } }</script>
 <style>
 /* Hollow Hall in 3D: the whole screen is the castle, with a few things laid over it */
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -51,6 +51,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 /* The joystick, for phones and iPads: drag on the left of the screen to walk, on the right to look around */
 .stick { position: fixed; z-index: 4; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(201, 162, 106, .6); background: rgba(20, 9, 9, .35); pointer-events: none; display: none; }
 .stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(201, 162, 106, .75); }
+.zoom { left: 10px; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; }
+.zoom .btn { width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 1.6rem; line-height: 1; background: var(--panel); }
 .help { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 260px; font-size: .85rem; color: var(--muted); }
 /* The vote: a ballot at the round table, then the votes revealed one at a time */
 .vote { right: 10px; top: 150px; width: min(330px, calc(100vw - 20px)); max-height: calc(100vh - 330px); overflow: auto; display: grid; gap: 8px; }
@@ -93,7 +95,8 @@ body.night .night-tint { display: block; }
   <div class="log" id="log" aria-live="polite"></div>
   <form class="say" id="sayForm" autocomplete="off"><input id="sayIn" maxlength="200" placeholder="Say something to this room…" aria-label="Say something to this room" enterkeyhint="send"><button class="btn primary" type="submit">Say</button></form>
 </div>
-<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys. Drag to look around. Only the people in the same room can read what you type: it's locked so nobody else can. Vote at the round table in the Great Hall.</div>
+<div class="hud chip help" id="help">Walk with <b>W A S D</b> or the arrow keys. Drag to look around, and scroll (or − ＋) to zoom. Only the people in the same room can read what you type: it's locked so nobody else can. Vote at the round table in the Great Hall.</div>
+<div class="hud zoom" id="zoomBtns"><button class="btn" id="zoomOut" aria-label="Zoom out">−</button><button class="btn" id="zoomIn" aria-label="Zoom in">＋</button></div>
 <div class="hud chip vote" id="vote" hidden></div>
 <button class="hud btn vote-mini" id="voteMini" hidden>🗳️ The vote</button>
 <div class="stick" id="stick"><i></i></div>
@@ -288,20 +291,39 @@ addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
 let look = 0; // looking around, on top of facing forward
 let stick = null; const stickEl = $("#stick");
 const drags = {};
+// Zooming: pinch, the − ＋ buttons, the mouse wheel or the + − keys. Further out, the camera rises and looks down on you
+const ZMIN = 1.8, ZMAX = 18;
+let zoom = (() => { try { const z = +localStorage.getItem("shadows-3d-zoom"); return z >= ZMIN && z <= ZMAX ? z : 3.6; } catch (e) { return 3.6; } })();
+function setZoom(z) { zoom = Math.min(ZMAX, Math.max(ZMIN, z)); try { localStorage.setItem("shadows-3d-zoom", zoom.toFixed(2)); } catch (e) {} }
+canvas.addEventListener("wheel", e => { e.preventDefault(); setZoom(zoom * Math.pow(1.0015, e.deltaY)); }, { passive: false });
+$("#zoomIn").addEventListener("click", () => setZoom(zoom / 1.4));
+$("#zoomOut").addEventListener("click", () => setZoom(zoom * 1.4));
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "+" || e.key === "=") setZoom(zoom / 1.25); if (e.key === "-" || e.key === "_") setZoom(zoom * 1.25); });
+let pinch = null; // two fingers: pinch to zoom (and no walking, turning or tapping meanwhile)
+const pinchGap = () => { const p = Object.values(drags); return Math.hypot(p[0].cx - p[1].cx, p[0].cy - p[1].cy); };
 canvas.addEventListener("pointerdown", e => {
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {} document.activeElement && document.activeElement.blur();
+  if (e.pointerType !== "mouse" && Object.keys(drags).length === 1) {
+    drags[e.pointerId] = { x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, walk: false, x0: e.clientX, y0: e.clientY, t0: 0 };
+    stick = null; stickEl.style.display = "none"; for (const d of Object.values(drags)) { d.walk = false; d.t0 = 0; }
+    pinch = { gap: pinchGap(), zoom }; return;
+  }
   const walk = e.pointerType !== "mouse" && e.clientX < innerWidth / 2 && !stick;
-  drags[e.pointerId] = { x: e.clientX, y: e.clientY, walk, x0: e.clientX, y0: e.clientY, t0: performance.now() };
+  drags[e.pointerId] = { x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, walk, x0: e.clientX, y0: e.clientY, t0: performance.now() };
   if (walk) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stickEl.style.display = "block"; stickEl.style.left = e.clientX + "px"; stickEl.style.top = e.clientY + "px"; stickEl.firstElementChild.style.transform = ""; }
 });
 canvas.addEventListener("pointermove", e => {
   const d = drags[e.pointerId]; if (!d) return;
+  d.cx = e.clientX; d.cy = e.clientY;
+  if (pinch) { if (Object.keys(drags).length === 2) setZoom(pinch.zoom * pinch.gap / Math.max(20, pinchGap())); return; }
   if (d.walk && stick) { let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const m = Math.hypot(dx, dy), max = 50; if (m > max) { dx *= max / m; dy *= max / m; } stick.dx = dx / max; stick.dy = dy / max; stickEl.firstElementChild.style.transform = `translate(${dx}px, ${dy}px)`; return; }
   my.ry -= (e.clientX - d.x) * 0.006; d.x = e.clientX; d.y = e.clientY;
 });
 const endDrag = e => {
-  const d = drags[e.pointerId]; delete drags[e.pointerId]; if (d && d.walk) { stick = null; stickEl.style.display = "none"; }
-  if (d && e.type === "pointerup" && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 10 && performance.now() - d.t0 < 450) tapped(e.clientX, e.clientY);
+  const d = drags[e.pointerId]; delete drags[e.pointerId];
+  if (pinch && Object.keys(drags).length < 2) { pinch = null; for (const k in drags) delete drags[k]; }
+  if (d && d.walk) { stick = null; stickEl.style.display = "none"; }
+  if (d && d.t0 && e.type === "pointerup" && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 10 && performance.now() - d.t0 < 450) tapped(e.clientX, e.clientY);
 };
 // Tapping someone: while the vote is open, it picks them on your ballot
 const tapRay = new THREE.Raycaster(), tapAt = new THREE.Vector2();
@@ -315,7 +337,7 @@ function tapped(cx, cy) {
 }
 canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
 setTimeout(() => { $("#help").style.transition = "opacity 1s"; $("#help").style.opacity = "0"; setTimeout(() => { $("#help").hidden = true; }, 1000); }, 30000);
-if (matchMedia("(pointer: coarse)").matches) $("#help").innerHTML = "Drag on the <b>left</b> to walk, on the <b>right</b> to look around.";
+if (matchMedia("(pointer: coarse)").matches) $("#help").innerHTML = "Drag on the <b>left</b> to walk, on the <b>right</b> to look around. Pinch (or − ＋) to zoom.";
 
 function step(dt) {
   let fwd = 0, turn = 0;
@@ -335,13 +357,15 @@ function step(dt) {
 const ray = new THREE.Raycaster(), head = new THREE.Vector3(), back = new THREE.Vector3();
 function placeCamera() {
   head.set(my.x, 1.75, my.z);
-  back.set(-Math.sin(my.ry), 0.38, -Math.cos(my.ry)).normalize();
-  let dist = 3.6;
+  const out = Math.max(0, zoom - 3.6); // zoomed out: higher up, looking down on you
+  back.set(-Math.sin(my.ry), 0.38 + out * 0.09, -Math.cos(my.ry)).normalize();
+  let dist = zoom;
   ray.set(head, back); ray.far = dist;
-  const hit = ray.intersectObjects(wallMeshes, false)[0];
+  const hit = zoom < 7 && ray.intersectObjects(wallMeshes, false)[0]; // far out, the camera is above the walls anyway
   if (hit) dist = Math.max(0.6, hit.distance - 0.3);
   camera.position.copy(head).addScaledVector(back, dist);
-  camera.lookAt(my.x + Math.sin(my.ry) * 2, 1.4, my.z + Math.cos(my.ry) * 2);
+  const ahead = 2 * Math.max(0, 1 - out / 6);
+  camera.lookAt(my.x + Math.sin(my.ry) * ahead, 1.4 - Math.min(0.6, out * 0.05), my.z + Math.cos(my.ry) * ahead);
 }
 
 /* ---------- Talking, room by room ---------- */
