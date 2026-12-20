@@ -7,18 +7,18 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows Live: Hollow Hall on video</title>
-<script>window.APP_V = 268;</script>
-<script src="update.js?v=268"></script>
+<script>window.APP_V = 269;</script>
+<script src="update.js?v=269"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=268"></script>
-<script src="daily.js?v=268"></script>
-<script src="shadows.js?v=268"></script>
+<script src="net.js?v=269"></script>
+<script src="daily.js?v=269"></script>
+<script src="shadows.js?v=269"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=268">
-<link rel="stylesheet" href="shadows.css?v=268">
+<link rel="stylesheet" href="daily.css?v=269">
+<link rel="stylesheet" href="shadows.css?v=269">
 <style>
 /* Hollow Hall on video: a map of the castle's rooms, and a video call with whoever is in the same room */
 body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #2a1210 0%, #120708 70%) fixed; }
@@ -144,7 +144,9 @@ body.night { background: radial-gradient(ellipse at 50% 0%, #0f1430 0%, #05060f 
    Only the Shadows meet, in the Conclave, with the host; and the host can have a private word with anyone. */
 const $ = s => document.querySelector(s);
 const QS = new URLSearchParams(location.search);
-const gid = cleanCode(QS.get("g")) || (() => { try { const c = localStorage.getItem("shd-player-game"); return c && c !== "none" ? cleanCode(c) : ""; } catch (e) { return ""; } })();
+// The game: from the link, or the game this device has joined as a player, or else the last game it hosted
+const gid = cleanCode(QS.get("g")) || (() => { try { const c = localStorage.getItem("shd-player-game"); if (c && c !== "none") return cleanCode(c);
+  const h = JSON.parse(localStorage.getItem("shd-host-games") || "[]"); return h[0] && h[0].gid ? cleanCode(h[0].gid) : ""; } catch (e) { return ""; } })();
 let G = null, me = "", myName = "";
 
 const ROOMS = [
@@ -671,7 +673,7 @@ const vote = (() => {
 function cover(text, btns = "") { $("#cover").hidden = !text; $("#coverText").innerHTML = text; $("#coverBtns").innerHTML = btns; }
 const joinLink = `shadows.html${gid ? `?g=${gid}` : ""}${EMU ? (gid ? "&" : "?") + "emu=1" : ""}`;
 $("#back").href = joinLink;
-if (!gid) cover("Join a game of The Shadows on this device first. Then come back here for the video castle.", `<a class="btn primary" href="${joinLink}">Join a game</a>`);
+if (!gid) cover("Join a game on this device first (or, if you're the host, set one up). Then come back here for the video castle.", `<a class="btn primary" href="${joinLink}">Join a game</a>`);
 else if (!window.Peer || !window.RTCPeerConnection || !navigator.mediaDevices) cover("This browser can't make video calls. Try an up-to-date Chrome, Safari, Edge or Firefox.", `<a class="btn primary" href="${joinLink}">← The Shadows</a>`);
 else fbStart().then(() => {
   FB.onSnapshot(gcol(gid, "vid"), q => { for (const d of q.docs) where[d.id] = d.data(); sync(); if (me) hud(); }, () => {});
