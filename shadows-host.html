@@ -10,17 +10,17 @@
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <link rel="apple-touch-icon" href="img/shadows-icon-180.png">
 <title>The Shadows · Host</title>
-<script>window.APP_V = 265;</script>
-<script src="update.js?v=265"></script>
+<script>window.APP_V = 266;</script>
+<script src="update.js?v=266"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=265"></script>
-<script src="shadows.js?v=265"></script>
+<script src="daily.js?v=266"></script>
+<script src="shadows.js?v=266"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=265">
-<link rel="stylesheet" href="shadows.css?v=265">
+<link rel="stylesheet" href="daily.css?v=266">
+<link rel="stylesheet" href="shadows.css?v=266">
 <link rel="manifest" href="shadows-host.webmanifest">
 </head>
 <body>
@@ -137,7 +137,7 @@ function render(force) {
   if (!force && a && a.closest && a.closest("#app") && a.matches("input[type=text], textarea")) { pending = true; return; }
   pending = false;
   const y = window.scrollY, feed = $("#feed"), atBottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
-  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (EMU ? "?emu=1" : "") : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=265" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
+  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (EMU ? "?emu=1" : "") : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=266" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
     <span class="head-btns"><button class="btn" data-act="rules">📜 How to play</button></span></header>
     ${body()}<footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>${ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : ""}`;
   window.scrollTo(0, y);
@@ -775,7 +775,7 @@ function nightHtml() {
     const target = o ? o.target : D.target || suggestVictim(), waiting = o && !a && nowMs() < o.until;
     return `<section class="card ${o && !a ? "" : "todo"}"><h2>${MODES[mode].ic} The offer</h2>
       ${o ? `<p class="lead">Sent to <b>${nm(o.target)}</b>: they must answer by ${when(o.until)}.</p>
-        <p class="lead">${a ? (a.answer === "accept" ? `✅ <b>${nm(o.target)} accepted</b>: they join the Shadows at breakfast, and nobody is murdered.` : `❌ <b>${nm(o.target)} refused</b>${mode === "blackmail" ? ": so they are tonight's victim." : ": nobody is murdered tonight."}`)
+        <p class="lead">${a ? (a.answer === "accept" ? `✅ <b>${nm(o.target)} accepted</b>: ${sideOf(o.target) === "shadow" ? "they've joined the Shadows" : "they join the Shadows any moment now"}, and nobody is murdered.` : `❌ <b>${nm(o.target)} refused</b>${mode === "blackmail" ? ": so they are tonight's victim." : ": nobody is murdered tonight."}`)
           : waiting ? `⏳ Waiting for ${nm(o.target)} to decide (${left(o.until)} left). Until they do, they can't send private messages, post at the round table or vote (nobody else is told).${mode === "blackmail" ? " If they refuse, or don't answer in time, they die on the spot." : " No answer by then counts as a refusal."}` : `⌛ No answer in time${mode === "blackmail" ? ": they died on the spot." : ": it counts as a refusal."}`}</p>
         ${waiting ? `<p class="hint">You can serve breakfast now: nobody dies at breakfast, and the answer takes effect when it comes.</p>` : ""}`
       : `<p class="hint">The Shadows' choice: ${suggestVictim() ? nm(suggestVictim()) : "none yet"}. Who gets the offer?</p>
@@ -785,7 +785,7 @@ function nightHtml() {
           : `<p class="hint">They have until the round table tomorrow (${G.sched.noms}) to decide. No answer counts as a refusal.</p>`}
         <p class="hint">Until they decide, they can't send private messages, post at the round table or vote. Nobody else is told.</p>
         <div class="row"><button class="btn primary" data-act="send-offer" data-pid="${target}" ${target ? "" : "disabled"}>${MODES[mode].ic} Send the offer to ${target ? nm(target) : "…"}</button></div>
-        <p class="hint">They get a private message, and decide on their phone. Only you and they will know, until breakfast.</p>`}</section>`;
+        <p class="hint">They get a private message, and decide on their phone or the video castle${mode === "blackmail" ? " (where they meet the Shadows first, in the Conclave)" : ""}. If they accept, they join the Shadows straight away. Only you and they will know, until breakfast.</p>`}</section>`;
   })();
   return top + modeCard + offerCard + `<section class="card"><h2>🗡️ Who is murdered</h2>
     <p class="hint">${mode !== "murder" ? (o ? "Worked out from the answer." : "Send the offer first.") : open ? "The Shadows can still change their minds until the night closes: this stays up to date." : "The Shadows have made their choice."} Suggested: ${defaultVictim() ? nm(defaultVictim()) : "nobody"}. You decide.</p>
@@ -826,12 +826,14 @@ async function sendOffer(target) {
   const morning = (G.days[n] || {}).dawn || nextClock(nowMs(), G.sched.dawn);
   let until = type === "blackmail" ? atClock(morning, ui.draft.bmAt || "12:00") : (G.days[n] || {}).noms || atClock(morning, G.sched.noms);
   if (until <= morning) until = addDays(until, 1);
-  if (isLive(G)) until = nowMs() + 60000;   // live: a minute to decide
+  if (isLive(G)) until = nowMs() + (type === "blackmail" ? 180000 : 60000);   // live: a minute to decide (a blackmail: three, to meet the Shadows first)
   if (!confirm(`Send ${seatName(G, target)} the ${MODES[type].name.toLowerCase()}? They must answer by ${when(until)}.`)) return;
   const b = FB.writeBatch(db);
   b.update(gref(gid, "st", "grim"), { [`offer.${n}`]: { type, target, until, at: nowMs() } });
   b.update(gref(gid, "secret", target), { offer: { n, type, until } });
-  b.set(FB.doc(gcol(gid, "conclave")), { from: "host", text: `${MODES[type].ic} The offer has gone to ${seatName(G, target)}. They have until ${when(until)} to decide.`, at: nowMs() });
+  // A blackmail: the Shadows meet them (on the video castle) to put it to them, until they answer
+  if (type === "blackmail") for (const p of shadowsIn()) b.update(gref(gid, "secret", p), { meet: { n, pid: target, until } });
+  b.set(FB.doc(gcol(gid, "conclave")), { from: "host", text: `${MODES[type].ic} The offer has gone to ${seatName(G, target)}. They have until ${when(until)} to decide.${type === "blackmail" ? " On the video castle, they meet you in the Conclave to hear it." : ""}`, at: nowMs() });
   await b.commit();
 }
 // The Shadows' most popular choice (not a Shadow, not shielded)
@@ -864,7 +866,7 @@ async function release() {
     b.update(gref(gid, "secret", victim), { out: true, info: info("🗡️ You were murdered in the night. You're out of the game, but you can still watch and talk.", t.dawn, "Murdered") });
   }
   let sides = GR.sides || {};
-  if (recruit) {   // the offer was accepted: they join the Shadows, and everyone in the Shadows is told
+  if (recruit && sideOf(recruit) !== "shadow") {   // the offer was accepted (and the server hasn't made them a Shadow yet): they join the Shadows, and everyone in the Shadows is told
     sides = { ...sides, [recruit]: "shadow" }; const sch = shadowsIn(sides, dead);
     b.update(gref(gid, "secret", recruit), { side: "shadow", allies: sch, info: info(`You accepted, and joined the Shadows. Your fellow Shadows: ${sch.filter(p => p !== recruit).map(p => seatName(G, p)).join(", ") || "none"}.`, nowMs(), "Recruited") });
     for (const p of sch) if (p !== recruit) b.update(gref(gid, "secret", p), { allies: sch, info: info(`${seatName(G, recruit)} accepted, and has joined the Shadows.`, nowMs()) });
