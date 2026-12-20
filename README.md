@@ -123,7 +123,7 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
 
 ### The Shadows Live
 
-**The Shadows Live** (`shadows-live.html`, its own card on Game Night) is The Shadows played in one evening, on video. It's the same game underneath (the same codes, host app and phone app), with its own menu: **🗝️ Host a game** (`shadows-host.html?live=1`: new games start as live games, named "The Shadows Live" unless the host names them), **🕯️ Join a game** (the phone app), **🎥 Hollow Hall on video**, the **📺 TV screen**, and the live guides. The Shadows' own menu (`shadows-home.html`) is now for games over several days, with a link across. The host app's ← goes back to whichever menu the game belongs to.
+**The Shadows Live** (`shadows-live.html`, its own card on Game Night) is The Shadows played in one evening, on video. It's the same game underneath (the same codes, host app and phone app), with its own menu: **🗝️ Host a game** (`shadows-host.html?live=1`: new games start as live games, named "The Shadows Live" unless the host names them), **🕯️ Join a game** (the phone app), **🎥 Hollow Hall on video**, the **📺 TV screen**, and the live guides. The Shadows' own menu (`shadows-home.html`) is now for games over several days, with a link across. The host app's ← goes back to whichever menu the game belongs to. The host gets into the video castle from their game: the **🎥 Video castle** button (next to 📺 TV screen, when inviting the players and on the 🎥 Live tab). Opened from the menu with no code, the video castle uses the game this device joined as a player or, failing that, the last game it hosted.
 
 ### The Shadows' TV screen
 

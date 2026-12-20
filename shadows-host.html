@@ -10,17 +10,17 @@
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <link rel="apple-touch-icon" href="img/shadows-icon-180.png">
 <title>The Shadows · Host</title>
-<script>window.APP_V = 268;</script>
-<script src="update.js?v=268"></script>
+<script>window.APP_V = 269;</script>
+<script src="update.js?v=269"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=268"></script>
-<script src="shadows.js?v=268"></script>
+<script src="daily.js?v=269"></script>
+<script src="shadows.js?v=269"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=268">
-<link rel="stylesheet" href="shadows.css?v=268">
+<link rel="stylesheet" href="daily.css?v=269">
+<link rel="stylesheet" href="shadows.css?v=269">
 <link rel="manifest" href="shadows-host.webmanifest">
 </head>
 <body>
@@ -139,7 +139,7 @@ function render(force) {
   if (!force && a && a.closest && a.closest("#app") && a.matches("input[type=text], textarea")) { pending = true; return; }
   pending = false;
   const y = window.scrollY, feed = $("#feed"), atBottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
-  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (G && isLive(G) ? "?live=1" + (EMU ? "&emu=1" : "") : EMU ? "?emu=1" : "") : LIVE_Q ? "shadows-live.html" : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=268" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
+  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (G && isLive(G) ? "?live=1" + (EMU ? "&emu=1" : "") : EMU ? "?emu=1" : "") : LIVE_Q ? "shadows-live.html" : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=269" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
     <span class="head-btns"><button class="btn" data-act="rules">📜 How to play</button></span></header>
     ${body()}<footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>${ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : ""}`;
   window.scrollTo(0, y);
@@ -235,7 +235,7 @@ function lobbyHtml() {
   const starts = startOptions(), so = starts[Math.min(ui.startOpt || 0, starts.length - 1)];
   return `${stPush && stPush !== "on" && stPush !== "unsupported" ? stPushHtml() : ""}<section class="card"><h2>${esc(G.name)}: invite the players</h2>
       <div class="row" style="align-items:center"><div class="qr">${qrSvg(playerLink())}</div>
-      <div class="field"><span class="label">Game code</span><span class="code">${gid}</span><button class="btn small" data-act="copy-link">🔗 Copy the players' link</button>${isLive(G) ? `<a class="btn small" href="${showLink()}" target="_blank" rel="noopener">📺 TV screen</a>` : ""}</div></div>
+      <div class="field"><span class="label">Game code</span><span class="code">${gid}</span><button class="btn small" data-act="copy-link">🔗 Copy the players' link</button>${isLive(G) ? `<a class="btn small" href="${showLink()}" target="_blank" rel="noopener">📺 TV screen</a><a class="btn small" href="${videoLink()}" target="_blank" rel="noopener">🎥 Video castle</a>` : ""}</div></div>
       <p class="hint">Players open the link and type their name. Ask them to use the same phone and browser all game.</p>
       <h3>Waiting to be seated</h3>${joinsHtml(true)}</section>
     <section class="card"><h2>Players &amp; Shadows</h2>
@@ -635,6 +635,8 @@ async function liveTime(kind) {
   else return;
   await FB.updateDoc(gref(gid), u);
 }
+// Hollow Hall on video, as the host (on this device, which is the host's)
+const videoLink = () => `shadows-video.html?g=${gid}${EMU ? "&emu=1" : ""}`;
 const showLink = () => new URL(`shadows-show.html?g=${gid}${EMU ? "&emu=1" : ""}`, location.href).toString();
 function liveHtml() {
   const L = G.live || {}, step = liveStep(G), d = G.day || 0, t = G.days[d] || {}, [ic, name] = LIVE_STEP[step] || ["", step];
@@ -646,7 +648,7 @@ function liveHtml() {
   const control = `<section class="card live-ctl"><p class="label">Day ${d} · now</p><h2>${ic} ${esc(name)}</h2>
     ${left !== null ? `<p class="clock" data-ends="${L.paused ? "" : L.endsAt}">${mmss(left)}</p>` : ""}
     <div class="row">${left !== null ? `<button class="btn" data-act="live-time" data-k="plus">+1 min</button><button class="btn" data-act="live-time" data-k="${L.paused ? "resume" : "pause"}">${L.paused ? "▶️ Resume" : "⏸️ Pause"}</button>` : ""}
-      <a class="btn" href="${showLink()}" target="_blank" rel="noopener">📺 TV screen</a></div>
+      <a class="btn" href="${showLink()}" target="_blank" rel="noopener">📺 TV screen</a><a class="btn" href="${videoLink()}" target="_blank" rel="noopener">🎥 Video castle</a></div>
     ${ZOOM[step] ? `<h3>In Zoom, now</h3><ul class="zoom">${ZOOM[step].map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
     ${blocked ? `<p class="warn">${blocked}</p>` : ""}
     ${nextLabel ? `<div class="row"><button class="btn primary big" data-act="live-next" ${blocked ? "disabled" : ""}>${nextLabel}</button></div>` : ""}
