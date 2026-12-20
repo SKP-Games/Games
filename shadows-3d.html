@@ -7,19 +7,19 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: Hollow Hall in 3D</title>
-<script>window.APP_V = 263;</script>
-<script src="update.js?v=263"></script>
+<script>window.APP_V = 264;</script>
+<script src="update.js?v=264"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=263"></script>
-<script src="daily.js?v=263"></script>
-<script src="shadows.js?v=263"></script>
+<script src="net.js?v=264"></script>
+<script src="daily.js?v=264"></script>
+<script src="shadows.js?v=264"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=263">
-<link rel="stylesheet" href="shadows.css?v=263">
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=263" } }</script>
+<link rel="stylesheet" href="daily.css?v=264">
+<link rel="stylesheet" href="shadows.css?v=264">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=264" } }</script>
 <style>
 /* Hollow Hall in 3D: the whole screen is the castle, with a few things laid over it */
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -699,10 +699,11 @@ const vote = (() => {
     const st = liveStep(G);
     if (["count", "verdict", "reveal"].includes(st)) loadBallots();
     if (st === "reveal") loadResult();
+    const ta = $("#why3d"); if (ta) why = ta.value; // keep what they've typed, before the panel is redrawn
     const html = panel(), el = $("#vote"), mini = $("#voteMini");
     // Don't redraw under someone typing their reason
     if (!force && document.activeElement && document.activeElement.id === "why3d" && html) { el.hidden = hidden; mini.hidden = !hidden; return; }
-    if (html !== lastKey) { if ($("#why3d")) why = $("#why3d").value; lastKey = html; el.innerHTML = html; }
+    if (html !== lastKey) { lastKey = html; el.innerHTML = html; }
     el.hidden = !html || hidden; mini.hidden = !html || !hidden;
     drawTallies();
   }
