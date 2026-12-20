@@ -10,17 +10,17 @@
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <link rel="apple-touch-icon" href="img/shadows-icon-180.png">
 <title>The Shadows · Host</title>
-<script>window.APP_V = 266;</script>
-<script src="update.js?v=266"></script>
+<script>window.APP_V = 267;</script>
+<script src="update.js?v=267"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=266"></script>
-<script src="shadows.js?v=266"></script>
+<script src="daily.js?v=267"></script>
+<script src="shadows.js?v=267"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=266">
-<link rel="stylesheet" href="shadows.css?v=266">
+<link rel="stylesheet" href="daily.css?v=267">
+<link rel="stylesheet" href="shadows.css?v=267">
 <link rel="manifest" href="shadows-host.webmanifest">
 </head>
 <body>
@@ -137,7 +137,7 @@ function render(force) {
   if (!force && a && a.closest && a.closest("#app") && a.matches("input[type=text], textarea")) { pending = true; return; }
   pending = false;
   const y = window.scrollY, feed = $("#feed"), atBottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
-  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (EMU ? "?emu=1" : "") : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=266" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
+  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (EMU ? "?emu=1" : "") : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=267" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
     <span class="head-btns"><button class="btn" data-act="rules">📜 How to play</button></span></header>
     ${body()}<footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>${ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : ""}`;
   window.scrollTo(0, y);
@@ -640,7 +640,7 @@ function liveHtml() {
   if (step === "over") return `<section class="card"><h2>🏁 The game is over</h2><p class="lead">Everyone's side is on the TV screen and every phone.</p></section>`;
   const order = L.order || [], shown = L.shown || 0, byVoter = Object.fromEntries(ballots.map(b2 => [b2.voter, b2]));
   const nextLabel = step === "count" && shown < order.length ? "" : step === "night" ? "🍳 Serve breakfast" : step === "verdict" ? `⚖️ Reveal ${trust ? "the shield" : "their side"}` : next ? `Next: ${LIVE_STEP[next][0]} ${LIVE_STEP[next][1]}` : "";
-  const blocked = step === "count" && !res ? (banishVerdict(countDay()).tied.length > 1 || trust && countDay()[0] && countDay()[1] && countDay()[0].count === countDay()[1].count ? "It's a tie: decide below." : "Counting the votes…") : "";
+  const blocked = liveHeld(G) ? "Bring everyone down, then reveal the night." : step === "count" && !res ? (banishVerdict(countDay()).tied.length > 1 || trust && countDay()[0] && countDay()[1] && countDay()[0].count === countDay()[1].count ? "It's a tie: decide below." : "Counting the votes…") : "";
   const control = `<section class="card live-ctl"><p class="label">Day ${d} · now</p><h2>${ic} ${esc(name)}</h2>
     ${left !== null ? `<p class="clock" data-ends="${L.paused ? "" : L.endsAt}">${mmss(left)}</p>` : ""}
     <div class="row">${left !== null ? `<button class="btn" data-act="live-time" data-k="plus">+1 min</button><button class="btn" data-act="live-time" data-k="${L.paused ? "resume" : "pause"}">${L.paused ? "▶️ Resume" : "⏸️ Pause"}</button>` : ""}
@@ -659,8 +659,19 @@ function liveHtml() {
   else if (["explain", "task", "roam"].includes(step)) more = `${missionHtml(d)}${whisperHtml(d)}${comboHtml(d)}${lanternsHtml(d)}${keyHtml(d)}${sealHtml(d)}`;
   else if (["table", "vote"].includes(step)) { const alive = aliveIds(), voted = ballots.filter(b2 => alive.includes(b2.voter)).length;
     more = `${missionHtml(d)}<section class="card"><h2>🗳️ ${voted} of ${alive.length} have voted</h2><p class="hint">Live votes, only you can see them: ${countDay().map(r => `${nm(r.of)} ${r.count}`).join(", ") || "none yet"}.</p></section>`; }
-  else if (step === "breakfast") more = `<section class="card"><h2>📋 Today</h2><p class="lead">${t.task ? `${TASKS[t.task].ic} ${TASKS[t.task].name}` : "No task"}. ${(GR.missions || {})[d] ? `The Shadows' mission: ${MISSION_NAME[(GR.missions[d] || {}).type] || "a retired one"}.` : "No Shadow mission."}</p></section>`;
+  else if (step === "breakfast") more = `${arrivalsHtml()}<section class="card"><h2>📋 Today</h2><p class="lead">${t.task ? `${TASKS[t.task].ic} ${TASKS[t.task].name}` : "No task"}. ${(GR.missions || {})[d] ? `The Shadows' mission: ${MISSION_NAME[(GR.missions[d] || {}).type] || "a retired one"}.` : "No Shadow mission."}</p></section>`;
   return control + more;
+}
+
+// Breakfast, live: let everyone down one at a time, then reveal the night
+function arrivalsHtml() {
+  if (!liveHeld(G)) return "";
+  const d = G.day || 0, h = GR.held || {}, victim = h.n === d ? h.victim : "", told = toldOf(GR, d), wait = seatIds(G).filter(p => !(G.dead || {})[p]);
+  return `<section class="card todo"><h2>🚪 Coming down to breakfast</h2>
+    <p class="hint">Let them into the 🏛️ Great Hall one at a time (on the video castle, everyone else waits in their room). The news from the night stays hidden until you reveal it.</p>
+    <div class="town">${wait.map(p => `<div class="prow"><span class="n">${p === victim ? "🗡️" : liveDown(G, p) ? "✅" : "⏳"}</span><span><b>${nm(p)}</b>${p === victim ? ` <span class="hint">murdered: never comes down${told === p ? " (they know)" : ""}</span>` : liveDown(G, p) ? ` <span class="hint">at the table</span>` : ""}</span>
+      <span>${p === victim ? (told === p ? "" : `<button class="btn small" data-act="tell" data-pid="${p}" data-n="${d}">🗡️ Tell them now</button>`) : liveDown(G, p) ? "" : `<button class="btn small primary" data-act="arrive" data-pid="${p}">🚪 Let in</button>`}</span></div>`).join("")}</div>
+    <div class="row"><button class="btn" data-act="arrive-all">🚪 Let everyone in</button><button class="btn primary" data-act="reveal-night">☀️ Everyone's down: reveal the night</button></div></section>`;
 }
 
 /* ---------- The running game ---------- */
@@ -791,12 +802,20 @@ function nightHtml() {
     <p class="hint">${mode !== "murder" ? (o ? "Worked out from the answer." : "Send the offer first.") : open ? "The Shadows can still change their minds until the night closes: this stays up to date." : "The Shadows have made their choice."} Suggested: ${defaultVictim() ? nm(defaultVictim()) : "nobody"}. You decide.</p>
     <div class="picks"><button class="pick" data-act="victim" data-pid="" aria-pressed="${!victim}">Nobody</button>${aliveIds().map(p => `<button class="pick" data-act="victim" data-pid="${p}" aria-pressed="${victim === p}">${victim === p ? "🗡️ " : ""}${nm(p)}${sideOf(p) === "shadow" ? " (Shadow)" : ""}</button>`).join("")}</div>
     ${shielded ? `<p class="warn">🛡️ ${nm(victim)} has a shield tonight: normally the murder fails, and nobody dies.</p>` : ""}
+    ${toldHtml(n, victim)}
     <div class="field"><span class="label">A note at breakfast (optional)</span><textarea id="bkNote" maxlength="400" placeholder="e.g. The Shadows tried to strike, but a shield held firm.">${esc(D.note)}</textarea></div></section>
     ${planHtml(n, false)}
     <section class="card"><h2>🍳 Serve breakfast</h2>
       <div class="seg" role="group" aria-label="When breakfast is">${opts.map((o, i) => `<button data-act="dawn-opt" data-i="${i}" aria-pressed="${o === pick}">${esc(o.label)}</button>`).join("")}</div>
       <p class="hint">At breakfast everyone finds out ${victim ? `that ${nm(victim)} was murdered` : "that nobody was murdered"}.${recruit ? ` ${nm(recruit)} joins the Shadows (only the Shadows are told).` : ""}${o && !a && nowMs() < o.until ? ` <b>${nm(o.target)} hasn't answered yet.</b>` : ""} The round table opens at ${clock(dTimes(pick.slot, G.sched, pick.start).noms)}.</p>
       <div class="row"><button class="btn primary" data-act="release">🍳 Serve breakfast: Day ${n}</button></div></section>`;
+}
+// Tell the murdered player now, before breakfast: they're out straight away, and can talk to the dead (on the video castle, in the Crypt)
+function toldHtml(n, victim) {
+  const told = toldOf(GR, n);
+  if (told && told !== victim) return `<p class="warn">⚠️ You've already told ${nm(told)} they were murdered. Make them tonight's victim again, or breakfast can't be served.</p>`;
+  if (told) return `<p class="lead">✅ ${nm(told)} has been told they were murdered. Nobody else knows until breakfast.</p>`;
+  return victim ? `<div class="row"><button class="btn" data-act="tell" data-pid="${victim}" data-n="${n}">🗡️ Tell ${nm(victim)} now</button></div><p class="hint">Only they are told, straight away: they're out of the game, and can talk to the dead in the Crypt. Everyone else finds out at breakfast.</p>` : "";
 }
 // Tonight's kind of night, the offer, and its answer
 const modeTonight = () => (GR.mode || {})[(G.day || 0) + 1] || "murder";
@@ -858,12 +877,14 @@ async function release() {
   if (planProblem(pl)) return toast("⚠️ " + planProblem(pl));
   const live = isLive(G), t = live ? liveTimes(nowMs()) : dTimes(pick.slot, G.sched, pick.start), b = FB.writeBatch(db);
   if (!confirm(live ? `Serve breakfast for Day ${n} now?` : `Serve breakfast for Day ${n}? It starts ${when(t.dawn)}.`)) return;
-  const victim = currentVictim(), recruit = recruitTonight();
-  b.set(gref(gid, "gated", "dawn" + n), { at: live ? t.dawn - 60000 : t.dawn, d: n, deaths: victim ? [{ pid: victim, how: "murdered", n }] : [], note: (D.note || "").trim() });
+  const victim = currentVictim(), recruit = recruitTonight(), told = toldOf(GR, n);
+  if (told && told !== victim) return toast(`⚠️ You've told ${seatName(G, told)} they were murdered. Make them tonight's victim again first.`);
+  // Live: everyone comes down one at a time, and the news waits until the host reveals it
+  b.set(gref(gid, "gated", "dawn" + n), { at: live ? t.dawn + LIVE_FAR : t.dawn, d: n, deaths: victim ? [{ pid: victim, how: "murdered", n }] : [], note: (D.note || "").trim() });
   const dead = { ...deadTruth() };
   if (victim) {
     dead[victim] = { how: "murdered", n };
-    b.update(gref(gid, "secret", victim), { out: true, info: info("🗡️ You were murdered in the night. You're out of the game, but you can still watch and talk.", t.dawn, "Murdered") });
+    if (!live && !told) b.update(gref(gid, "secret", victim), { out: true, info: info(MURDERED_TEXT, t.dawn, "Murdered") });
   }
   let sides = GR.sides || {};
   if (recruit && sideOf(recruit) !== "shadow") {   // the offer was accepted (and the server hasn't made them a Shadow yet): they join the Shadows, and everyone in the Shadows is told
@@ -871,10 +892,10 @@ async function release() {
     b.update(gref(gid, "secret", recruit), { side: "shadow", allies: sch, info: info(`You accepted, and joined the Shadows. Your fellow Shadows: ${sch.filter(p => p !== recruit).map(p => seatName(G, p)).join(", ") || "none"}.`, nowMs(), "Recruited") });
     for (const p of sch) if (p !== recruit) b.update(gref(gid, "secret", p), { allies: sch, info: info(`${seatName(G, recruit)} accepted, and has joined the Shadows.`, nowMs()) });
   }
-  b.update(gref(gid, "st", "grim"), { dead, sides, cu: conclaveUids(sides, dead), ou: outUids(dead) });
+  b.update(gref(gid, "st", "grim"), { dead, sides, cu: conclaveUids(sides, dead), ou: outUids(dead), held: live ? { n, victim: victim || null } : null });
   const flags = writePlan(b, n, pl, t.dawn, sides, dead);
-  b.update(gref(gid), { [`days.${n}`]: { ...t, ...flags }, [`nights.${n + 1}`]: { open: t.night, end: t.nightEnd }, day: n, night: n + 1, dead: deadTruth(),
-    ...(live ? { [`nights.${n}.end`]: Math.min(G.nights[n].end, nowMs()), "live.step": "breakfast", "live.endsAt": null, "live.order": null, "live.shown": 0, "live.banished": null, "live.paused": false } : {}) });
+  b.update(gref(gid), { [`days.${n}`]: { ...t, ...flags }, [`nights.${n + 1}`]: { open: t.night, end: t.nightEnd }, day: n, night: n + 1, dead: live ? G.dead || {} : dead,
+    ...(live ? { [`nights.${n}.end`]: Math.min(G.nights[n].end, nowMs()), "live.step": "breakfast", "live.endsAt": null, "live.order": null, "live.shown": 0, "live.banished": null, "live.paused": false, "live.held": true, "live.down": {} } : {}) });
   await b.commit();
   delete ui.plan[n]; ui.draft = null; ui.tab = "day";
 }
@@ -1059,6 +1080,10 @@ document.getElementById("app").addEventListener("click", e => {
     case "send-offer": return run(() => sendOffer(pid), "Offer sent");
     case "dawn-opt": ui.draft.dawnOpt = +el.dataset.i; return render(true);
     case "release": return run(release);
+    case "tell": if (!confirm(`Tell ${seatName(G, pid)} now that they were murdered? Only they are told.`)) return; return run(() => tellMurdered(gid, G, GR, +el.dataset.n, pid), "They've been told");
+    case "arrive": return run(() => FB.updateDoc(gref(gid), { [`live.down.${pid}`]: true }));
+    case "arrive-all": { const h = GR.held || {}, u = {}; for (const p of seatIds(G)) if (!(G.dead || {})[p] && p !== h.victim) u[`live.down.${p}`] = true; return run(() => FB.updateDoc(gref(gid), u)); }
+    case "reveal-night": if (!confirm("Is everyone down? Reveal the news from the night to everyone.")) return; return run(() => revealNight(gid, G, GR), "The night is revealed");
     case "live-mode": return run(() => FB.updateDoc(gref(gid), { live: el.dataset.v ? { on: true, step: "lobby", dur: { ...LIVE_DUR, ...((G.live || {}).dur || {}) } } : FB.deleteField() }));
     case "live-dur": return run(() => FB.updateDoc(gref(gid), { [`live.dur.${el.dataset.k}`]: +el.dataset.v }));
     case "live-next": return liveNext();

@@ -10,16 +10,16 @@
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <link rel="apple-touch-icon" href="img/shadows-icon-180.png">
 <title>The Shadows</title>
-<script>window.APP_V = 266;</script>
-<script src="update.js?v=266"></script>
+<script>window.APP_V = 267;</script>
+<script src="update.js?v=267"></script>
 <script src="vendor/firebase.js"></script>
-<script src="daily.js?v=266"></script>
-<script src="shadows.js?v=266"></script>
+<script src="daily.js?v=267"></script>
+<script src="shadows.js?v=267"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=266">
-<link rel="stylesheet" href="shadows.css?v=266">
+<link rel="stylesheet" href="daily.css?v=267">
+<link rel="stylesheet" href="shadows.css?v=267">
 <link rel="manifest" href="shadows.webmanifest">
 </head>
 <body>
@@ -57,7 +57,7 @@ function watch() {
     me = Object.keys(G.uids || {}).find(p => G.uids[p] === myUid) || "";
     if (me !== was) { unsub("sec"); unsub("chat"); unsub("conclave"); unsub("finds"); unsub("spy"); chats = {}; SEC = null; myFinds = null; mySpy = null; cur.spyDay = 0; conclave = []; }
     if (!me) { FB.getDoc(gref(gid, "joins", myUid)).then(d => { joined = d.exists() ? d.data() : null; render(); }).catch(() => {}); return render(); }
-    sub("sec", gref(gid, "secret", me), d => { SEC = d.exists() ? d.data() : null; watchConclave();
+    sub("sec", gref(gid, "secret", me), d => { SEC = d.exists() ? d.data() : null; watchConclave(); watchGhosts();
       const FM = SEC && SEC.side === "shadow" && SEC.mission && SEC.mission.type === "findallies" ? SEC.mission : null;
       if (FM) sub("finds", gref(gid, "days", String(FM.d), "finds", me), f => { myFinds = f.exists() ? f.data() : null; render(); });
       const SM = SEC && SEC.side === "shadow" && SEC.mission && SEC.mission.type === "spy" ? SEC.mission : null;
@@ -87,7 +87,7 @@ function watchConclave() {
 }
 // Once you're out of the game, the dead have a chat of their own
 function watchGhosts() {
-  if (!G || !me || !dead()[me]) return;
+  if (!G || !me || !amOut()) return;
   sub("ghosts", FB.query(gcol(gid, "ghosts"), FB.orderBy("at")), q => { ghosts = q.docs.map(x => x.data()); render(); });
 }
 function switchGame(code) {
@@ -122,7 +122,7 @@ async function refreshGated() {
   if (!G || !G.status || G.status === "lobby") return;
   clearTimeout(gatedTimer);
   const now = nowMs(), want = [], d = G.day || 0;
-  if (d && now >= G.days[d].dawn) want.push("dawn" + d);
+  if (d && now >= G.days[d].dawn && !liveHeld(G)) want.push("dawn" + d); // (live: not until the host reveals the night)
   if (d && now >= G.days[d].reveal) want.push("result" + d);
   for (let i = 1; i < d; i++) want.push("dawn" + i, "result" + i);
   if (G.overAt && now >= G.overAt) want.push("end");
@@ -147,7 +147,7 @@ async function run(fn, done) {
 const nm = pid => esc(seatName(G, pid));
 const P = () => phaseOf(G);
 const dead = () => deadNow(G, gated);
-const amOut = () => !!dead()[me];
+const amOut = () => !!dead()[me] || !!(SEC && SEC.out); // (or told early, by the host, that they were murdered)
 const mySide = () => SEC && SEC.side;
 // Sides everyone knows: the banished, revealed at the round table
 const revealed = () => { const out = {}; for (const [k, v] of Object.entries(gated)) if (k.startsWith("result") && v && v.exec) out[v.exec] = v.side; return out; };
@@ -170,7 +170,7 @@ function render(force) {
   square = allSquare.filter(m => !m.at || m.at <= nowMs());   // a host post can be held back until its time
   markSeen();
   const feed = $("#feed"), atBottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40, y = window.scrollY;
-  $("#app").innerHTML = `<header><h1><img class="title-img" src="img/title-the-shadows.webp?v=266" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
+  $("#app").innerHTML = `<header><h1><img class="title-img" src="img/title-the-shadows.webp?v=267" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
     <span class="head-btns">${G && G.sched ? `<button class="btn" data-act="cal" aria-label="Add the timetable to your calendar">📅</button>` : ""}<button class="btn" data-act="rules" aria-label="How to play">📜<span class="lbl"> How to play</span></button></span></header>
     ${body()}<footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>${ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : ""}`;
   window.scrollTo(0, y);
@@ -303,7 +303,8 @@ function todayHtml(p) {
   const d = G.day || 0, bk = gated["dawn" + d], res = gated["result" + d];
   if (res && ["dusk", "night", "dark", "over"].includes(p.k)) out.push(resultHtml(res));
   if (d && bk && ["dawn", "chats", "noms", "vote", "count", "dusk", "night", "dark"].includes(p.k)) out.push(breakfastHtml(bk));
-  if (d && !bk && nowMs() >= G.days[d].dawn) out.push(`<section class="card"><p class="hint">Fetching the news from the night…</p></section>`);
+  if (d && liveHeld(G)) out.push(`<section class="card"><h2>🍳 Breakfast, Day ${d}</h2><p class="lead">The host is bringing everyone down to the Great Hall, one at a time. ${liveDown(G, me) ? "You're at the table." : amOut() ? "" : "Wait for your turn."} Look who's there… and who isn't. The news from the night comes when everyone's down.</p></section>`);
+  else if (d && !bk && nowMs() >= G.days[d].dawn) out.push(`<section class="card"><p class="hint">Fetching the news from the night…</p></section>`);
   if (p.k === "dusk" && !res) out.push(`<section class="card"><p class="lead">The host is still counting the votes. Check back soon.</p></section>`);
   if (d && (p.k === "chats" || p.k === "dawn") && p.n === d && !amOut() && !early) { const t = G.days[d] || {};
     if (isLive(G) && nowMs() < (t.taskStart || 0) && t.task && t.task !== "dayoff") out.push(`<section class="card todo"><p class="lead">⏳ The task starts when the host says go. Read your card now.</p></section>`);
