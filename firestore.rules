@@ -120,11 +120,19 @@ service cloud.firestore {
           && str(request.resource.data.peer, 80) && request.resource.data.room is string && request.resource.data.room.size() <= 40
           && request.resource.data.at is number;
       }
+      // The Crypt, on video: the call addresses of the dead (and the host, when they visit). Only the dead and the host can
+      // see who's in it (so a player told early that they were murdered gives nothing away); only the dead can go in.
+      match /crypt/{pid} {
+        allow read: if isST() || inGhosts();
+        allow create, update: if ((owns(pid) && isOut(pid)) || (pid == 'host' && isST())) && request.resource.data.keys().hasOnly(['peer', 'on', 'at'])
+          && str(request.resource.data.peer, 80) && request.resource.data.on is bool && request.resource.data.at is number;
+      }
       // Private chats between two players (pair = "p1~p2"): only those two can read or write
       match /chats/{pair}/msgs/{id} {
         allow read: if owns(pair.split('~')[0]) || owns(pair.split('~')[1]);
         allow create: if request.resource.data.from in pair.split('~') && owns(request.resource.data.from) && str(request.resource.data.text, 1000)
-          && (!shd() || (inWin(today(), 'dawn', 'noms') && !isOut(request.resource.data.from) && !offerPending(request.resource.data.from)))   // The Shadows: breakfast until the round table
+          && (!shd() || (inWin(today(), 'dawn', 'noms') && !isOut(request.resource.data.from) && !offerPending(request.resource.data.from)
+            && !G().get('live', {}).get('held', false)))   // The Shadows: breakfast until the round table (live: once everyone's down)
           && (!('share' in request.resource.data) || shareOk(request.resource.data));
       }
       // A player's private chat with the Storyteller: only the two of them can read it

@@ -45,6 +45,15 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 
 .seats .centre .count b { color: var(--brass); font-size: 1.15em; }
 .seats .centre .vd { font-family: var(--font-display); font-size: clamp(.78rem, 2.2vw, 1.05rem); color: #fff1d6; max-width: 320px; }
 .seats > .tile { position: absolute; z-index: 1; transition: left .4s ease, top .4s ease, width .4s ease, height .4s ease; }
+.tile.chair { cursor: default; opacity: .6; border-style: dashed; }
+.tile.chair .off { font-size: 2rem; }
+.vote.crypt { border-color: #4b5a6e; background: rgba(10, 14, 22, .88); }
+.crypt h3 { color: #b9c7da; }
+.crypt .strip { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.crypt .strip:empty { display: none; }
+.crypt .tile { width: clamp(130px, 26vw, 240px); border-color: #4b5a6e; }
+.crypt .tile video { filter: grayscale(.85) brightness(.85); }
+.crypt .tile.me video { transform: scaleX(-1); }
 .side { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
 .side .tile { width: clamp(110px, 18vw, 170px); }
 .side .lbl { color: var(--muted); font-size: .8rem; font-weight: 700; width: 100%; }
@@ -112,9 +121,10 @@ body.night { background: radial-gradient(ellipse at 50% 0%, #0f1430 0%, #05060f 
     <div class="seats" id="tiles"><div class="table" id="table"><img src="img/shadows-logo.webp" alt="" width="600" height="600"><div class="centre" id="centre"></div></div></div>
     <p class="alone" id="alone" hidden>Nobody else is in here. Go to another room to talk to whoever's there.</p>
   </div>
+  <div class="vote crypt" id="crypt" hidden><div id="cryptHead"></div><div class="strip" id="cryptTiles"></div></div>
   <div class="vote" id="nightCard" hidden></div>
   <div class="vote" id="vote" hidden></div>
-  <div class="sleep" id="sleep" hidden><div class="moon">🌙</div><h2>Night falls</h2><p>Everyone goes to sleep. Cameras and microphones are off until morning, so nobody can see who's awake.</p></div>
+  <div class="sleep" id="sleep" hidden><div class="moon" id="sleepIc">🌙</div><h2 id="sleepH">Night falls</h2><p id="sleepP"></p></div>
   <div class="ctrl" id="ctrl">
     <button class="btn" id="mic" aria-pressed="false">🎤 Mute</button>
     <button class="btn" id="cam" aria-pressed="false">📷 Camera off</button>
@@ -147,6 +157,13 @@ const nameOf = pid => pid === "host" ? "🗝️ The host" : seatName(G, pid);
 const seated = pid => pid === "host" || ((G && G.seats) || []).some(s => s.id === pid);
 const isDead = pid => !!((G && G.dead) || {})[pid];
 let myRoom = "Entrance Hall";
+/* Out of the game: everyone knows (G.dead), or only I do, so far (the host told me early, before breakfast, that I was murdered:
+   my secret says I'm out). Until everyone knows, I can't be seen in any room: only in the Crypt, with the dead. */
+const ghostMe = () => !!me && me !== "host" && (isDead(me) || !!(SEC && SEC.out));
+const secretGhost = () => ghostMe() && !isDead(me);
+// Breakfast, live: waiting in my room until the host lets me down to the Great Hall
+const waiting = () => !!G && liveHeld(G) && me !== "host" && !ghostMe() && !liveDown(G, me);
+const roomless = () => night || waiting() || secretGhost(); // in no room: no daytime calls, and nobody can see where I am
 
 /* ---------- Night: the host's 🌙 step in a live game, or the night's own times in a game over several days ---------- */
 function isNight() {
@@ -165,10 +182,34 @@ const inRoom = room => Object.keys(where).filter(p => p !== me && seated(p) && f
 let myPeerId = "", wroteAt = 0, wroteKey = "";
 async function publish(force) {
   if (!me || !myPeerId) return;
-  const room = night ? "" : myRoom, k = myPeerId + "|" + room;
+  publishCrypt();
+  const room = roomless() ? "" : myRoom, k = myPeerId + "|" + room;
   if (!force && k === wroteKey && Date.now() - wroteAt < 30000) return;
   wroteKey = k; wroteAt = Date.now();
   try { await FB.setDoc(gref(gid, "vid", me), { peer: myPeerId, room, at: nowMs() }); } catch (e) { wroteKey = ""; }
+}
+
+/* ---------- The Crypt: the dead, on a call of their own ----------
+   Everyone out of the game is in the Crypt (unless they leave it), day and night, as well as watching the rooms as a silent
+   ghost. The host can visit: while they do, only the dead hear them. Its addresses are at games/{gid}/crypt/{seat}, which only
+   the dead and the host can read, and only the dead (and the host) can write (see firestore.rules). */
+const crypt = {}; // seat -> { peer, on, at }
+let cryptJoin = true, cryptVisit = false, cryptSub = null, cryptKey = "", cryptAt = 0;
+const inCrypt = () => me === "host" ? cryptVisit : ghostMe() && cryptJoin;
+const cryptHere = pid => { const c = crypt[pid]; return !!(c && c.on && typeof c.peer === "string" && nowMs() - c.at < FRESH); };
+const cryptIds = () => Object.keys(crypt).filter(p => p !== me && seated(p) && cryptHere(p));
+const cryptOnly = () => ghostMe() && (night || secretGhost()); // the Crypt is all I can see
+function listenCrypt() {
+  if (cryptSub || !me || !(me === "host" || ghostMe())) return;
+  cryptSub = FB.onSnapshot(gcol(gid, "crypt"), q => { for (const d of q.docs) crypt[d.id] = d.data(); sync(); hud(); },
+    () => { cryptSub = null; clearTimeout(listenCrypt.t); listenCrypt.t = setTimeout(listenCrypt, 3000); }); // (not out yet, as far as the rules know)
+}
+async function publishCrypt() {
+  if (!me || !myPeerId || !(me === "host" ? cryptVisit || (crypt.host && crypt.host.on) : ghostMe())) return;
+  const k = myPeerId + "|" + inCrypt();
+  if (k === cryptKey && Date.now() - cryptAt < 30000) return;
+  cryptKey = k; cryptAt = Date.now();
+  try { await FB.setDoc(gref(gid, "crypt", me), { peer: myPeerId, on: inCrypt(), at: nowMs() }); } catch (e) { cryptKey = ""; }
 }
 
 /* ---------- My camera and microphone ---------- */
@@ -196,7 +237,7 @@ async function startMedia() {
    The host can also have a private word with any one player, like the Storyteller's night-time calls: while they do,
    the Shadows can't hear the host, and the host doesn't hear the Shadows.
    A Guest's device never rings or answers a Shadow, so nothing on it shows who's awake. */
-let SEC = null, sides = {}, grimOffers = {}, privateWith = "";
+let SEC = null, sides = {}, grimOffers = {}, privateWith = "", GR = {}; // GR: the host's st/grim
 const tonightsOffer = () => { const o = grimOffers[((G && G.day) || 0) + 1]; return o && o.target ? o : null; }; // the host's
 /* The Shadows' offers (a seduction or a blackmail), sent by the host: the player gets a card, from the host, and answers it here
    or on their phone (nights/{n}/answers/{seat}). A blackmail brings them to the Conclave first, to meet the Shadows and hear it:
@@ -227,12 +268,14 @@ const inConclave = () => me === "host" || !!(SEC && SEC.side === "shadow" && !SE
 const conclave = () => me === "host" ? Object.keys(sides).filter(p => sides[p] === "shadow" && !isDead(p) && seated(p))
   : ((SEC && SEC.allies) || []).filter(p => p !== me && !isDead(p) && seated(p)).concat("host");
 const privateCall = () => [...calls.values()].find(c => c.kind === "private");
-const awake = () => !night || inConclave() || !!privateCall() || beingMet();
+const awake = () => !night || inConclave() || !!privateCall() || beingMet() || (ghostMe() && inCrypt());
 
 // Each call carries its own copy of my camera and microphone, so they can be switched on and off one call at a time
 function talkOn(c) {
   if (!micOn) return false;
-  if (!night) return !isDead(me); // a ghost can watch and listen, but not talk
+  if (c.kind === "crypt") return true; // the dead talk to each other in the Crypt
+  if (me === "host" && cryptVisit) return false; // the host is in the Crypt: only the dead hear them
+  if (!night) return !ghostMe(); // a ghost can watch and listen in the rooms, but not talk
   return c.kind === "private" || !(me === "host" && privateWith);
 }
 const noMic = () => noDevices.startsWith("No camera or");
@@ -242,9 +285,9 @@ function applyTracks() {
   for (const t of local.getVideoTracks()) t.enabled = camOn && awake();
   for (const c of calls.values()) if (c.out) { for (const t of c.out.getAudioTracks()) t.enabled = talkOn(c); for (const t of c.out.getVideoTracks()) t.enabled = camOn; }
   for (const c of calls.values()) { const v = c.tile.querySelector("video"); v.muted = me === "host" && !!privateWith && c.kind === "con"; }
-  const mic = $("#mic"), cam = $("#cam"), ghost = !night && isDead(me);
+  const mic = $("#mic"), cam = $("#cam"), ghost = ghostMe() && !inCrypt();
   mic.disabled = ghost || noMic(); cam.disabled = !!noDevices;
-  mic.setAttribute("aria-pressed", String(!micOn || ghost)); mic.textContent = ghost ? "👻 Ghosts can't talk" : micOn ? "🎤 Mute" : "🔇 Unmute";
+  mic.setAttribute("aria-pressed", String(!micOn || ghost)); mic.textContent = ghost ? "👻 Ghosts can't talk" : `${micOn ? "🎤 Mute" : "🔇 Unmute"}${inCrypt() && (ghostMe() || me === "host") ? " (in the Crypt)" : ""}`;
   cam.setAttribute("aria-pressed", String(!camOn)); cam.textContent = camOn ? "📷 Camera off" : "📷 Camera on";
   const mt = $(".tile.me"); if (mt) mt.querySelector(".off").hidden = camOn && awake() && !noDevices.startsWith("No camera");
 }
@@ -253,7 +296,7 @@ $("#cam").addEventListener("click", () => { camOn = !camOn; applyTracks(); });
 const outStream = () => new MediaStream(local.getTracks().map(t => { const c = t.clone(); c.enabled = false; return c; }));
 
 /* ---------- The calls ---------- */
-const calls = new Map(); // "seat|kind" -> { pid, kind, call, tile, out, stream, t0, bad }. kind: room (daytime), con (the Conclave) or private
+const calls = new Map(); // "seat|kind" -> { pid, kind, call, tile, out, stream, t0, bad }. kind: room (daytime), con (the Conclave), private, meet or crypt
 const key = (pid, kind) => pid + "|" + kind;
 let peer = null;
 function tileFor(pid, kind) {
@@ -284,8 +327,10 @@ function watch(k, call) { // keep an eye on the link: a call whose link has drop
 }
 // May this seat and I be on this kind of call right now?
 function allowed(pid, kind) {
-  if (!me || pid === me || !seated(pid) || !fresh(pid)) return false;
-  if (!night) return kind === "room" && where[pid].room === myRoom; // the daytime: the same room
+  if (!me || pid === me || !seated(pid)) return false;
+  if (kind === "crypt") return inCrypt() && cryptHere(pid); // the dead (and the host, visiting), day or night
+  if (!fresh(pid)) return false;
+  if (!night) return kind === "room" && !roomless() && where[pid].room === myRoom; // the daytime: the same room
   if (kind === "con") return inConclave() && conclave().includes(pid); // the night: the Conclave…
   if (kind === "private") return me === "host" ? pid === privateWith : pid === "host"; // …or the host's private word
   if (kind === "meet") return beingMet() ? true : meetTarget() === pid; // …or a blackmail, put to them by the Shadows and the host
@@ -296,13 +341,13 @@ function keep(pid, kind, call, out) {
   calls.set(k, { pid, kind, call, out, tile: tileFor(pid, kind), t0: Date.now() }); watch(k, call); applyTracks(); hud();
 }
 function place(pid, kind) {
-  const out = outStream(), call = peer.call(where[pid].peer, out, { metadata: { pid: me, kind } });
+  const out = outStream(), call = peer.call(kind === "crypt" ? crypt[pid].peer : where[pid].peer, out, { metadata: { pid: me, kind } });
   if (!call) { for (const t of out.getTracks()) t.stop(); return; }
   keep(pid, kind, call, out);
 }
 function answer(call, tries = 0) {
-  const md = call.metadata || {}, pid = md.pid, kind = ["room", "con", "private", "meet"].includes(md.kind) ? md.kind : "room";
-  const real = typeof pid === "string" && where[pid] && where[pid].peer === call.peer;
+  const md = call.metadata || {}, pid = md.pid, kind = ["room", "con", "private", "meet", "crypt"].includes(md.kind) ? md.kind : "room";
+  const at = kind === "crypt" ? crypt : where, real = typeof pid === "string" && at[pid] && at[pid].peer === call.peer;
   if (!real || !allowed(pid, kind)) { // their room or address may not have reached me yet: wait a moment, then give up
     if (tries < 4 && local) return setTimeout(() => answer(call, tries + 1), 1200);
     try { call.close(); } catch (e) {} return;
@@ -313,7 +358,8 @@ function answer(call, tries = 0) {
 }
 function wanted() { // the calls I should ring: the seat that sorts first rings the other (so the host always rings), so each pair only calls once
   const out = [];
-  if (!night) for (const pid of inRoom(myRoom)) out.push([pid, "room"]);
+  if (inCrypt()) for (const pid of cryptIds()) out.push([pid, "crypt"]);
+  if (!night) { if (!roomless()) for (const pid of inRoom(myRoom)) out.push([pid, "room"]); }
   else {
     if (inConclave()) for (const pid of conclave()) out.push([pid, "con"]);
     if (me === "host" && privateWith) out.push([privateWith, "private"]);
@@ -348,23 +394,33 @@ const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } r
 const atTable = () => !night && !!G && LIVE_WHERE[liveStep(G)] === "main";
 let wasTable = false;
 function tableNow() { const t = atTable(); if (t && !wasTable && myRoom !== "Great Hall") go("Great Hall", true); wasTable = t; }
-function go(room, force) { if (night || room === myRoom || (atTable() && !force)) return; myRoom = room; hangAll(); publish(true); sync(); hud(); }
+function go(room, force) { if (roomless() || room === myRoom || (atTable() && !force)) return; myRoom = room; hangAll(); publish(true); sync(); hud(); }
 function render() { // the tiles: round the table, or at the side
   const ring = $("#tiles"), side = $("#side");
   let mine = $(".tile.me");
   if (!mine && local) { mine = tileFor(me); mine.classList.add("me"); const v = mine.querySelector("video"); v.muted = true; v.srcObject = local; v.play().catch(() => {}); mine.querySelector(".nm").textContent = myName + " (you)"; ring.appendChild(mine); applyTracks(); }
-  const all = [...(mine ? [mine] : []), ...[...calls.values()].map(c => c.tile)];
+  const moveTo = (t, box) => { if (t.parentNode !== box) { box.appendChild(t); const v = t.querySelector("video"); if (v) v.play().catch(() => {}); } };
+  // The Crypt's calls have their own strip (and so does my own video, when the Crypt is all I can see)
+  const cryptBox = $("#cryptTiles");
+  for (const c of calls.values()) if (c.kind === "crypt") moveTo(c.tile, cryptBox);
+  if (mine && cryptOnly()) moveTo(mine, cryptBox);
+  const all = [...(mine && !cryptOnly() ? [mine] : []), ...[...calls.values()].filter(c => c.kind !== "crypt").map(c => c.tile)];
+  // Breakfast, live: an empty chair for everyone not down yet (the murdered never come down, but nobody knows that yet)
+  const chairs = render.chairs || (render.chairs = new Map()), have = new Set(all.map(t => t.dataset.pid));
+  const empty = G && liveHeld(G) && !night ? ((G.seats) || []).filter(x => !isDead(x.id) && !have.has(x.id)).map(x => x.id) : [];
+  for (const [pid, el] of chairs) if (!empty.includes(pid)) { el.remove(); chairs.delete(pid); }
+  for (const pid of empty) if (!chairs.has(pid)) { const el = document.createElement("div"); el.className = "tile chair"; el.dataset.pid = pid; el.innerHTML = `<div class="off">🪑</div><span class="nm"></span>`; el.querySelector(".nm").textContent = nameOf(pid); chairs.set(pid, el); }
+  all.push(...empty.map(p => chairs.get(p)));
   // At the table: everyone still in the game, in seat order. The host, and the dead, sit at the side.
   const order = ((G && G.seats) || []).map(x => x.id), away = t => t.dataset.pid === "host" || isDead(t.dataset.pid);
   const seated = all.filter(t => !away(t)).sort((a, b) => order.indexOf(a.dataset.pid) - order.indexOf(b.dataset.pid)), apart = all.filter(away);
-  const moveTo = (t, box) => { if (t.parentNode !== box) { box.appendChild(t); const v = t.querySelector("video"); v.play().catch(() => {}); } };
   for (const t of seated) moveTo(t, ring);
   for (const t of apart) { moveTo(t, side); t.style.left = t.style.top = t.style.width = t.style.height = ""; t.classList.remove("small"); t.classList.toggle("ghost", isDead(t.dataset.pid)); }
   for (const t of seated) t.classList.remove("ghost");
   side.hidden = !apart.length;
   layout(seated);
   setHTML($("#centre"), vote.centre() || `<div class="rm">${night ? (inConclave() ? "🗡️ The Conclave" : "") : esc(`${roomIcon(myRoom)} ${myRoom}`)}</div>`);
-  $("#alone").hidden = night || inRoom(myRoom).length > 0;
+  $("#alone").hidden = roomless() || inRoom(myRoom).length > 0 || (G && liveHeld(G));
 }
 function layout(seated) { // the seats round the table: from the top, clockwise; the table fills the middle
   const ring = $("#tiles"), W = ring.clientWidth; if (!W) return;
@@ -388,7 +444,7 @@ function layout(seated) { // the seats round the table: from the top, clockwise;
 }
 addEventListener("resize", () => render());
 // Tap a video to see it bigger, and again to put it back
-document.addEventListener("click", e => { const t = e.target.closest(".tile"); for (const b of document.querySelectorAll(".tile.big")) if (b !== t) b.classList.remove("big"); if (t) t.classList.toggle("big"); });
+document.addEventListener("click", e => { const t = e.target.closest(".tile:not(.chair)"); for (const b of document.querySelectorAll(".tile.big")) if (b !== t) b.classList.remove("big"); if (t) t.classList.toggle("big"); });
 function offerCard() { // an offer to me, from the host
   const o = myOffer(); if (!o) return "";
   const a = answerOf(o.n, me), bm = o.type === "blackmail", mins = Math.ceil(Math.max(0, o.until - nowMs()) / 60000), mm = mins > 90 ? `until ${when(o.until)}` : mins === 1 ? "under a minute" : `${mins} minutes`;
@@ -408,8 +464,31 @@ async function answerOffer(answer) {
   catch (e) { offerMsg = "Couldn't send your answer. You may have answered on your phone already, or run out of time."; }
   hud();
 }
+function breakfastCard() { // the host, at a live breakfast: let everyone down one at a time, then reveal the night
+  if (me !== "host" || !G || !liveHeld(G)) return "";
+  const d = G.day || 0, h = GR.held || {}, victim = h.n === d ? h.victim : "", told = toldOf(GR, d), all = (G.seats || []).filter(x => !isDead(x.id));
+  const up = all.filter(x => x.id !== victim && !liveDown(G, x.id));
+  return `<h3>🚪 Coming down to breakfast</h3><p>Let them in one at a time. Everyone else waits in their room. The news from the night stays hidden until you reveal it.</p>
+    ${up.length ? `<div class="picks">${up.map(x => `<button data-arrive="${esc(x.id)}">🚪 ${esc(x.name)}</button>`).join("")}</div>` : "<p>Everyone who's coming is down.</p>"}
+    ${victim ? `<p>🗡️ <b>${esc(nameOf(victim))}</b> was murdered, and never comes down${told === victim ? " (they know)." : `. <button class="btn small" data-tell="${esc(victim)}">🗡️ Tell them now</button>`}</p>` : "<p>Nobody was murdered.</p>"}
+    <div class="row">${up.length ? `<button class="btn" data-arrive="*">🚪 Let everyone in</button>` : ""}<button class="btn primary" data-reveal="1">☀️ Everyone's down: reveal the night</button></div>${hostMsg ? `<p>${esc(hostMsg)}</p>` : ""}`;
+}
+let hostMsg = "";
+function cryptCard() { // the Crypt: who's in it, and the way in and out
+  const ids = cryptIds(), names = esc(ids.map(nameOf).join(", "));
+  if (me === "host") {
+    if (!cryptVisit && !ids.length) return "";
+    return cryptVisit ? `<h3>👻 You're in the Crypt</h3><p>Only the dead can hear you now (the living can't, and nor can the Shadows). ${ids.length ? `Here: ${names}.` : "Nobody's here."}</p><div class="row"><button class="btn" data-crypt="0">Leave the Crypt</button></div>`
+      : `<h3>👻 The Crypt</h3><p>The dead talking amongst themselves: ${names}.</p><div class="row"><button class="btn" data-crypt="1">👻 Visit the Crypt</button></div>`;
+  }
+  if (!ghostMe()) return "";
+  return cryptJoin ? `<h3>👻 The Crypt</h3><p>You're out of the game. Only the dead${ids.includes("host") ? ", and the host," : ""} can see and hear you here.${secretGhost() ? " Nobody else knows yet: they find out at breakfast." : night ? "" : " In the rooms you're a silent ghost."} ${ids.length ? "" : "Nobody else is here yet."}</p><div class="row"><button class="btn" data-crypt="0">Leave the Crypt</button></div>`
+    : `<h3>👻 The Crypt</h3><p>The dead can talk to each other here.</p><div class="row"><button class="btn primary" data-crypt="1">👻 Go to the Crypt</button></div>`;
+}
 function nightCard() { // what the Conclave, the host and a player with the host's private word see at night
   const oc = offerCard(); if (oc) return oc;
+  const bc = breakfastCard(); if (bc) return bc;
+  if (ghostMe()) return ""; // the dead have the Crypt
   if (!night || !awake()) return "";
   const on = [...new Set([...calls.values()].filter(c => c.stream && c.kind === "con").map(c => c.pid))];
   if (me === "host") {
@@ -424,32 +503,54 @@ function nightCard() { // what the Conclave, the host and a player with the host
   return `<h3>📞 A private word with the host</h3><p>Only the two of you can see and hear this. The others are asleep.</p>`;
 }
 function hud() {
-  const up = awake();
-  $("#day").hidden = night && !up; $("#sleep").hidden = !night || up; $("#ctrl").hidden = night && !up; $("#map").hidden = night; document.body.classList.toggle("night", night);
-  const here = night ? [] : inRoom(myRoom);
-  setHTML($("#roomName"), !night ? esc(`${roomIcon(myRoom)} ${myRoom}`) : !up ? "🌙 Night" : inConclave() ? "🗡️ The Conclave" : beingMet() ? "⛓️ The Shadows" : "📞 A private word");
-  setHTML($("#roomWho"), night ? (up ? esc(`With: ${[...new Set([...calls.values()].filter(c => c.stream).map(c => nameOf(c.pid)))].join(", ") || "nobody yet"}`) : "Everyone is asleep.")
+  const up = awake(), wait = waiting(), sleepy = (night && !up) || wait, co = cryptOnly();
+  $("#day").hidden = sleepy || co; $("#sleep").hidden = !sleepy; $("#ctrl").hidden = sleepy; $("#map").hidden = roomless(); document.body.classList.toggle("night", night);
+  $("#sleepIc").textContent = wait ? "🛏️" : "🌙"; $("#sleepH").textContent = wait ? "Breakfast is being served" : "Night falls";
+  $("#sleepP").textContent = wait ? "The host is bringing everyone down to the Great Hall, one at a time. Wait here for your turn." : "Everyone goes to sleep. Cameras and microphones are off until morning, so nobody can see who's awake.";
+  const cc = cryptCard(); setHTML($("#cryptHead"), cc); $("#crypt").hidden = !cc;
+  const here = roomless() ? [] : inRoom(myRoom), withMe = kinds => esc(`With: ${[...new Set([...calls.values()].filter(c => c.stream && kinds.includes(c.kind)).map(c => nameOf(c.pid)))].join(", ") || "nobody yet"}`);
+  setHTML($("#roomName"), co ? "👻 The Crypt" : wait ? "🛏️ Your room" : !night ? esc(`${roomIcon(myRoom)} ${myRoom}`) : !up ? "🌙 Night" : inConclave() ? "🗡️ The Conclave" : beingMet() ? "⛓️ The Shadows" : "📞 A private word");
+  setHTML($("#roomWho"), co ? withMe(["crypt"]) : wait ? "Waiting to come down to breakfast." : night ? (up ? withMe(["con", "private", "meet"]) : "Everyone is asleep.")
     : esc(here.length ? `Here: ${here.map(nameOf).join(", ")}` : "Nobody else is here."));
   setHTML($("#map"), ROOMS.map(([n, ic]) => { const who = night ? [] : inRoom(n);
-    return `<button data-room="${esc(n)}" class="${n === myRoom && !night ? "here" : ""}" ${night || (atTable() && n !== "Great Hall") ? "disabled" : ""}><b>${ic} ${esc(n)}</b><small>${n === myRoom && !night ? "You're here" : ""}${who.length ? `${n === myRoom ? ", with " : ""}${esc(who.map(nameOf).join(", "))}` : ""}</small></button>`; }).join(""));
+    return `<button data-room="${esc(n)}" class="${n === myRoom && !night ? "here" : ""}" ${roomless() || (atTable() && n !== "Great Hall") ? "disabled" : ""}><b>${ic} ${esc(n)}</b><small>${n === myRoom && !night ? "You're here" : ""}${who.length ? `${n === myRoom ? ", with " : ""}${esc(who.map(nameOf).join(", "))}` : ""}</small></button>`; }).join(""));
   const nc = nightCard(); setHTML($("#nightCard"), nc).hidden = !nc;
   const st = G && liveStep(G), el = $("#step");
-  if (night) { el.hidden = true; }
+  if (night || co) { el.hidden = true; }
   else if (!st || st === "lobby") { el.hidden = !(G && (G.status === "lobby" || st === "lobby")); setHTML(el, `<b>🏰 Waiting for the game to start</b><small>Wander the castle and meet the others.</small>`); }
   else { const [ic, nm] = LIVE_STEP[st] || ["", ""], L = G.live || {}, left = L.paused ? L.left : L.endsAt ? Math.max(0, L.endsAt - nowMs()) : null;
     const clock = left === null || left === undefined ? "" : `<span class="clock">${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}${L.paused ? " ⏸️" : ""}</span>`;
-    el.hidden = !nm; setHTML(el, `<b>${ic} ${esc(nm)}</b>${clock}<small>${LIVE_WHERE[st] === "main" ? "Everyone is at the round table in the 🏛️ Great Hall" : LIVE_WHERE[st] === "rooms" ? "Talk privately in any room" : ""}</small>`); }
-  if (!$("#unblock")) $("#note").textContent = noDevices || (night ? "" : atTable() ? "Everyone is at the round table. The other rooms open again when the host says so." : "Tap a room to go there. Only the people in the same room can see and hear you.");
+    el.hidden = !nm; setHTML(el, `<b>${ic} ${esc(nm)}</b>${clock}<small>${liveHeld(G) ? "Everyone comes down to the 🏛️ Great Hall, one at a time" : LIVE_WHERE[st] === "main" ? "Everyone is at the round table in the 🏛️ Great Hall" : LIVE_WHERE[st] === "rooms" ? "Talk privately in any room" : ""}</small>`); }
+  if (!$("#unblock")) $("#note").textContent = noDevices || (roomless() ? "" : atTable() ? "Everyone is at the round table. The other rooms open again when the host says so." : "Tap a room to go there. Only the people in the same room can see and hear you.");
   vote.render();
   render();
 }
 $("#map").addEventListener("click", e => { const b = e.target.closest("[data-room]"); if (b) go(b.dataset.room); });
 $("#nightCard").addEventListener("click", e => { // the host starts or ends a private word; a player answers an offer
   const ans = e.target.closest("[data-ans]"); if (ans) return answerOffer(ans.dataset.ans);
+  const ar = e.target.closest("[data-arrive],[data-tell],[data-reveal]");
+  if (ar && me === "host") return hostDo(ar);
   const b = e.target.closest("[data-pw]"); if (!b || me !== "host" || !night) return;
   const was = privateWith; privateWith = b.dataset.pw;
   if (was) hang(key(was, "private"));
   applyTracks(); sync(); hud();
+});
+async function hostDo(b) { // the host's breakfast buttons
+  const d = G.day || 0, h = GR.held || {}; hostMsg = "";
+  try {
+    if (b.dataset.arrive === "*") { const u = {}; for (const x of G.seats || []) if (!isDead(x.id) && x.id !== h.victim) u[`live.down.${x.id}`] = true; await FB.updateDoc(gref(gid), u); }
+    else if (b.dataset.arrive) await FB.updateDoc(gref(gid), { [`live.down.${b.dataset.arrive}`]: true });
+    else if (b.dataset.tell) { if (!confirm(`Tell ${nameOf(b.dataset.tell)} now that they were murdered? Only they are told.`)) return; await tellMurdered(gid, G, GR, d, b.dataset.tell); }
+    else if (b.dataset.reveal) { if (!confirm("Is everyone down? Reveal the news from the night to everyone.")) return; await revealNight(gid, G, GR); }
+  } catch (e) { hostMsg = "That didn't work: try again."; }
+  hud();
+}
+$("#crypt").addEventListener("click", e => {
+  const b = e.target.closest("[data-crypt]"); if (!b) return;
+  const on = b.dataset.crypt === "1";
+  if (me === "host") cryptVisit = on; else cryptJoin = on;
+  for (const k of [...calls.keys()]) if (calls.get(k).kind === "crypt" && !on) hang(k);
+  publishCrypt(); applyTracks(); sync(); hud();
 });
 function nightNow() {
   const n = isNight(); if (n === night) return;
@@ -460,7 +561,7 @@ function nightNow() {
 }
 // Who's a Shadow: each player's own secret (only theirs), and the host's list of sides
 function listenSides() {
-  if (me === "host") FB.onSnapshot(gref(gid, "st", "grim"), x => { const g = x.exists() ? x.data() : {}; sides = g.sides || {}; grimOffers = g.offer || {}; const t = tonightsOffer(); if (t) watchAnswer((G.day || 0) + 1, t.target); sync(); hud(); }, () => {});
+  if (me === "host") FB.onSnapshot(gref(gid, "st", "grim"), x => { const g = x.exists() ? x.data() : {}; GR = g; sides = g.sides || {}; grimOffers = g.offer || {}; const t = tonightsOffer(); if (t) watchAnswer((G.day || 0) + 1, t.target); sync(); hud(); }, () => {});
   else FB.onSnapshot(gref(gid, "secret", me), x => { SEC = x.exists() ? x.data() : null; sync(); hud(); }, () => {});
 }
 
@@ -587,8 +688,8 @@ else fbStart().then(() => {
     if (local) { nightNow(); tableNow(); hud(); }
   }, e => cover("Couldn't open the game: " + esc(e.code || e)));
 }).catch(e => cover("Couldn't connect: " + esc(e.message || e)));
-setInterval(() => { if (G && me && local) { nightNow(); tableNow(); publish(); sync(); hud(); } }, 1000);
-window.__shdv = { calls, where, get room() { return myRoom; }, go, get me() { return me; }, get privateWith() { return privateWith; } }; // for the tests
+setInterval(() => { if (G && me && local) { nightNow(); tableNow(); listenCrypt(); publish(); sync(); hud(); } }, 1000);
+window.__shdv = { calls, where, crypt, get room() { return myRoom; }, go, get me() { return me; }, get privateWith() { return privateWith; } }; // for the tests
 </script>
 </body>
 </html>

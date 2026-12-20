@@ -123,6 +123,32 @@ const LIVE_STEP = {
 const LIVE_WHERE = { breakfast: "main", explain: "main", task: "rooms", roam: "rooms", table: "main", vote: "main", count: "main", verdict: "main", reveal: "main", night: "dark" };
 const isLive = G => !!(G && G.live && G.live.on);
 const liveStep = G => isLive(G) ? (G.overAt && nowMs() >= G.overAt ? "over" : G.live.step || "lobby") : "";
+/* Live breakfast, one at a time: when the host serves breakfast, the night's news is held back (gated/dawn{n} far ahead, and
+   the public list of the dead unchanged), and everyone waits in their own room on the video castle. The host lets them down
+   to the Great Hall one at a time (live.down), so the players can work out who's missing; the murdered player never comes
+   down. Then the host reveals the night. The victim is told then, unless the host told them earlier (grim.told). */
+const liveHeld = G => isLive(G) && liveStep(G) === "breakfast" && !!(G.live && G.live.held);
+const liveDown = (G, pid) => !!(((G && G.live) || {}).down || {})[pid];
+const MURDERED_TEXT = "🗡️ You were murdered in the night. You're out of the game, but you can still watch, and talk to the dead.";
+// The devices of the players out of the game (who may read the dead's chat and the Crypt)
+const deadUids = (G, pids) => Object.fromEntries(pids.map(p => [(G.uids || {})[p], true]).filter(([u]) => u));
+// Tell the murdered player now, before breakfast (n: the day whose breakfast it is)
+async function tellMurdered(gid, G, GR, n, pid) {
+  const b = FB.writeBatch(db), at = nowMs();
+  b.update(gref(gid, "secret", pid), { out: true, info: FB.arrayUnion({ n, at, text: MURDERED_TEXT, label: "Murdered" }) });
+  b.update(gref(gid, "st", "grim"), { told: { n, pid, at }, ou: deadUids(G, [...Object.keys(GR.dead || {}), pid]) });
+  await b.commit();
+}
+const toldOf = (GR, n) => GR && GR.told && GR.told.n === n ? GR.told.pid : "";
+// Everyone's down: the night's news, for everyone
+async function revealNight(gid, G, GR) {
+  const n = G.day || 0, h = GR.held || {}, b = FB.writeBatch(db), at = nowMs();
+  b.update(gref(gid, "gated", "dawn" + n), { at: at - 60000 });
+  b.update(gref(gid), { dead: GR.dead || {}, "live.held": false, "live.down": null });
+  if (h.n === n && h.victim && toldOf(GR, n) !== h.victim) b.update(gref(gid, "secret", h.victim), { out: true, info: FB.arrayUnion({ n, at, text: MURDERED_TEXT, label: "Murdered" }) });
+  b.update(gref(gid, "st", "grim"), { held: null });
+  await b.commit();
+}
 // A live day's clock: breakfast now, and everything after it waiting for the host
 function liveTimes(now) {
   const F = LIVE_FAR;

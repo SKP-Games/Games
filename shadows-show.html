@@ -164,6 +164,8 @@ function stage(step, d, t, L, ic, name, clock, where) {
         <p>Keep your phone to yourself, and off camera.</p></div></div>`; }
   if (step === "over") { const e = gated.end; return `<div class="ic">${e ? (e.winner === "guests" ? "🕯️" : "🗡️") : "🏁"}</div><h1>${e ? (e.winner === "guests" ? "The Guests win!" : "The Shadows win!") : "The game is over"}</h1>
     ${e ? `<div class="castle-row">${G.seats.map(s => `<span class="${e.sides[s.id] === "shadow" ? "shadow-t" : "guest-t"}">${SIDE[e.sides[s.id]] ? SIDE[e.sides[s.id]].ic : ""} ${esc(s.name)}</span>`).join("")}</div>` : ""}`; }
+  if (step === "breakfast" && liveHeld(G)) { const down = G.seats.filter(x => liveDown(G, x.id));
+    return `<div class="ic">🍳</div><h1>Breakfast, Day ${d}</h1><p>One by one, the guests come down to breakfast…</p>${down.length ? `<div class="castle-row">${down.map(x => `<span>${esc(x.name)}</span>`).join("")}</div>` : `<p>The hall is empty, for now.</p>`}`; }
   if (step === "breakfast") { const bk = gated["dawn" + d], ds = bk ? (bk.deaths || []).map(x => x.pid) : null;
     return `<div class="ic">🍳</div><h1>Breakfast, Day ${d}</h1>${!bk ? "" : bk.first ? `<p>Welcome to Hollow Hall. Everyone has arrived for breakfast… and somewhere amongst you, the Shadows are hiding.</p>`
       : ds.length ? `<h2>${ds.map(nm).join(" and ")}</h2><p>did not come down to breakfast. Murdered in the night.</p>` : `<p>Everyone came down to breakfast. Nobody was murdered in the night.</p>`}
