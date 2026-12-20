@@ -121,9 +121,13 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
    - Notes for each player, and **Deaths** in order.
    - **New game** keeps the players.
 
+### The Shadows Live
+
+**The Shadows Live** (`shadows-live.html`, its own card on Game Night) is The Shadows played in one evening, on video. It's the same game underneath (the same codes, host app and phone app), with its own menu: **🗝️ Host a game** (`shadows-host.html?live=1`: new games start as live games, named "The Shadows Live" unless the host names them), **🕯️ Join a game** (the phone app), **🎥 Hollow Hall on video**, the **📺 TV screen**, and the live guides. The Shadows' own menu (`shadows-home.html`) is now for games over several days, with a link across. The host app's ← goes back to whichever menu the game belongs to.
+
 ### The Shadows' TV screen
 
-**📺 TV screen** has its own tile on The Shadows' menu (`shadows-show.html`), like the Town Square. Put it on the TV in the room, or share it in Zoom, for a live game. The first time, it asks **Which game?**: type the game code from the host's 🎥 Live tab, or tap one of the host's own games on that device. It remembers the code, so next time it opens straight onto the game. Move the mouse (or tap) to see **← The Shadows**, **Full screen** and **Change code** at the top. The host's 🎥 Live tab still has a 📺 TV screen button that opens it for that game.
+**📺 TV screen** has its own tile on The Shadows Live's menu (`shadows-show.html`), like the Town Square. Put it on the TV in the room, or share it in Zoom, for a live game. The first time, it asks **Which game?**: type the game code from the host's 🎥 Live tab, or tap one of the host's own games on that device. It remembers the code, so next time it opens straight onto the game. Move the mouse (or tap) to see **← The Shadows Live**, **Full screen** and **Change code** at the top. The host's 🎥 Live tab still has a 📺 TV screen button that opens it for that game.
 
 ### Hollow Hall in 3D (The Shadows, a first try)
 
@@ -141,9 +145,9 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
 - **The room chat is private (end-to-end encrypted)**: each device makes a new key pair whenever it opens the castle, and saves only the public half in the game (`keys3d/{seat}`; the database rules let only the device in that seat set it). A message is locked separately for each player shown in your room (ECDH and AES-GCM, built into the browser), with a key only the two of you can work out. The hub just passes on scrambled text: it can't read it, can't change it, can't replay it, and can't fake a message from anyone. Names always come from the game's seats, never from the link. (You can see who hears you: anyone who can read a message is standing in your room.) 3D uses three.js (`vendor/three/three.min.js`, MIT licence).
 - **Not yet**: the rest of the game (tasks and the Shadows' murders) still runs on the phones.
 
-### Hollow Hall on video (The Shadows)
+### Hollow Hall on video (The Shadows Live)
 
-**🎥 Hollow Hall on video** (`shadows-video.html`, on The Shadows' menu, and the **🎥 Video** button on a live game's bar) is a 2D version of the castle with video calls, for games where everyone is apart. It doesn't need the 3D castle.
+**🎥 Hollow Hall on video** (`shadows-video.html`, on The Shadows Live's menu, and the **🎥 Video** button on a live game's bar) is a 2D version of the castle with video calls, for games where everyone is apart. It doesn't need the 3D castle.
 
 - **Who you are** comes from your seat in the Shadows game on the same device, as with the 3D castle. Tap **🎥 Turn on my camera and go in**, and allow the camera and microphone.
 - **The rooms**: the same nine rooms, as buttons. Tap one to go there, and you're on a video call with whoever else is in it. Nobody in another room can see or hear you. Each button shows who's in that room.
