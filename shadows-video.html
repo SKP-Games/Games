@@ -7,18 +7,18 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: Hollow Hall on video</title>
-<script>window.APP_V = 266;</script>
-<script src="update.js?v=266"></script>
+<script>window.APP_V = 267;</script>
+<script src="update.js?v=267"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=266"></script>
-<script src="daily.js?v=266"></script>
-<script src="shadows.js?v=266"></script>
+<script src="net.js?v=267"></script>
+<script src="daily.js?v=267"></script>
+<script src="shadows.js?v=267"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=266">
-<link rel="stylesheet" href="shadows.css?v=266">
+<link rel="stylesheet" href="daily.css?v=267">
+<link rel="stylesheet" href="shadows.css?v=267">
 <style>
 /* Hollow Hall on video: a map of the castle's rooms, and a video call with whoever is in the same room */
 body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #2a1210 0%, #120708 70%) fixed; }
@@ -32,8 +32,28 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 
 .step b { font-family: var(--font-display); letter-spacing: .04em; }
 .step small { display: block; color: var(--muted); }
 /* The video tiles */
-.tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 44vw), 1fr)); }
-.tile { position: relative; aspect-ratio: 4 / 3; background: #1b0d0b; border: 2px solid #3b2618; border-radius: 14px; overflow: hidden; }
+/* The round table: everyone at it sits in a circle, in seat order (the same for everyone). The host, and anyone out of
+   the game, sit apart, at the side. A seat goes when its player dies, and the circle closes up. */
+.seats { position: relative; width: 100%; }
+.seats .table { position: absolute; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #6b4527 0%, #4a2e19 55%, #2e1b0f 100%); border: 6px solid #8a6438; box-shadow: inset 0 0 40px rgba(0, 0, 0, .55), 0 10px 30px rgba(0, 0, 0, .6); display: grid; place-items: center; overflow: hidden; }
+.seats .table img { position: absolute; width: 46%; max-width: 220px; aspect-ratio: 1; height: auto; border-radius: 50%; opacity: .22; pointer-events: none; }
+.seats .centre { position: relative; text-align: center; padding: 8px; display: grid; gap: 4px; justify-items: stretch; max-width: 90%; box-sizing: border-box; }
+.seats .centre .rm, .seats .centre h4, .seats .centre .vd { justify-self: center; }
+.seats .centre .rm { font-family: var(--font-display); color: #e8cf9f; letter-spacing: .06em; font-weight: 700; font-size: clamp(.8rem, 2.4vw, 1.2rem); text-shadow: 0 2px 6px rgba(0, 0, 0, .8); }
+.seats .centre h4 { margin: 0; font-family: var(--font-display); color: #f0d9a8; letter-spacing: .05em; font-size: clamp(.8rem, 2.2vw, 1.15rem); }
+.seats .centre .count { display: flex; gap: 10px; align-items: center; justify-content: space-between; min-width: min(220px, 100%); box-sizing: border-box; background: rgba(20, 9, 9, .7); border-radius: 10px; padding: 3px 10px; font-weight: 800; font-size: clamp(.78rem, 2.2vw, 1.05rem); }
+.seats .centre .count b { color: var(--brass); font-size: 1.15em; }
+.seats .centre .vd { font-family: var(--font-display); font-size: clamp(.78rem, 2.2vw, 1.05rem); color: #fff1d6; max-width: 320px; }
+.seats > .tile { position: absolute; z-index: 1; transition: left .4s ease, top .4s ease, width .4s ease, height .4s ease; }
+.side { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.side .tile { width: clamp(110px, 18vw, 170px); }
+.side .lbl { color: var(--muted); font-size: .8rem; font-weight: 700; width: 100%; }
+.tile.small .nm { font-size: .7rem; padding: 1px 5px; left: 3px; bottom: 3px; }
+.tile.small .tag { font-size: .65rem; padding: 1px 4px; }
+.tile.small .off { font-size: 1.4rem; }
+.tile.big { position: fixed !important; z-index: 30; left: 50% !important; top: 50% !important; width: min(92vw, 720px) !important; height: auto !important; transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .7); }
+.tile.big .nm { font-size: 1rem; }
+.tile { position: relative; aspect-ratio: 4 / 3; cursor: zoom-in; background: #1b0d0b; border: 2px solid #3b2618; border-radius: 14px; overflow: hidden; }
 .tile video { width: 100%; height: 100%; object-fit: cover; display: block; background: #0c0606; }
 .tile.me video { transform: scaleX(-1); }
 .tile .nm { position: absolute; left: 6px; bottom: 6px; background: rgba(12, 6, 6, .8); border-radius: 8px; padding: 2px 8px; font-weight: 800; font-size: .9rem; }
@@ -41,7 +61,7 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 
 .tile.talking { border-color: var(--brass); }
 .tile.ghost video { filter: grayscale(1) brightness(.7); }
 .tile .tag { position: absolute; right: 6px; top: 6px; background: rgba(201, 162, 106, .95); color: #1b0e07; border-radius: 8px; padding: 2px 8px; font-weight: 800; font-size: .9rem; }
-.tile .tag.to, .tile .tag.pv { left: 6px; right: auto; background: rgba(12, 6, 6, .85); color: var(--fg); }
+.tile .tag.pv { left: 6px; right: auto; background: rgba(12, 6, 6, .85); color: var(--fg); }
 /* The vote: a ballot at the round table, then the votes revealed one at a time */
 .vote { background: rgba(20, 9, 9, .82); border: 1px solid #5a3d26; border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
 .vote h3 { margin: 0; font-family: var(--font-display); color: var(--brass); font-size: 1.1rem; letter-spacing: .04em; }
@@ -88,7 +108,8 @@ body.night { background: radial-gradient(ellipse at 50% 0%, #0f1430 0%, #05060f 
     <a class="back" id="back" href="shadows.html">← The Shadows</a>
   </div>
   <div id="day">
-    <div class="tiles" id="tiles"></div>
+    <div class="side" id="side"></div>
+    <div class="seats" id="tiles"><div class="table" id="table"><img src="img/shadows-logo.webp" alt="" width="600" height="600"><div class="centre" id="centre"></div></div></div>
     <p class="alone" id="alone" hidden>Nobody else is in here. Go to another room to talk to whoever's there.</p>
   </div>
   <div class="vote" id="nightCard" hidden></div>
@@ -225,7 +246,7 @@ function applyTracks() {
   mic.disabled = ghost || noMic(); cam.disabled = !!noDevices;
   mic.setAttribute("aria-pressed", String(!micOn || ghost)); mic.textContent = ghost ? "👻 Ghosts can't talk" : micOn ? "🎤 Mute" : "🔇 Unmute";
   cam.setAttribute("aria-pressed", String(!camOn)); cam.textContent = camOn ? "📷 Camera off" : "📷 Camera on";
-  const mt = $("#tiles .me"); if (mt) mt.querySelector(".off").hidden = camOn && awake() && !noDevices.startsWith("No camera");
+  const mt = $(".tile.me"); if (mt) mt.querySelector(".off").hidden = camOn && awake() && !noDevices.startsWith("No camera");
 }
 $("#mic").addEventListener("click", () => { micOn = !micOn; applyTracks(); });
 $("#cam").addEventListener("click", () => { camOn = !camOn; applyTracks(); });
@@ -328,21 +349,46 @@ const atTable = () => !night && !!G && LIVE_WHERE[liveStep(G)] === "main";
 let wasTable = false;
 function tableNow() { const t = atTable(); if (t && !wasTable && myRoom !== "Great Hall") go("Great Hall", true); wasTable = t; }
 function go(room, force) { if (night || room === myRoom || (atTable() && !force)) return; myRoom = room; hangAll(); publish(true); sync(); hud(); }
-function render() { // the tiles: me first, then everyone on a call with me
-  const box = $("#tiles");
-  let mine = box.querySelector(".me");
-  if (!mine && local) { mine = tileFor(me); mine.classList.add("me"); const v = mine.querySelector("video"); v.muted = true; v.srcObject = local; v.play().catch(() => {}); mine.querySelector(".nm").textContent = myName + " (you)"; box.prepend(mine); applyTracks(); }
-  for (const c of calls.values()) { if (c.tile.parentNode !== box) box.appendChild(c.tile); c.tile.classList.toggle("ghost", isDead(c.pid)); }
-  if (mine) mine.classList.toggle("ghost", isDead(me));
-  // The votes, as they're revealed: how many against each player, and who each voter chose
-  const rv = vote.revealed(), n = {}, to = {}; for (const [v, o] of rv) { n[o] = (n[o] || 0) + 1; to[v] = o; }
-  for (const t of box.querySelectorAll(".tile")) { const pid = t.dataset.pid;
-    let tag = t.querySelector(".tag.n"), arrow = t.querySelector(".tag.to");
-    const want = n[pid] ? `⚖️ ${n[pid]}` : "", wantTo = to[pid] ? `🗳️ → ${nameOf(to[pid])}` : "";
-    if (!want && tag) tag.remove(); else if (want) { if (!tag) { tag = document.createElement("span"); tag.className = "tag n"; t.appendChild(tag); } tag.textContent = want; }
-    if (!wantTo && arrow) arrow.remove(); else if (wantTo) { if (!arrow) { arrow = document.createElement("span"); arrow.className = "tag to"; t.appendChild(arrow); } arrow.textContent = wantTo; } }
+function render() { // the tiles: round the table, or at the side
+  const ring = $("#tiles"), side = $("#side");
+  let mine = $(".tile.me");
+  if (!mine && local) { mine = tileFor(me); mine.classList.add("me"); const v = mine.querySelector("video"); v.muted = true; v.srcObject = local; v.play().catch(() => {}); mine.querySelector(".nm").textContent = myName + " (you)"; ring.appendChild(mine); applyTracks(); }
+  const all = [...(mine ? [mine] : []), ...[...calls.values()].map(c => c.tile)];
+  // At the table: everyone still in the game, in seat order. The host, and the dead, sit at the side.
+  const order = ((G && G.seats) || []).map(x => x.id), away = t => t.dataset.pid === "host" || isDead(t.dataset.pid);
+  const seated = all.filter(t => !away(t)).sort((a, b) => order.indexOf(a.dataset.pid) - order.indexOf(b.dataset.pid)), apart = all.filter(away);
+  const moveTo = (t, box) => { if (t.parentNode !== box) { box.appendChild(t); const v = t.querySelector("video"); v.play().catch(() => {}); } };
+  for (const t of seated) moveTo(t, ring);
+  for (const t of apart) { moveTo(t, side); t.style.left = t.style.top = t.style.width = t.style.height = ""; t.classList.remove("small"); t.classList.toggle("ghost", isDead(t.dataset.pid)); }
+  for (const t of seated) t.classList.remove("ghost");
+  side.hidden = !apart.length;
+  layout(seated);
+  setHTML($("#centre"), vote.centre() || `<div class="rm">${night ? (inConclave() ? "🗡️ The Conclave" : "") : esc(`${roomIcon(myRoom)} ${myRoom}`)}</div>`);
   $("#alone").hidden = night || inRoom(myRoom).length > 0;
 }
+function layout(seated) { // the seats round the table: from the top, clockwise; the table fills the middle
+  const ring = $("#tiles"), W = ring.clientWidth; if (!W) return;
+  const H = Math.round(Math.max(300, Math.min(innerHeight * 0.72, W < 600 ? W * 1.45 : W))); ring.style.height = H + "px"; // a tall table on a phone
+  const n = Math.max(1, seated.length), at = (i, rx, ry) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [rx * Math.cos(a), ry * Math.sin(a)]; };
+  let w = Math.round(Math.min(W * 0.3, H * 0.36)), h, rx, ry;
+  for (; ; w -= 4) { // as big as the seats can be without touching their neighbours
+    h = Math.round(w * 0.75); rx = W / 2 - w / 2 - 2; ry = H / 2 - h / 2 - 2;
+    let ok = true;
+    for (let i = 0; i < n && ok && n > 1; i++) { const [x1, y1] = at(i, rx, ry), [x2, y2] = at((i + 1) % n, rx, ry); ok = Math.abs(x1 - x2) >= w + 6 || Math.abs(y1 - y2) >= h + 6; }
+    if (ok || w <= 64) break;
+  }
+  seated.forEach((t, i) => {
+    const [x, y] = at(i, rx, ry);
+    t.style.width = w + "px"; t.style.height = h + "px"; t.style.left = Math.round(W / 2 + x - w / 2) + "px"; t.style.top = Math.round(H / 2 + y - h / 2) + "px";
+    t.classList.toggle("small", w < 130);
+  });
+  const tb = $("#table"), tw = Math.max(140, 2 * rx - w * 0.3), th = Math.max(120, 2 * ry - h * 0.3); // the seats sit on the table's edge
+  tb.style.width = tw + "px"; tb.style.height = th + "px"; tb.style.left = (W - tw) / 2 + "px"; tb.style.top = (H - th) / 2 + "px";
+  $("#centre").style.maxWidth = Math.max(120, Math.min(tw * 0.9, W - 2 * w - 8)) + "px"; // the counter fits between the side seats
+}
+addEventListener("resize", () => render());
+// Tap a video to see it bigger, and again to put it back
+document.addEventListener("click", e => { const t = e.target.closest(".tile"); for (const b of document.querySelectorAll(".tile.big")) if (b !== t) b.classList.remove("big"); if (t) t.classList.toggle("big"); });
 function offerCard() { // an offer to me, from the host
   const o = myOffer(); if (!o) return "";
   const a = answerOf(o.n, me), bm = o.type === "blackmail", mins = Math.ceil(Math.max(0, o.until - nowMs()) / 60000), mm = mins > 90 ? `until ${when(o.until)}` : mins === 1 ? "under a minute" : `${mins} minutes`;
@@ -505,7 +551,19 @@ const vote = (() => {
     if (v === "cast") cast();
     if (v === "hall") go("Great Hall", true);
   });
-  return { render, revealed };
+  // The middle of the table, while the votes are revealed: who has how many, then the verdict
+  function centre() {
+    if (!G || night) return "";
+    const st = liveStep(G), d = day(), L = G.live || {};
+    if (!["count", "verdict", "reveal"].includes(st)) return "";
+    const n = {}; for (const [, o] of revealed()) n[o] = (n[o] || 0) + 1;
+    const rows = Object.entries(n).sort((a, b) => b[1] - a[1]), r = result[d], ban = L.banished;
+    let vd = "";
+    if (st === "verdict") vd = trust() ? (ban ? `🛡️ ${esc(nameOf(ban))} is the most trusted` : "Nobody won the trust vote") : ban ? `⚖️ ${esc(nameOf(ban))} is banished` : "⚖️ Nobody is banished";
+    if (st === "reveal" && r) vd = r.trust ? (r.trusted ? `🛡️ ${esc(nameOf(r.trusted))} has the castle's trust` : "Nobody won the trust vote") : r.exec ? `⚖️ ${esc(nameOf(r.exec))} was ${r.side === "shadow" ? "a 🗡️ Shadow" : "a 🕯️ Guest"}` : "⚖️ Nobody was banished";
+    return `<h4>${trust() ? "🛡️ The trust vote" : "⚖️ The votes"}</h4>${rows.map(([p, k]) => `<div class="count"><span>${esc(nameOf(p))}</span><b>${k}</b></div>`).join("") || `<div class="rm">The first vote is coming…</div>`}${vd ? `<div class="vd">${vd}</div>` : ""}`;
+  }
+  return { render, revealed, centre };
 })();
 
 /* ---------- Who am I? From the Shadows game on this device ---------- */
