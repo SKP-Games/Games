@@ -7,18 +7,18 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows Live: Hollow Hall on video</title>
-<script>window.APP_V = 269;</script>
-<script src="update.js?v=269"></script>
+<script>window.APP_V = 270;</script>
+<script src="update.js?v=270"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=269"></script>
-<script src="daily.js?v=269"></script>
-<script src="shadows.js?v=269"></script>
+<script src="net.js?v=270"></script>
+<script src="daily.js?v=270"></script>
+<script src="shadows.js?v=270"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=269">
-<link rel="stylesheet" href="shadows.css?v=269">
+<link rel="stylesheet" href="daily.css?v=270">
+<link rel="stylesheet" href="shadows.css?v=270">
 <style>
 /* Hollow Hall on video: a map of the castle's rooms, and a video call with whoever is in the same room */
 body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #2a1210 0%, #120708 70%) fixed; }
@@ -51,11 +51,13 @@ body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 
 .crypt h3 { color: #b9c7da; }
 .crypt .strip { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .crypt .strip:empty { display: none; }
-.crypt .tile { width: clamp(130px, 26vw, 240px); border-color: #4b5a6e; }
+.crypt .tile { width: clamp(100px, 16vw, 170px); border-color: #4b5a6e; }
 .crypt .tile video { filter: grayscale(.85) brightness(.85); }
 .crypt .tile.me video { transform: scaleX(-1); }
 .side { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
-.side .tile { width: clamp(110px, 18vw, 170px); }
+.side .tile { width: clamp(90px, 12vw, 130px); }
+.side .tile .nm, .crypt .tile .nm { font-size: .74rem; padding: 1px 6px; left: 4px; bottom: 4px; white-space: nowrap; max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; }
+.side .tile .off, .crypt .tile .off { font-size: 1.7rem; }
 .side .lbl { color: var(--muted); font-size: .8rem; font-weight: 700; width: 100%; }
 .tile.small .nm { font-size: .7rem; padding: 1px 5px; left: 3px; bottom: 3px; }
 .tile.small .tag { font-size: .65rem; padding: 1px 4px; }
@@ -185,10 +187,11 @@ let myPeerId = "", wroteAt = 0, wroteKey = "";
 async function publish(force) {
   if (!me || !myPeerId) return;
   publishCrypt();
-  const room = roomless() ? "" : myRoom, k = myPeerId + "|" + room;
+  const room = roomless() ? "" : myRoom, cam = camOn && !noDevices, k = myPeerId + "|" + room + "|" + cam;
   if (!force && k === wroteKey && Date.now() - wroteAt < 30000) return;
   wroteKey = k; wroteAt = Date.now();
-  try { await FB.setDoc(gref(gid, "vid", me), { peer: myPeerId, room, at: nowMs() }); } catch (e) { wroteKey = ""; }
+  try { await FB.setDoc(gref(gid, "vid", me), { peer: myPeerId, room, cam, at: nowMs() }); }
+  catch (e) { try { await FB.setDoc(gref(gid, "vid", me), { peer: myPeerId, room, at: nowMs() }); } catch (e2) { wroteKey = ""; } } // (older rules, without the camera: still be found)
 }
 
 /* ---------- The Crypt: the dead, on a call of their own ----------
@@ -215,7 +218,7 @@ async function publishCrypt() {
 }
 
 /* ---------- My camera and microphone ---------- */
-let local = null, micOn = true, camOn = true, noDevices = "";
+let local = null, micOn = true, camOn = false, noDevices = ""; // everyone starts with their camera off (📷 turns it on)
 function blankStream() { // no camera or microphone: a dark picture and silence, so the calls still work
   const c = document.createElement("canvas"); c.width = 320; c.height = 240; const x = c.getContext("2d"); x.fillStyle = "#1b0d0b"; x.fillRect(0, 0, 320, 240);
   const s = c.captureStream ? c.captureStream(1) : new MediaStream();
@@ -294,7 +297,7 @@ function applyTracks() {
   const mt = $(".tile.me"); if (mt) mt.querySelector(".off").hidden = camOn && awake() && !noDevices.startsWith("No camera");
 }
 $("#mic").addEventListener("click", () => { micOn = !micOn; applyTracks(); });
-$("#cam").addEventListener("click", () => { camOn = !camOn; applyTracks(); });
+$("#cam").addEventListener("click", () => { camOn = !camOn; applyTracks(); publish(); hud(); }); // (the others are told, so they show a 👤 instead of a black picture)
 const outStream = () => new MediaStream(local.getTracks().map(t => { const c = t.clone(); c.enabled = false; return c; }));
 
 /* ---------- The calls ---------- */
@@ -428,7 +431,7 @@ function layout(seated) { // the seats round the table: from the top, clockwise;
   const ring = $("#tiles"), W = ring.clientWidth; if (!W) return;
   const H = Math.round(Math.max(300, Math.min(innerHeight * 0.72, W < 600 ? W * 1.45 : W))); ring.style.height = H + "px"; // a tall table on a phone
   const n = Math.max(1, seated.length), at = (i, rx, ry) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return [rx * Math.cos(a), ry * Math.sin(a)]; };
-  let w = Math.round(Math.min(W * 0.3, H * 0.36)), h, rx, ry;
+  let w = Math.round(Math.min(W * 0.2, H * 0.26, 190)), h, rx, ry; // (small: tap one to see it bigger)
   for (; ; w -= 4) { // as big as the seats can be without touching their neighbours
     h = Math.round(w * 0.75); rx = W / 2 - w / 2 - 2; ry = H / 2 - h / 2 - 2;
     let ok = true;
@@ -524,6 +527,7 @@ function hud() {
     const clock = left === null || left === undefined ? "" : `<span class="clock">${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}${L.paused ? " ⏸️" : ""}</span>`;
     el.hidden = !nm; setHTML(el, `<b>${ic} ${esc(nm)}</b>${clock}<small>${liveHeld(G) ? "Everyone comes down to the 🏛️ Great Hall, one at a time" : LIVE_WHERE[st] === "main" ? "Everyone is at the round table in the 🏛️ Great Hall" : LIVE_WHERE[st] === "rooms" ? "Talk privately in any room" : ""}</small>`); }
   if (!$("#unblock")) $("#note").textContent = noDevices || (roomless() ? "" : atTable() ? "Everyone is at the round table. The other rooms open again when the host says so." : "Tap a room to go there. Only the people in the same room can see and hear you.");
+  for (const c of calls.values()) c.tile.querySelector(".off").hidden = !!c.stream && !(where[c.pid] && where[c.pid].cam === false); // their camera's off: 👤
   vote.render();
   render();
 }
@@ -684,8 +688,8 @@ else fbStart().then(() => {
     if (!pid) return cover("You're not seated in this game yet. Join on the Shadows app first, and wait for the host to seat you.", `<a class="btn primary" href="${joinLink}">← The Shadows</a>`);
     if (!me) {
       me = pid; myName = nameOf(pid); listenSides();
-      cover(`You're <b>${esc(myName)}</b>. Everyone in the same room will see and hear you, so find somewhere quiet.`, `<button class="btn primary big" id="enter">🎥 Turn on my camera and go in</button>`);
-      $("#enter").onclick = async () => { $("#enter").disabled = true; $("#enter").textContent = "Starting your camera…"; await startMedia(); cover(""); night = isNight(); applyTracks(); startPeer(); tableNow(); hud(); };
+      cover(`You're <b>${esc(myName)}</b>. Everyone in the same room will hear you, so find somewhere quiet. Your camera starts off: tap <b>📷 Camera on</b> when you want to be seen.`, `<button class="btn primary big" id="enter">🎤 Go in</button>`);
+      $("#enter").onclick = async () => { $("#enter").disabled = true; $("#enter").textContent = "Starting your microphone…"; await startMedia(); cover(""); night = isNight(); applyTracks(); startPeer(); tableNow(); hud(); };
     }
     if (local) { nightNow(); tableNow(); hud(); }
   }, e => cover("Couldn't open the game: " + esc(e.code || e)));

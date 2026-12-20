@@ -112,13 +112,13 @@ service cloud.firestore {
         allow create, update: if (owns(pid) || (pid == 'host' && isST())) && request.resource.data.keys().hasOnly(['pub', 'at'])
           && str(request.resource.data.pub, 400) && request.resource.data.at is number;
       }
-      // The Shadows on video: each device's call address and the room it's in (empty at night, the same for everyone).
+      // The Shadows on video: each device's call address, the room it's in (empty at night, the same for everyone), and whether its camera is on.
       // Anyone in the game may read them; only the device in that seat (or the host, as 'host') can set its own.
       match /vid/{pid} {
         allow read: if signedIn();
-        allow create, update: if (owns(pid) || (pid == 'host' && isST())) && request.resource.data.keys().hasOnly(['peer', 'room', 'at'])
+        allow create, update: if (owns(pid) || (pid == 'host' && isST())) && request.resource.data.keys().hasOnly(['peer', 'room', 'cam', 'at'])
           && str(request.resource.data.peer, 80) && request.resource.data.room is string && request.resource.data.room.size() <= 40
-          && request.resource.data.at is number;
+          && request.resource.data.get('cam', true) is bool && request.resource.data.at is number;
       }
       // The Crypt, on video: the call addresses of the dead (and the host, when they visit). Only the dead and the host can
       // see who's in it (so a player told early that they were murdered gives nothing away); only the dead can go in.
