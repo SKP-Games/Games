@@ -10,17 +10,17 @@
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <link rel="apple-touch-icon" href="img/shadows-icon-180.png">
 <title>The Shadows · Host</title>
-<script>window.APP_V = 267;</script>
-<script src="update.js?v=267"></script>
+<script>window.APP_V = 268;</script>
+<script src="update.js?v=268"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=267"></script>
-<script src="shadows.js?v=267"></script>
+<script src="daily.js?v=268"></script>
+<script src="shadows.js?v=268"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=267">
-<link rel="stylesheet" href="shadows.css?v=267">
+<link rel="stylesheet" href="daily.css?v=268">
+<link rel="stylesheet" href="shadows.css?v=268">
 <link rel="manifest" href="shadows-host.webmanifest">
 </head>
 <body>
@@ -34,6 +34,8 @@ const GKEY = "shd-host-games";
 const myGames = () => { try { return JSON.parse(localStorage.getItem(GKEY)) || []; } catch (e) { return []; } };
 const saveGames = l => { try { localStorage.setItem(GKEY, JSON.stringify(l.slice(0, 20))); } catch (e) {} };
 let gid = cleanCode(new URLSearchParams(location.search).get("g"));
+// Opened from The Shadows Live: new games are live, in one evening on video
+const LIVE_Q = new URLSearchParams(location.search).get("live") === "1";
 let G = null, GR = {}, joins = [], acts = {}, answers = {}, answersDay = {}, ballots = [], square = [], conclave = [], ghosts = [], ready = false, loadErr = "";
 let stc = {}, finds = {}, spies = {};
 const stSeenKey = pid => `shd-host-seen-${gid}-${pid}`;
@@ -137,7 +139,7 @@ function render(force) {
   if (!force && a && a.closest && a.closest("#app") && a.matches("input[type=text], textarea")) { pending = true; return; }
   pending = false;
   const y = window.scrollY, feed = $("#feed"), atBottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
-  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (EMU ? "?emu=1" : "") : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=267" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
+  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (G && isLive(G) ? "?live=1" + (EMU ? "&emu=1" : "") : EMU ? "?emu=1" : "") : LIVE_Q ? "shadows-live.html" : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=268" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
     <span class="head-btns"><button class="btn" data-act="rules">📜 How to play</button></span></header>
     ${body()}<footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>${ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : ""}`;
   window.scrollTo(0, y);
@@ -176,10 +178,10 @@ function gameStatus(code) {
 function homeHtml() {
   const list = myGames();
   if (myUid) watchHome(list);
-  return `<div class="centre-page"><section class="card"><img class="shd-logo" src="img/shadows-logo.webp" alt="" width="600" height="600"><h2>Host a game</h2>
-    <p class="lead">A game of murder and suspicion over several days. Shadows hide amongst the Guests; everyone plays on their phone, in their own time, and the day moves on by the clock.</p>
-    <div class="field"><span class="label">Name this game</span><input type="text" id="newName" maxlength="40" placeholder="e.g. Family weekend" value="${esc(ui.newName)}"></div>
-    <div class="row"><button class="btn primary" data-act="new-game">Set up a new game</button></div>
+  return `<div class="centre-page"><section class="card"><img class="shd-logo" src="img/shadows-logo.webp" alt="" width="600" height="600"><h2>${LIVE_Q ? "Host The Shadows Live" : "Host a game"}</h2>
+    <p class="lead">${LIVE_Q ? "A game of murder and suspicion in one evening, on video. You move the game on, step by step; everyone meets in the castle on video, with their phone for their secrets and their vote." : "A game of murder and suspicion over several days. Shadows hide amongst the Guests; everyone plays on their phone, in their own time, and the day moves on by the clock."}</p>
+    <div class="field"><span class="label">Name this game</span><input type="text" id="newName" maxlength="40" placeholder="${LIVE_Q ? "e.g. Saturday night" : "e.g. Family weekend"}" value="${esc(ui.newName)}"></div>
+    <div class="row"><button class="btn primary" data-act="new-game">${LIVE_Q ? "🎥 Set up a live game" : "Set up a new game"}</button></div>
     <p class="hint">Run the game from this device: it's the only one that can see who the Shadows are.</p></section>
     ${list.length ? `<section class="card"><h2>Your games</h2>${list.map(g => `<div class="row"><a class="btn game-link" href="?g=${g.gid}${EMU ? "&emu=1" : ""}"><span>${esc(g.name || g.gid)} · <span class="hint">${g.gid}</span></span>${gameStatus(g.gid)}</a><span class="spacer"></span><button class="icon" data-act="forget" data-gid="${g.gid}" aria-label="Remove from this list">×</button></div>`).join("")}</section>` : ""}</div>`;
 }
@@ -197,8 +199,8 @@ async function makeGame(fields) {
 }
 const openGame = code => { location.search = `?g=${code}${EMU ? "&emu=1" : ""}`; };
 async function newGame() {
-  const name = ($("#newName").value || "").trim() || "The Shadows";
-  try { const code = await makeGame({ name }); saveGames([{ gid: code, name }, ...myGames().filter(g => g.gid !== code)]); openGame(code); }
+  const name = ($("#newName").value || "").trim() || (LIVE_Q ? "The Shadows Live" : "The Shadows");
+  try { const code = await makeGame(LIVE_Q ? { name, live: { on: true, step: "lobby", dur: { ...LIVE_DUR } } } : { name }); saveGames([{ gid: code, name }, ...myGames().filter(g => g.gid !== code)]); openGame(code); }
   catch (e) { toast("⚠️ " + (e.message || e)); }
 }
 async function replay() {
