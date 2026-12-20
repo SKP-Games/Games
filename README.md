@@ -141,7 +141,7 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
 - **The room chat is private (end-to-end encrypted)**: each device makes a new key pair whenever it opens the castle, and saves only the public half in the game (`keys3d/{seat}`; the database rules let only the device in that seat set it). A message is locked separately for each player shown in your room (ECDH and AES-GCM, built into the browser), with a key only the two of you can work out. The hub just passes on scrambled text: it can't read it, can't change it, can't replay it, and can't fake a message from anyone. Names always come from the game's seats, never from the link. (You can see who hears you: anyone who can read a message is standing in your room.) 3D uses three.js (`vendor/three/three.min.js`, MIT licence).
 - **Not yet**: the rest of the game (tasks and the Shadows' murders) still runs on the phones.
 
-### Hollow Hall on video (The Shadows, stages 1 and 2)
+### Hollow Hall on video (The Shadows)
 
 **🎥 Hollow Hall on video** (`shadows-video.html`, on The Shadows' menu, and the **🎥 Video** button on a live game's bar) is a 2D version of the castle with video calls, for games where everyone is apart. It doesn't need the 3D castle.
 
@@ -150,9 +150,11 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
 - **🎤 Mute** and **📷 Camera off** buttons. With no camera you can still be heard; with no camera or microphone you can still watch and listen. Players out of the game are ghosts: they can watch and listen, but their microphone is off.
 - **🏛️ The round table**: while the host has everyone in the main room (a live game's breakfast, today's task, the round table, the vote and its results), everyone is moved to the Great Hall, on one call together, and the other rooms are shut until the host moves on. The host's step and its timer show at the top.
 - **🗳️ Voting**: while the vote is open, a ballot appears under the videos: tap a name, add a reason if you like, and cast your vote. It's the same secret ballot as the phones. As the host reveals the votes one at a time, each voter's video shows who they chose (**🗳️ → Coll**), each player's video shows how many votes they have (**⚖️ 2**), and the list of votes (with reasons) appears under the videos, then the verdict, then the truth.
-- **🌙 Night**: every call ends and every camera and microphone goes off, so everyone looks the same, asleep. In the morning everyone comes down to the 🏛️ Great Hall.
+- **🌙 Night**: every daytime call ends. Every Guest's screen shows **🌙 Night falls**, with their camera and microphone off and no calls, so everyone looks the same, asleep.
+- **🗡️ The Conclave**: at night, the Shadows still in the game are on a private video call with each other and the host. Each Shadow's device only knows its own allies (from its own secret), and the host's knows the sides (from the hidden `st/grim`). A Guest's device never rings or answers a Shadow's, so nothing on it shows who's awake.
+- **📞 A private word**: at night the host can call any one player on their own, like the Storyteller's night-time calls. Only the two of them can see and hear it: while it lasts, the Shadows can't hear the host and the host doesn't hear the Shadows. The player sees **📞 A private word**, and goes back to sleep when the host ends it.
+- **☀️ Morning**: every night call ends, and everyone comes down to the 🏛️ Great Hall.
 - **How it connects**: the video goes straight from device to device (WebRTC, with PeerJS), never through a server of ours. Each device saves its call address and the room it's in at `games/{gid}/vid/{seat}`, which only that seat's own device can write (see `firestore.rules`). A call is only answered if it really comes from that seat's address, and they really are in the same room. Up to about 8 people in one room works well; more can be hard on older phones.
-- **Coming next**: stage 3, the Shadows' private video call at night, and the host's private calls.
 
 ### Phone notifications (The Shadows)
 
