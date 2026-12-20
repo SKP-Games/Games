@@ -610,20 +610,30 @@ async function onOffer(gid, pid, before, after) {
 async function onAnswer(gid, n, pid, a) {
   const x = await load(gid); if (!x) return;
   const { G, grim } = x, o = (grim.offer || {})[n];
-  await notify(gid, G, ["st"], { title: a.answer === "accept" ? `🗡️ ${nameOf(G, pid)} accepted` : `❌ ${nameOf(G, pid)} refused`, body: (G.day || 0) >= +n ? "It happens now." : "Work out the night and serve breakfast.", tag: `st-night-${gid}` });
-  // Once that night's breakfast has been served, the answer takes effect on the spot (before it, the host's breakfast does it)
-  if (!o || o.target !== pid || (G.day || 0) < +n || (grim.dead || {})[pid]) return;
-  if (a.answer === "accept") await recruitNow(gid, G, grim, pid);
-  else if (o.type === "blackmail") await dieOnSpot(gid, G, grim, pid);
+  const after = (G.day || 0) >= +n; // that night's breakfast has been served
+  await notify(gid, G, ["st"], { title: a.answer === "accept" ? `🗡️ ${nameOf(G, pid)} accepted` : `❌ ${nameOf(G, pid)} refused`, body: a.answer === "accept" ? "They're a Shadow now." : after ? "It happens now." : "Work out the night and serve breakfast.", tag: `st-night-${gid}` });
+  if (!o || o.target !== pid || (grim.dead || {})[pid]) return;
+  // An acceptance takes effect on the spot, night or day: they join the Shadows (and their night-time chat) straight away
+  if (a.answer === "accept") return recruitNow(gid, G, grim, pid);
+  await endMeeting(gid, G, grim);
+  // A refused blackmail, once that night's breakfast has been served: they die on the spot (before it, the host's breakfast does it)
+  if (o.type === "blackmail" && after) await dieOnSpot(gid, G, grim, pid);
 }
-// The offer was accepted after breakfast: they join the Shadows now, and every Shadow is told
+// A blackmail's meeting with the Shadows (on the video castle) is over once the answer is in
+async function endMeeting(gid, G, grim) {
+  const FV = require("firebase-admin").firestore.FieldValue, sides = grim.sides || {}, dead = grim.dead || {}, b = db.batch();
+  for (const p of seatIds(G).filter(q => sides[q] === "shadow" && !dead[q])) b.update(db.doc(`games/${gid}/secret/${p}`), { meet: FV.delete() });
+  await b.commit();
+}
+// The offer was accepted: they join the Shadows now, and every Shadow is told
 async function recruitNow(gid, G, grim, pid) {
   const FV = require("firebase-admin").firestore.FieldValue, dead = grim.dead || {}, sides = { ...(grim.sides || {}), [pid]: "shadow" }, at = Date.now();
   const sch = seatIds(G).filter(p => sides[p] === "shadow" && !dead[p]), uidsOf = ps => Object.fromEntries(ps.map(p => [(G.uids || {})[p], true]).filter(([u]) => u));
   const b = db.batch();
   b.update(db.doc(`games/${gid}/st/grim`), { sides, cu: uidsOf(sch) });
   b.update(db.doc(`games/${gid}/secret/${pid}`), { side: "shadow", allies: sch, info: FV.arrayUnion({ n: G.day || 0, at, label: "Recruited", text: `You accepted, and joined the Shadows. Your fellow Shadows: ${sch.filter(p => p !== pid).map(p => nameOf(G, p)).join(", ") || "none"}.` }) });
-  for (const p of sch) if (p !== pid) b.update(db.doc(`games/${gid}/secret/${p}`), { allies: sch, info: FV.arrayUnion({ n: G.day || 0, at, label: "The Shadows", text: `${nameOf(G, pid)} accepted, and has joined the Shadows.` }) });
+  for (const p of sch) if (p !== pid) b.update(db.doc(`games/${gid}/secret/${p}`), { allies: sch, meet: FV.delete(), info: FV.arrayUnion({ n: G.day || 0, at, label: "The Shadows", text: `${nameOf(G, pid)} accepted, and has joined the Shadows.` }) });
+  b.set(db.collection(`games/${gid}/conclave`).doc(), { from: "host", text: `🗡️ ${nameOf(G, pid)} accepted, and has joined the Shadows.`, at });
   await b.commit();
 }
 // A refused (or unanswered) blackmail, after breakfast: they die on the spot, and everyone is told at once

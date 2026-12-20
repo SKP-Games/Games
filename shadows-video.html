@@ -7,18 +7,18 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: Hollow Hall on video</title>
-<script>window.APP_V = 265;</script>
-<script src="update.js?v=265"></script>
+<script>window.APP_V = 266;</script>
+<script src="update.js?v=266"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=265"></script>
-<script src="daily.js?v=265"></script>
-<script src="shadows.js?v=265"></script>
+<script src="net.js?v=266"></script>
+<script src="daily.js?v=266"></script>
+<script src="shadows.js?v=266"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=265">
-<link rel="stylesheet" href="shadows.css?v=265">
+<link rel="stylesheet" href="daily.css?v=266">
+<link rel="stylesheet" href="shadows.css?v=266">
 <style>
 /* Hollow Hall on video: a map of the castle's rooms, and a video call with whoever is in the same room */
 body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #2a1210 0%, #120708 70%) fixed; }
@@ -175,12 +175,38 @@ async function startMedia() {
    The host can also have a private word with any one player, like the Storyteller's night-time calls: while they do,
    the Shadows can't hear the host, and the host doesn't hear the Shadows.
    A Guest's device never rings or answers a Shadow, so nothing on it shows who's awake. */
-let SEC = null, sides = {}, privateWith = "";
+let SEC = null, sides = {}, grimOffers = {}, privateWith = "";
+const tonightsOffer = () => { const o = grimOffers[((G && G.day) || 0) + 1]; return o && o.target ? o : null; }; // the host's
+/* The Shadows' offers (a seduction or a blackmail), sent by the host: the player gets a card, from the host, and answers it here
+   or on their phone (nights/{n}/answers/{seat}). A blackmail brings them to the Conclave first, to meet the Shadows and hear it:
+   the Shadows know who's coming (from the host, in their own secrets), and so does the host. If they accept, the server makes
+   them a Shadow on the spot, and they stay in the Conclave as one of them. */
+const answers = {}; // "n|seat" -> their answer, once it's in
+const answerOf = (n, pid) => answers[n + "|" + pid];
+function watchAnswer(n, pid) {
+  const k = n + "|" + pid; if (watchAnswer[k]) return; watchAnswer[k] = true;
+  FB.onSnapshot(gref(gid, "nights", String(n), "answers", pid), x => { answers[k] = x.exists() ? x.data() : null; sync(); hud(); }, () => {});
+}
+function myOffer() { // an offer to me that's still waiting for an answer
+  const o = SEC && SEC.offer, d = (G && G.day) || 0;
+  if (!o || !(o.n === d + 1 || o.n === d) || isDead(me)) return null;
+  watchAnswer(o.n, me);
+  return o;
+}
+const myOfferOpen = () => { const o = myOffer(); return !!(o && !answerOf(o.n, me) && nowMs() < o.until); };
+// A blackmail's meeting with the Shadows, at night: who's being brought in
+function meetTarget() {
+  if (!night || !G) return "";
+  const n = (G.day || 0) + 1;
+  if (me === "host") { const o = tonightsOffer(); if (!o || o.type !== "blackmail" || !o.target || nowMs() >= o.until || isDead(o.target)) return ""; watchAnswer(n, o.target); return answerOf(n, o.target) ? "" : o.target; }
+  const m = SEC && SEC.meet; return inConclave() && m && m.n === n && nowMs() < (m.until || 9e15) && !isDead(m.pid) ? m.pid : "";
+}
+const beingMet = () => { const o = myOffer(); return night && !!o && o.type === "blackmail" && o.n === ((G && G.day) || 0) + 1 && myOfferOpen(); };
 const inConclave = () => me === "host" || !!(SEC && SEC.side === "shadow" && !SEC.out && !isDead(me));
 const conclave = () => me === "host" ? Object.keys(sides).filter(p => sides[p] === "shadow" && !isDead(p) && seated(p))
   : ((SEC && SEC.allies) || []).filter(p => p !== me && !isDead(p) && seated(p)).concat("host");
 const privateCall = () => [...calls.values()].find(c => c.kind === "private");
-const awake = () => !night || inConclave() || !!privateCall();
+const awake = () => !night || inConclave() || !!privateCall() || beingMet();
 
 // Each call carries its own copy of my camera and microphone, so they can be switched on and off one call at a time
 function talkOn(c) {
@@ -211,7 +237,7 @@ const key = (pid, kind) => pid + "|" + kind;
 let peer = null;
 function tileFor(pid, kind) {
   const el = document.createElement("div"); el.className = "tile"; el.dataset.pid = pid;
-  el.innerHTML = `<video autoplay playsinline></video><div class="off">👤</div><span class="nm"></span>${kind === "private" ? `<span class="tag pv">📞 Private</span>` : ""}`;
+  el.innerHTML = `<video autoplay playsinline></video><div class="off">👤</div><span class="nm"></span>${kind === "private" ? `<span class="tag pv">📞 Private</span>` : kind === "meet" ? `<span class="tag pv">⛓️ The offer</span>` : ""}`;
   el.querySelector(".nm").textContent = nameOf(pid);
   return el;
 }
@@ -241,6 +267,7 @@ function allowed(pid, kind) {
   if (!night) return kind === "room" && where[pid].room === myRoom; // the daytime: the same room
   if (kind === "con") return inConclave() && conclave().includes(pid); // the night: the Conclave…
   if (kind === "private") return me === "host" ? pid === privateWith : pid === "host"; // …or the host's private word
+  if (kind === "meet") return beingMet() ? true : meetTarget() === pid; // …or a blackmail, put to them by the Shadows and the host
   return false;
 }
 function keep(pid, kind, call, out) {
@@ -253,7 +280,7 @@ function place(pid, kind) {
   keep(pid, kind, call, out);
 }
 function answer(call, tries = 0) {
-  const md = call.metadata || {}, pid = md.pid, kind = ["room", "con", "private"].includes(md.kind) ? md.kind : "room";
+  const md = call.metadata || {}, pid = md.pid, kind = ["room", "con", "private", "meet"].includes(md.kind) ? md.kind : "room";
   const real = typeof pid === "string" && where[pid] && where[pid].peer === call.peer;
   if (!real || !allowed(pid, kind)) { // their room or address may not have reached me yet: wait a moment, then give up
     if (tries < 4 && local) return setTimeout(() => answer(call, tries + 1), 1200);
@@ -269,8 +296,9 @@ function wanted() { // the calls I should ring: the seat that sorts first rings 
   else {
     if (inConclave()) for (const pid of conclave()) out.push([pid, "con"]);
     if (me === "host" && privateWith) out.push([privateWith, "private"]);
+    if (meetTarget()) out.push([meetTarget(), "meet"]); // the Shadows and the host ring whoever is being blackmailed
   }
-  return out.filter(([pid, kind]) => kind === "private" || me < pid);
+  return out.filter(([pid, kind]) => kind === "private" || kind === "meet" || me < pid);
 }
 function sync() { // ring whoever I should be talking to, and hang up on anyone I shouldn't
   if (!peer || !peer.open || !local) return;
@@ -315,15 +343,37 @@ function render() { // the tiles: me first, then everyone on a call with me
     if (!wantTo && arrow) arrow.remove(); else if (wantTo) { if (!arrow) { arrow = document.createElement("span"); arrow.className = "tag to"; t.appendChild(arrow); } arrow.textContent = wantTo; } }
   $("#alone").hidden = night || inRoom(myRoom).length > 0;
 }
+function offerCard() { // an offer to me, from the host
+  const o = myOffer(); if (!o) return "";
+  const a = answerOf(o.n, me), bm = o.type === "blackmail", mins = Math.ceil(Math.max(0, o.until - nowMs()) / 60000), mm = mins > 90 ? `until ${when(o.until)}` : mins === 1 ? "under a minute" : `${mins} minutes`;
+  if (a) return a.answer === "accept" ? (SEC.side === "shadow" ? "" : `<h3>🗡️ You've accepted</h3><p>Joining the Shadows now…</p>`)
+    : `<h3>${bm ? "⛓️" : "🌹"} You refused</h3><p>${bm ? "The Shadows will not forgive this." : "Nothing happens to you."}</p>`;
+  if (nowMs() >= o.until) return "";
+  return `<h3>${bm ? "⛓️ A blackmail" : "🌹 A seduction"}, from the host</h3>
+    <p class="lead"><b>The Shadows want you.</b> ${bm ? "Join the Shadows, or die. There is no third way." : "They invite you to join them. If you refuse, nothing happens to you."}</p>
+    <p>${bm && night ? "The Shadows are here to put it to you. " : ""}Only you${bm ? ", the Shadows" : ""} and the host know about this. You have <b>${mm}</b> to decide${bm ? ": refuse, or no answer by then, and you die" : ": no answer counts as a refusal"}.</p>
+    <div class="row"><button class="btn primary" data-ans="accept">🗡️ Join the Shadows</button><button class="btn" data-ans="refuse">${bm ? "Refuse, and be murdered" : "Refuse"}</button></div>${offerMsg ? `<p>${esc(offerMsg)}</p>` : ""}`;
+}
+let offerMsg = "";
+async function answerOffer(answer) {
+  const o = myOffer(); if (!o || answerOf(o.n, me)) return;
+  if (answer === "refuse" && o.type === "blackmail" && !confirm("Refuse the Shadows? You will be murdered.")) return;
+  try { await FB.setDoc(gref(gid, "nights", String(o.n), "answers", me), { answer, at: nowMs() }); offerMsg = ""; }
+  catch (e) { offerMsg = "Couldn't send your answer. You may have answered on your phone already, or run out of time."; }
+  hud();
+}
 function nightCard() { // what the Conclave, the host and a player with the host's private word see at night
+  const oc = offerCard(); if (oc) return oc;
   if (!night || !awake()) return "";
   const on = [...new Set([...calls.values()].filter(c => c.stream && c.kind === "con").map(c => c.pid))];
   if (me === "host") {
     const alive = ((G && G.seats) || []).filter(x => !isDead(x.id));
     return `<h3>🗡️ The Conclave</h3><p>${conclave().length ? `The Shadows meet here: ${esc(conclave().map(nameOf).join(", "))}. Only they, and you, can see and hear this.` : "There are no Shadows in the game."}</p>
+      ${meetTarget() ? `<h3>⛓️ The blackmail</h3><p><b>${esc(nameOf(meetTarget()))}</b> is meeting the Shadows here, to hear the offer. Waiting for their answer.</p>` : tonightsOffer() && answerOf((G.day || 0) + 1, tonightsOffer().target) ? `<p>${tonightsOffer().type === "blackmail" ? "⛓️" : "🌹"} <b>${esc(nameOf(tonightsOffer().target))}</b> ${answerOf((G.day || 0) + 1, tonightsOffer().target).answer === "accept" ? "accepted, and has joined the Shadows" : "refused"}.</p>` : ""}
       <h3>📞 A private word</h3>${privateWith ? `<p>You're talking privately with <b>${esc(nameOf(privateWith))}</b>. The Shadows can't hear you, and you can't hear them.</p><div class="row"><button class="btn" data-pw="">End the private word</button></div>`
         : `<p>Call one player on their own, like the Storyteller's night-time calls. Nobody else will know.</p><div class="picks">${alive.map(x => `<button data-pw="${esc(x.id)}">📞 ${esc(x.name)}</button>`).join("")}</div>`}`;
   }
+  if (inConclave() && meetTarget()) return `<h3>⛓️ ${esc(nameOf(meetTarget()))} is here</h3><p>The host has brought them before you, to hear your offer: join the Shadows, or die. They're deciding now.</p>`;
   if (inConclave()) return `<h3>🗡️ The Conclave</h3><p>Only the Shadows and the host can see and hear you here. Choose tonight's victim on your phone.</p>${on.filter(p => p !== "host").length ? "" : "<p>No other Shadows are here yet.</p>"}${privateCall() ? "<p>📞 The host wants a private word with you.</p>" : ""}`;
   return `<h3>📞 A private word with the host</h3><p>Only the two of you can see and hear this. The others are asleep.</p>`;
 }
@@ -331,7 +381,7 @@ function hud() {
   const up = awake();
   $("#day").hidden = night && !up; $("#sleep").hidden = !night || up; $("#ctrl").hidden = night && !up; $("#map").hidden = night; document.body.classList.toggle("night", night);
   const here = night ? [] : inRoom(myRoom);
-  setHTML($("#roomName"), !night ? esc(`${roomIcon(myRoom)} ${myRoom}`) : !up ? "🌙 Night" : inConclave() ? "🗡️ The Conclave" : "📞 A private word");
+  setHTML($("#roomName"), !night ? esc(`${roomIcon(myRoom)} ${myRoom}`) : !up ? "🌙 Night" : inConclave() ? "🗡️ The Conclave" : beingMet() ? "⛓️ The Shadows" : "📞 A private word");
   setHTML($("#roomWho"), night ? (up ? esc(`With: ${[...new Set([...calls.values()].filter(c => c.stream).map(c => nameOf(c.pid)))].join(", ") || "nobody yet"}`) : "Everyone is asleep.")
     : esc(here.length ? `Here: ${here.map(nameOf).join(", ")}` : "Nobody else is here."));
   setHTML($("#map"), ROOMS.map(([n, ic]) => { const who = night ? [] : inRoom(n);
@@ -348,7 +398,8 @@ function hud() {
   render();
 }
 $("#map").addEventListener("click", e => { const b = e.target.closest("[data-room]"); if (b) go(b.dataset.room); });
-$("#nightCard").addEventListener("click", e => { // the host starts or ends a private word
+$("#nightCard").addEventListener("click", e => { // the host starts or ends a private word; a player answers an offer
+  const ans = e.target.closest("[data-ans]"); if (ans) return answerOffer(ans.dataset.ans);
   const b = e.target.closest("[data-pw]"); if (!b || me !== "host" || !night) return;
   const was = privateWith; privateWith = b.dataset.pw;
   if (was) hang(key(was, "private"));
@@ -363,7 +414,7 @@ function nightNow() {
 }
 // Who's a Shadow: each player's own secret (only theirs), and the host's list of sides
 function listenSides() {
-  if (me === "host") FB.onSnapshot(gref(gid, "st", "grim"), x => { sides = (x.exists() && x.data().sides) || {}; sync(); hud(); }, () => {});
+  if (me === "host") FB.onSnapshot(gref(gid, "st", "grim"), x => { const g = x.exists() ? x.data() : {}; sides = g.sides || {}; grimOffers = g.offer || {}; const t = tonightsOffer(); if (t) watchAnswer((G.day || 0) + 1, t.target); sync(); hud(); }, () => {});
   else FB.onSnapshot(gref(gid, "secret", me), x => { SEC = x.exists() ? x.data() : null; sync(); hud(); }, () => {});
 }
 
