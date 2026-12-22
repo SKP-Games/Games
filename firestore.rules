@@ -391,6 +391,13 @@ service cloud.firestore {
         allow create, update: if mine(pid) && living(pid) && (now('role') || now('night') || now('dawn')) && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
           && request.resource.data.d == A().day + (A().phase == 'night' ? 1 : 0) && request.resource.data.of is string && request.resource.data.of.size() <= 8;
       }
+      // The Medic's revive, once a game, at night (of: a player who's out; '' for none). Anyone may write one, so writing one gives
+      // nothing away; the server only counts the Medic's.
+      match /revive/{pid} {
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && living(pid) && now('night') && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
+          && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of.size() <= 8;
+      }
       // The night: everyone taps someone, so nobody can tell who the aliens are. Only the server sees them (and counts the aliens').
       match /night/{pid} {
         allow get: if mine(pid);
