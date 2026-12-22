@@ -7,20 +7,20 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: TV screen</title>
-<script>window.APP_V = 271;</script>
-<script src="update.js?v=271"></script>
+<script>window.APP_V = 272;</script>
+<script src="update.js?v=272"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=271"></script>
-<script src="shadows.js?v=271"></script>
-<script src="xmas.js?v=271"></script>
-<script src="music.js?v=271"></script>
+<script src="daily.js?v=272"></script>
+<script src="shadows.js?v=272"></script>
+<script src="xmas.js?v=272"></script>
+<script src="music.js?v=272"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=271">
-<link rel="stylesheet" href="shadows.css?v=271">
-<link rel="stylesheet" href="xmas.css?v=271">
+<link rel="stylesheet" href="daily.css?v=272">
+<link rel="stylesheet" href="shadows.css?v=272">
+<link rel="stylesheet" href="xmas.css?v=272">
 <style>
 /* The TV screen: shared in Zoom, so big, bold and readable from a little window */
 html, body { height: 100%; }
@@ -119,7 +119,7 @@ function render() {
   const where = LIVE_WHERE[step] ? `<div class="where">${WHERE[LIVE_WHERE[step]]}</div>` : "";
   const [ic, name] = LIVE_STEP[step] || ["", ""];
   document.body.classList.toggle("night", step === "night");
-  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=271" alt="The Shadows" width="544" height="150"><span class="day">${esc(G.name || "")}${d ? ` · Day ${d}` : ""}</span></div>
+  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=272" alt="The Shadows" width="544" height="150"><span class="day">${esc(G.name || "")}${d ? ` · Day ${d}` : ""}</span></div>
     <div class="stage">${stage(step, d, t, L, ic, name, clock, where)}</div>
     <div>${step === "lobby" ? "" : castleRow()}</div>`;
   musicNow(step, L);
@@ -129,7 +129,7 @@ function pickScreen() {
   const app = $("#app");
   if (app.querySelector("#codeIn")) return;
   let mine = []; try { mine = (JSON.parse(localStorage.getItem("shd-host-games")) || []).filter(g => g && g.gid).slice(0, 6); } catch (e) {}
-  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=271" alt="The Shadows" width="544" height="150"><span class="day">📺 TV screen</span></div>
+  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=272" alt="The Shadows" width="544" height="150"><span class="day">📺 TV screen</span></div>
     <div class="stage"><div class="pick"><h1>Which game?</h1><p>Type the game code from the host's 🎥 Live tab. This TV remembers it for next time.</p>
       <input class="code-in" id="codeIn" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code">
       <p class="warn" id="codeErr" hidden>The code has 6 letters and numbers.</p>
@@ -142,14 +142,21 @@ function pickScreen() {
   for (const b of app.querySelectorAll("[data-game]")) b.onclick = () => goTo(b.dataset.game);
   inp.focus();
 }
-/* ---------- The music (public domain, CC0: see audio/shadows/CREDITS.md) ---------- */
+/* ---------- The music (public domain, CC0: see audio/shadows/CREDITS.md, and audio/xmas/CREDITS.md for a Christmas game) ---------- */
 // A track for each part of the evening; they fade into each other. Pausing the host's timer pauses the music.
 // (On Zoom, tick "Share sound" when you share this screen, so everyone hears it.)
 const SHD_TRACKS = { lobby: ["lobby", "Spooky Waltz"], breakfast: ["breakfast", "Sad Tune"], task: ["task", "Kokopelli's Graveyard"], table: ["table", "I Swear I Saw It"],
   vote: ["vote", "Ambient Horror"], night: ["night", "Haunted Mansion"], "guests-win": ["guests-win", "Forgotten Victory"], "shadows-win": ["shadows-win", "Death Waltz"] };
-let music = null;
+// A Christmas game (Who Stole Christmas?) has its own music: see audio/xmas/CREDITS.md. The same parts of the evening.
+const XMAS_TRACKS = { lobby: ["lobby", "Cheerful Christmas Time"], breakfast: ["breakfast", "Wintery Loop"], task: ["task", "Snowing Time"], table: ["table", "Cold Hands"],
+  vote: ["vote", "Winter Wind"], night: ["night", "Carol of Bells"], "guests-win": ["elves-win", "Jingle Bells"], "shadows-win": ["humbugs-win", "We Three Kings"] };
+let music = null, musicXmas = false;
+const MUSIC = { dir: "audio/shadows/", tracks: SHD_TRACKS, store: "shd", side: "right", accent: "#c9a26a", dim: true, once: ["guests-win", "shadows-win"], v: 272 };
 function musicNow(step, L) {
-  music = music || gameMusic({ dir: "audio/shadows/", tracks: SHD_TRACKS, store: "shd", side: "right", accent: "#c9a26a", dim: true, once: ["guests-win", "shadows-win"], v: 271 });
+  music = music || gameMusic(MUSIC);
+  // The music starts before the game is known (the lobby): once it's known to be a Christmas game, or not, switch over
+  const xmas = !!(G && G.theme === "xmas");
+  if (xmas !== musicXmas) { musicXmas = xmas; music.set(null); MUSIC.dir = xmas ? "audio/xmas/" : "audio/shadows/"; MUSIC.tracks = xmas ? XMAS_TRACKS : SHD_TRACKS; }
   const end = gated.end;
   const key = step === "over" ? (end ? (end.winner === "guests" ? "guests-win" : "shadows-win") : "vote")
     : { lobby: "lobby", explain: "lobby", breakfast: "breakfast", task: "task", roam: "task", table: "table", vote: "vote", count: "vote", verdict: "vote", reveal: "vote", night: "night" }[step] || "lobby";
