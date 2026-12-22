@@ -146,7 +146,7 @@ async function deal(gid, G) {
 
 /* ---------- Who does today's task: the group's picks (each player names up to 3) ---------- */
 async function chooseTask(gid, G) {
-  const d = G.day || 1, live = alive(G), gs = await grimRef(gid).get(); if (!gs.exists) return;
+  const d = G.day || 1, live = alive(G), seatIds = ids(G), gs = await grimRef(gid).get(); if (!gs.exists) return;
   const grim = gs.data(), t = (grim.tasks || {})[d]; if (!t || (grim.chosenOn || {})[d]) return;
   const ps = await db.collection(`ali/${gid}/picks`).get(), tally = {};
   ps.forEach(x => { const v = x.data(); if (v.d === d && live.includes(x.id) && Array.isArray(v.picks)) for (const q of new Set(v.picks.slice(0, CHOSEN))) if (live.includes(q)) tally[q] = (tally[q] || 0) + 1; });
@@ -154,12 +154,14 @@ async function chooseTask(gid, G) {
   let chosen = ranked(tally).slice(0, Math.min(CHOSEN, live.length));
   if (!chosen.length) chosen = shuffle(live).slice(0, Math.min(CHOSEN, live.length));
   const [human, alien] = TASKS[t.type][t.i], sides = grim.sides;
-  // Sabotage: each alien, once a game, can swap a chosen player's version: cover an alien (the humans' version) or frame a human (the aliens').
-  // It's only used up if the player it's on is chosen. Two on the same player: the first one counts.
+  // Sabotage: each alien, once a game, can swap a player's version: cover an alien (the humans' version) or frame a human (the aliens').
+  // It's set before the pick (at night, or before day 1), so it's a guess: it's used up whether or not that player is chosen.
+  // Two on the same chosen player: the first one counts.
   const used = { ...(grim.saboUsed || {}) }, flip = {}, today = [];
   const ss = await db.collection(`ali/${gid}/sabo`).get(), arms = [];
-  ss.forEach(x => { const v = x.data(); if (v.d === d && live.includes(x.id) && sides[x.id] === "alien" && !used[x.id] && v.of && chosen.includes(v.of)) arms.push({ by: x.id, of: v.of, at: v.at || 0 }); });
-  for (const a of arms.sort((x, y) => x.at - y.at)) { if (flip[a.of]) continue; flip[a.of] = a.by; used[a.by] = d; today.push({ by: a.by, of: a.of, kind: sides[a.of] === "alien" ? "cover" : "frame" }); }
+  ss.forEach(x => { const v = x.data(); if (v.d === d && live.includes(x.id) && sides[x.id] === "alien" && !used[x.id] && v.of && seatIds.includes(v.of)) arms.push({ by: x.id, of: v.of, at: v.at || 0 }); });
+  for (const a of arms.sort((x, y) => x.at - y.at)) { const hit = chosen.includes(a.of) && !flip[a.of]; if (hit) flip[a.of] = a.by; used[a.by] = d;
+    today.push({ by: a.by, of: a.of, kind: sides[a.of] === "alien" ? "cover" : "frame", hit }); }
   const versionOf = p => (sides[p] === "alien") !== !!flip[p] ? alien : human;
   const b = db.batch();
   for (const p of chosen) b.set(secretRef(gid, p), { task: { d, type: t.type, prompt: versionOf(p), ...(sides[p] === "alien" && flip[p] ? { covered: true } : {}) } }, { merge: true });
@@ -215,10 +217,11 @@ async function onNight(gid, pid, x) {
   b.update(gref(gid), { nightDone: done });
   await b.commit();
 }
-// An alien set up (or took back) their sabotage: the other aliens see it, so they can work together
+// An alien set up (or took back) their sabotage for the coming day: the other aliens see it, so they can work together
+const saboDay = G => (G.day || 1) + (G.phase === "night" ? 1 : 0);
 async function onSabo(gid, pid, x) {
   const g = await gref(gid).get(); if (!g.exists) return;
-  const G = g.data(), d = G.day || 1; if (G.status !== "running" || G.phase !== "pick" || !x || x.d !== d) return;
+  const G = g.data(), d = saboDay(G); if (G.status !== "running" || !["role", "night", "dawn"].includes(G.phase) || !x || x.d !== d) return;
   const gs = await grimRef(gid).get(); if (!gs.exists) return;
   const grim = gs.data(), sides = grim.sides, used = grim.saboUsed || {}, live = alive(G); if (sides[pid] !== "alien") return;
   const ss = await db.collection(`ali/${gid}/sabo`).get(), arms = {};
