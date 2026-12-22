@@ -207,7 +207,7 @@ To test locally: `firebase emulators:start --only firestore,auth,functions --pro
 
 `aliens-home.html` is the menu and the rules. `aliens-tv.html` runs the game on a TV everyone can see; players join on their phones (`aliens.html`) by scanning its code. 4 to 14 players; 1 alien with up to 5 players, 2 with up to 9, then 3.
 
-- Each day the TV names a task (an opinion, some writing or a drawing). Everyone picks up to 3 players to do it. The aliens get a slightly different version of the task, which can give them away.
+- Each day the TV names a task: an opinion, some writing, a drawing, guess a number, pick a colour, or act it out (live in the room). Everyone picks up to 3 players to do it. The aliens get a slightly different version of the task, which can give them away.
 - The answers go up on the TV with the humans' version. Then everyone votes out who they think is an alien, and the TV shows which side they were on.
 - Once a game, each alien can sabotage a task: cover an alien (they get the humans' version) or frame a human (they get the aliens'). It's set before the day's pick (before day 1, at night or in the morning), so it's a guess: it's used up even if that player isn't chosen. All sabotages are shown at the end.
 - With 6 or more players, one human is the Medic: once a game, at night, they can bring back a human who's out (before the aliens take anyone). Who the Medic was is shown at the end.

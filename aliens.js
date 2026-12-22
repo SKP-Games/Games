@@ -57,8 +57,17 @@ const PHASES = {
 const TASK = {
   opinion: { ic: "💬", name: "Opinion", what: "Strongly agree, agree, disagree or strongly disagree with a statement." },
   writing: { ic: "✍️", name: "Writing", what: "Answer a question in a few words." },
-  drawing: { ic: "🎨", name: "Drawing", what: "Draw something on your phone." }
+  drawing: { ic: "🎨", name: "Drawing", what: "Draw something on your phone." },
+  number: { ic: "🔢", name: "Guess a number", what: "Answer a question with a number." },
+  acting: { ic: "🎭", name: "Act it out", what: "Take turns acting something out in front of everyone. No words, no sounds!" },
+  colour: { ic: "🌈", name: "Pick a colour", what: "Pick the colour that fits best." }
 };
+// How the screen talks about each kind of task: "The humans' statement was…", "Aliens had a slightly different statement"
+const TASK_WORD = { opinion: ["The humans' statement was", "statement"], writing: ["The humans' question was", "question"], drawing: ["The humans had to draw", "thing to draw"],
+  number: ["The humans' question was", "question"], acting: ["The humans had to act out", "thing to act out"], colour: ["The humans' question was", "question"] };
+const COLOURS = { red: ["Red", "#e53935"], orange: ["Orange", "#fb8c00"], yellow: ["Yellow", "#fdd835"], green: ["Green", "#43a047"], blue: ["Blue", "#1e88e5"],
+  sky: ["Light blue", "#81d4fa"], purple: ["Purple", "#8e24aa"], pink: ["Pink", "#f48fb1"], brown: ["Brown", "#795548"], grey: ["Grey", "#9e9e9e"],
+  black: ["Black", "#212121"], white: ["White", "#fafafa"] };
 const OPINIONS = ["Strongly agree", "Agree", "Disagree", "Strongly disagree"];
 const SIDE = { human: { ic: "🧑", one: "Human", img: "img/ali-human.webp" }, alien: { ic: "👽", one: "Alien", img: "img/ali-alien.webp" } };
 // Seats round a circle, clockwise from the top (as percentages)

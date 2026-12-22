@@ -82,9 +82,73 @@ const TASKS = {
     ["A dragon", "A dinosaur"], ["A teapot", "A watering can"], ["A crown", "A wizard's hat"], ["A boat", "A submarine"], ["A pirate", "A cowboy"],
     ["An owl", "A penguin"], ["A lighthouse", "A windmill"], ["A sandwich", "A burger"], ["A clock", "A compass"], ["A butterfly", "A bee"],
     ["An ice cream", "A lollipop"], ["A ghost", "A jellyfish"], ["A tent", "A pyramid"], ["A robot", "A knight"], ["A rainbow", "A bridge"]
+  ],
+  // Guess a number, on the phone
+  number: [
+    ["How many minutes does it take to boil an egg?", "How many minutes does it take to bake a cake?"],
+    ["How many hours of sleep a night is perfect?", "How many hours of TV a day is perfect?"],
+    ["How many cups of tea or coffee do you drink a day?", "How many glasses of water do you drink a day?"],
+    ["How many pairs of shoes do you own?", "How many pairs of socks do you own?"],
+    ["How many people would you invite to your birthday party?", "How many people would you invite to your wedding?"],
+    ["How many minutes is a good shower?", "How many minutes is a good bath?"],
+    ["What's a fair price for a cup of coffee, in pounds?", "What's a fair price for a cinema ticket, in pounds?"],
+    ["How many days could you go without your phone?", "How many days could you go without a shower?"],
+    ["How old is too old for a sleepover?", "How old is too old for a theme park?"],
+    ["How many biscuits can you eat in one go?", "How many crisps can you eat in one go?"],
+    ["How many countries have you been to?", "How many cities in this country have you been to?"],
+    ["How many hours before a flight should you get to the airport?", "How many minutes before a film should you get to the cinema?"],
+    ["What temperature is a perfect summer's day, in °C?", "What temperature should a bath be, in °C?"],
+    ["How many hours a week do you exercise?", "How many hours a week do you watch TV?"],
+    ["How many minutes can you hold a plank?", "How many seconds can you hold your breath?"],
+    ["How many pets is too many?", "How many children is too many?"],
+    ["How many alarms do you set in the morning?", "How many times do you press snooze?"],
+    ["How many songs make a perfect playlist?", "How many films make a perfect film night?"],
+    ["How much should a birthday present cost, in pounds?", "How much should a wedding present cost, in pounds?"],
+    ["How many apps are on your phone?", "How many photos do you take in a week?"],
+    ["What age do you feel inside?", "At what age would you like to retire?"],
+    ["How many minutes does it take you to get ready in the morning?", "How many minutes does it take you to cook dinner?"],
+    ["How many floors make a tall building?", "How many floors make a skyscraper?"],
+    ["How many weeks is the perfect holiday?", "How many days is the perfect weekend away?"],
+    ["How many times a year do you go to the cinema?", "How many times a year do you go to the dentist?"],
+    ["How many people can fit in your car?", "How many people can fit on your sofa?"],
+    ["Out of 10, how good a cook are you?", "Out of 10, how good a singer are you?"],
+    ["How many kilometres is a long walk?", "How many kilometres is a long drive?"],
+    ["How many scoops of ice cream is the perfect amount?", "How many sugars go in the perfect cup of tea?"],
+    ["How many hours is a long film?", "How many minutes is a long song?"]
+  ],
+  // Act it out, live in the room (no words, no sounds)
+  acting: [
+    ["Brushing your teeth", "Brushing your hair"], ["Riding a bike", "Riding a horse"], ["Making a cup of tea", "Making a sandwich"],
+    ["Playing tennis", "Playing golf"], ["Walking a big dog", "Walking a tiny dog"], ["Swimming", "Diving"], ["Eating spaghetti", "Eating soup"],
+    ["Putting on a coat", "Putting on a jumper"], ["Driving a car", "Driving a bus"], ["Playing the guitar", "Playing the violin"],
+    ["Washing up", "Drying up"], ["Taking a selfie", "Taking a photo of someone"], ["Opening a present you love", "Opening a present you hate"],
+    ["Hanging out the washing", "Ironing a shirt"], ["Climbing a ladder", "Climbing a rope"], ["Catching a ball", "Catching a fish"],
+    ["Changing a lightbulb", "Changing a tyre"], ["Building a snowman", "Building a sandcastle"], ["Waking up late", "Falling asleep"],
+    ["Painting a wall", "Painting a picture"], ["Typing on a computer", "Playing the piano"], ["Skiing", "Ice skating"],
+    ["Blowing up a balloon", "Blowing out birthday candles"], ["Mowing the lawn", "Hoovering"], ["Shaving", "Putting on make-up"],
+    ["Rowing a boat", "Paddling a canoe"], ["Bowling", "Throwing darts"], ["Peeling a banana", "Peeling an orange"],
+    ["Getting into a cold pool", "Getting into a hot bath"], ["Watching a scary film", "Watching a sad film"]
+  ],
+  // Pick a colour, on the phone
+  colour: [
+    ["What colour is happiness?", "What colour is anger?"], ["What colour is a Monday?", "What colour is a Friday?"],
+    ["What colour is summer?", "What colour is winter?"], ["What colour would your dream car be?", "What colour would your dream front door be?"],
+    ["What colour is love?", "What colour is jealousy?"], ["What colour is the sound of a trumpet?", "What colour is the sound of a violin?"],
+    ["What colour is your favourite food?", "What colour is your least favourite food?"], ["What colour is calm?", "What colour is excitement?"],
+    ["What colour should a hospital be?", "What colour should a nightclub be?"], ["What colour is the sea?", "What colour is a sunset?"],
+    ["What colour is luck?", "What colour is danger?"], ["What colour is the taste of lemon?", "What colour is the taste of chocolate?"],
+    ["What colour is a birthday?", "What colour is a funeral?"], ["What colour is your mood today?", "What colour is your mood on a rainy day?"],
+    ["What colour is Christmas?", "What colour is Halloween?"], ["What colour is spring?", "What colour is autumn?"],
+    ["What colour is a good night's sleep?", "What colour is a nightmare?"], ["What colour is a bank?", "What colour is a toy shop?"],
+    ["What colour is courage?", "What colour is fear?"], ["What colour is mint?", "What colour is cinnamon?"],
+    ["What colour is jazz?", "What colour is heavy metal?"], ["What colour is a library?", "What colour is a football match?"],
+    ["What colour is a fresh start?", "What colour is the end of something?"], ["What colour is wealth?", "What colour is a bargain?"],
+    ["What colour is the morning?", "What colour is midnight?"], ["What colour is a hug?", "What colour is an argument?"],
+    ["What colour is school?", "What colour is the holidays?"], ["What colour is boredom?", "What colour is surprise?"],
+    ["What colour is a garden?", "What colour is a city?"], ["What colour is fire?", "What colour is ice?"]
   ]
 };
-const TYPES = ["opinion", "writing", "drawing"];
+const TYPES = ["opinion", "writing", "drawing", "number", "acting", "colour"];
 const OPINIONS = ["Strongly agree", "Agree", "Disagree", "Strongly disagree"];
 const MIN_P = 4, MAX_P = 14, CHOSEN = 3;
 const MEDIC_FROM = 6, ENGINEER_FROM = 7, SCAN_FROM = 2, LEADER_FROM = 10;   // (with 10 or more, one alien is the Leader)   // (the Engineer's scanner is ready on this night)
