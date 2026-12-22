@@ -45,6 +45,7 @@ const names = (G, ps) => listJoin((ps || []).map(p => nameOf(G, p)));
 /* ---------- The game ---------- */
 const MIN_P = 4, MAX_P = 14, CHOSEN = 3;
 const MEDIC_FROM = 6;   // with this many players, one human is the Medic
+const ENGINEER_FROM = 7, SCAN_FROM = 2;   // with this many, another is the Engineer, whose scanner is ready on night 2
 const aliensFor = n => n <= 5 ? 1 : n <= 9 ? 2 : 3;
 const DEFAULT_MINS = { pick: 2, task: 2, talk: 4, vote: 1, night: 1 };
 const minsOf = G => ({ ...DEFAULT_MINS, ...(G.mins || {}) });
