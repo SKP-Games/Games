@@ -27,7 +27,8 @@ NOTE = "<!-- Made by tools/christmas.py from {src}: change that page, then run t
 def christmas(src, text):
     t = text
     # Its own saved games (the host's list of games, and the game this device plays in)
-    t = t.replace('"shd-host-games"', '"xms-host-games"').replace('"shd-player-game"', '"xms-player-game"')
+    # (and the game the TV screen last showed)
+    t = t.replace('"shd-host-games"', '"xms-host-games"').replace('"shd-player-game"', '"xms-player-game"').replace('"shd-show-code"', '"xms-show-code"')
     for a, b in LINKS.items():
         t = re.sub(r'(?<![\w-])' + re.escape(a), b, t)
     t = t.replace("img/shadows-icon-", "img/xmas-icon-").replace("img/shadows-logo.webp", "img/xmas-logo.webp")
