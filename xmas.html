@@ -8,21 +8,21 @@
 <link rel="icon" type="image/png" href="img/xmas-icon-180.png">
 <link rel="apple-touch-icon" href="img/xmas-icon-180.png">
 <title>Who Stole Christmas?</title>
-<script>window.APP_V = 273;</script>
-<script src="update.js?v=273"></script>
+<script>window.APP_V = 274;</script>
+<script src="update.js?v=274"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=273">
-<link rel="stylesheet" href="shadows.css?v=273">
-<link rel="stylesheet" href="xmas.css?v=273">
+<link rel="stylesheet" href="daily.css?v=274">
+<link rel="stylesheet" href="shadows.css?v=274">
+<link rel="stylesheet" href="xmas.css?v=274">
 <style>
 /* Who Stole Christmas?'s own menu: host, join, the workshop on video, the TV screen */
 .menu { display: grid; gap: 14px; }
 .back { color: var(--muted); text-decoration: none; font-weight: 700; }
 .back:hover { color: var(--brass); }
 .hero { display: grid; justify-items: center; gap: 6px; text-align: center; }
-.hero img.logo { width: 140px; height: auto; }
+.hero img.logo { width: min(300px, 80%); height: auto; border-radius: 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
 .hero img.title { height: 52px; width: auto; max-width: 100%; }
 a.choice { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; text-decoration: none; color: inherit; }
 a.choice .ico { grid-row: span 2; font-size: 2rem; }
@@ -36,7 +36,7 @@ a.choice:hover h2, a.choice:focus-visible h2 { color: var(--fg); }
 .hero .sub { font-family: var(--font-display); font-weight: 700; letter-spacing: .35em; color: #f3b1a9; font-size: 1.1rem; margin: -4px 0 0; padding-left: .35em; }
 .steps { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--muted); }
 .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-.roles img { width: 100%; height: auto; }
+.roles img { width: 100%; height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .6)); }
 .roles p { margin: 4px 0 0; text-align: center; color: var(--muted); font-size: .92rem; }
 </style>
 </head>

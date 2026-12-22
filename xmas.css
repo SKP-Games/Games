@@ -40,3 +40,7 @@ html.xmas .vote .picks button { background: #12301d; border-color: #2c5a3a; }
 html.xmas .vote .picks button[aria-pressed="true"] { background: #e2b864; color: #1c1206; border-color: #e2b864; }
 html.xmas .tally span, html.xmas .feed-big p, html.xmas .castle-row span, html.xmas .seat-list span { background: #12301d; border-color: #b8863a; }
 html.xmas .fuse { background: #12301d; border-color: #2c5a3a; }
+/* The logo is square, with its own dark background: rounded corners, not The Shadows' round fade */
+html.xmas .shd-logo { -webkit-mask-image: none; mask-image: none; border-radius: 18px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+html.xmas .back-bar a, html.xmas .back-bar button { background: #12301d; border-color: #e2b864; }
+html.xmas .pick .code-in { background: #0d2215; border-color: #e2b864; }
