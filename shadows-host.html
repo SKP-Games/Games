@@ -10,19 +10,20 @@
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <link rel="apple-touch-icon" href="img/shadows-icon-180.png">
 <title>The Shadows · Host</title>
-<script>window.APP_V = 272;</script>
-<script src="update.js?v=272"></script>
+<script>window.APP_V = 273;</script>
+<script src="update.js?v=273"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=272"></script>
-<script src="shadows.js?v=272"></script>
-<script src="xmas.js?v=272"></script>
+<script src="daily.js?v=273"></script>
+<script src="shadows.js?v=273"></script>
+<script src="xmas-words.js?v=273"></script>
+<script src="xmas.js?v=273"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=272">
-<link rel="stylesheet" href="shadows.css?v=272">
-<link rel="stylesheet" href="xmas.css?v=272">
+<link rel="stylesheet" href="daily.css?v=273">
+<link rel="stylesheet" href="shadows.css?v=273">
+<link rel="stylesheet" href="xmas.css?v=273">
 <link rel="manifest" href="shadows-host.webmanifest">
 </head>
 <body>
@@ -37,10 +38,9 @@ const myGames = () => { try { return JSON.parse(localStorage.getItem(GKEY)) || [
 const saveGames = l => { try { localStorage.setItem(GKEY, JSON.stringify(l.slice(0, 20))); } catch (e) {} };
 let gid = cleanCode(new URLSearchParams(location.search).get("g"));
 // Opened from The Shadows Live: new games are live, in one evening on video
-const LIVE_Q = new URLSearchParams(location.search).get("live") === "1";
-// Opened from Who Stole Christmas?: new games are live, and dressed for Christmas (xmas.js)
-const XMAS_Q = new URLSearchParams(location.search).get("xmas") === "1";
-const xq = () => (G && G.theme === "xmas") || (!G && XMAS_Q) ? "&xmas=1" : ""; // links that open before their game is known
+// Who Stole Christmas?'s host app (christmas-host.html, made from this page): new games are live Christmas games
+const XMAS_Q = !!window.XMAS_PAGE;
+const LIVE_Q = XMAS_Q || new URLSearchParams(location.search).get("live") === "1";
 let G = null, GR = {}, joins = [], acts = {}, answers = {}, answersDay = {}, ballots = [], square = [], conclave = [], ghosts = [], ready = false, loadErr = "";
 let stc = {}, finds = {}, spies = {};
 const stSeenKey = pid => `shd-host-seen-${gid}-${pid}`;
@@ -144,7 +144,7 @@ function render(force) {
   if (!force && a && a.closest && a.closest("#app") && a.matches("input[type=text], textarea")) { pending = true; return; }
   pending = false;
   const y = window.scrollY, feed = $("#feed"), atBottom = feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
-  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (G && isLive(G) ? "?live=1" + (EMU ? "&emu=1" : "") + xq() : EMU ? "?emu=1" : "") : XMAS_Q ? "xmas.html" : LIVE_Q ? "shadows-live.html" : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=272" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
+  $("#app").innerHTML = `<header><a class="home" href="${gid ? "shadows-host.html" + (G && isLive(G) ? "?live=1" + (EMU ? "&emu=1" : "") : EMU ? "?emu=1" : "") : XMAS_Q ? "xmas.html" : LIVE_Q ? "shadows-live.html" : "shadows-home.html"}" aria-label="${gid ? "Your games" : "Home"}">${gid ? "←" : "🏠"}</a><h1><img class="title-img" src="img/title-the-shadows.webp?v=273" alt="The Shadows" width="${TITLE_W}" height="150" style="height:var(--title-h, 44px);width:auto;max-width:100%;display:block"></h1>
     <span class="head-btns"><button class="btn" data-act="rules">📜 How to play</button></span></header>
     ${body()}<footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>${ui.toast ? `<div class="toast" role="status">${esc(ui.toast)}</div>` : ""}`;
   window.scrollTo(0, y);
@@ -224,7 +224,7 @@ const replayCard = () => `<section class="card"><h2>🔄 Start again</h2>
     <div class="row"><button class="btn${G.overAt && nowMs() >= G.overAt ? " primary" : ""}" data-act="replay">🔄 New game with the same players</button></div></section>`;
 
 /* ---------- Setting up ---------- */
-const playerLink = () => new URL(`shadows.html?g=${gid}${EMU ? "&emu=1" : ""}${xq()}`, location.href).toString();
+const playerLink = () => new URL(`shadows.html?g=${gid}${EMU ? "&emu=1" : ""}`, location.href).toString();
 function qrSvg(url) { try { const q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { return ""; } }
 const unseated = () => joins.filter(j => !Object.values(G.uids || {}).includes(j.uid)).sort((a, b) => (a.at || 0) - (b.at || 0));
 function joinsHtml(lobby) {
@@ -572,7 +572,7 @@ function modeHtml() {
       ${dur("task", "🛡️ A shield task", [3, 4, 5, 6])}${dur("whisper", "🤫 The Whisper", [6, 8, 10])}${dur("combination", "💣 The Combination's fuse", [1, 2, 3])}
       ${dur("roam", "🚶 Roaming after the task", [1, 2, 3])}${dur("dayoff", "🚶 Roaming on a day with no task", [5, 7, 9])}${dur("table", "🗣️ The round table", [2, 3, 4, 5])}${dur("vote", "🗳️ The vote", [1, 2])}
       <p class="hint">These are where the countdowns start. You can always add a minute, pause, or move on early. The night lasts as long as you like.</p>
-      <div class="row"><a class="btn small" href="guide/The-Shadows-Live-Host-Crib-Sheet.pdf" target="_blank" rel="noopener">🗒️ Your crib sheet (PDF)</a><a class="btn small" href="guide/The-Shadows-Live-Players-Guide.pptx">📽️ The live guide (slides)</a><a class="btn small" href="guide/The-Shadows-Live-Script.docx">📄 Its script</a></div>`
+      ${G && G.theme === "xmas" ? "" : `<div class="row"><a class="btn small" href="guide/The-Shadows-Live-Host-Crib-Sheet.pdf" target="_blank" rel="noopener">🗒️ Your crib sheet (PDF)</a><a class="btn small" href="guide/The-Shadows-Live-Players-Guide.pptx">📽️ The live guide (slides)</a><a class="btn small" href="guide/The-Shadows-Live-Script.docx">📄 Its script</a></div>`}`
       : `<p class="hint">The game runs on the daily timetable below, and everyone plays on their phone in their own time.</p>`}</section>`;
 }
 // What to do in Zoom as each step begins
@@ -643,8 +643,8 @@ async function liveTime(kind) {
   await FB.updateDoc(gref(gid), u);
 }
 // Hollow Hall on video, as the host (on this device, which is the host's)
-const videoLink = () => `shadows-video.html?g=${gid}${EMU ? "&emu=1" : ""}${xq()}`;
-const showLink = () => new URL(`shadows-show.html?g=${gid}${EMU ? "&emu=1" : ""}${xq()}`, location.href).toString();
+const videoLink = () => `shadows-video.html?g=${gid}${EMU ? "&emu=1" : ""}`;
+const showLink = () => new URL(`shadows-show.html?g=${gid}${EMU ? "&emu=1" : ""}`, location.href).toString();
 function liveHtml() {
   const L = G.live || {}, step = liveStep(G), d = G.day || 0, t = G.days[d] || {}, [ic, name] = LIVE_STEP[step] || ["", step];
   const left = liveLeft(L), next = liveNextStep(step, t), res = (GR.results || {})[d], trust = trustDay(G, d);

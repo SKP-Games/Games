@@ -58,16 +58,18 @@ async function notify(gid, G, targets, msg) {
     const isST = s.role === "st" && uid === G.st && targets.includes("st");
     const isPlayer = s.role === "player" && s.pid && (G.uids || {})[s.pid] === uid && targets.includes(s.pid);
     if (!s.sub || !(isST || isPlayer)) return;
-    const url = pageUrl(G, gid, isST);
-    try { await sender(s.sub, { title: msg.title, body: msg.body || "", tag: msg.tag || "", url }); sent++; }
+    const url = pageUrl(G, gid, isST), w = isXmas(G) ? xmasWords.swap : t => t; // (Who Stole Christmas?: in its own words)
+    try { await sender(s.sub, { title: w(msg.title), body: w(msg.body || ""), tag: msg.tag || "", url }); sent++; }
     catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await d.ref.delete(); else console.warn("push failed", gid, uid, e && (e.statusCode || e.message)); }
   }));
   return sent;
 }
 
-// Each game opens in its own app: Clocktower Daily, or The Shadows
+// Each game opens in its own app: Clocktower Daily, The Shadows, or Who Stole Christmas? (a Shadows game set up for Christmas)
 const isShd = G => G.kind === "shadows";
-const pageUrl = (G, gid, host) => `${BASE}${isShd(G) ? (host ? "shadows-host.html" : "shadows.html") : "botc.html"}?g=${gid}`;
+const isXmas = G => isShd(G) && G.theme === "xmas";
+const xmasWords = require("./xmas-words.js");
+const pageUrl = (G, gid, host) => `${BASE}${isXmas(G) ? (host ? "christmas-host.html" : "christmas-play.html") : isShd(G) ? (host ? "shadows-host.html" : "shadows.html") : "botc.html"}?g=${gid}`;
 
 /* ---------- Instant notifications ---------- */
 // A device has just turned notifications on: send it a welcome, so people know straight away that it works
@@ -76,7 +78,7 @@ async function onSubscribe(gid, uid, s) {
   const G = g.data(), isST = s.role === "st" && uid === G.st, isPlayer = s.role === "player" && (G.uids || {})[s.pid] === uid;
   if (!isST && !isPlayer) return;
   try {
-    await sender(s.sub, { title: "🔔 Notifications are on", body: isST ? (isShd(G) ? "You'll hear when players message you, and when the round table or the night needs you." : "You'll hear when players message you, and when the Virgin, a Slayer shot, voting or the night needs you.") : `You'll hear from ${G.name || "the game"} when it's your turn.`, tag: `hello-${gid}`, url: pageUrl(G, gid, isST) });
+    await sender(s.sub, { title: "🔔 Notifications are on", body: (isXmas(G) ? xmasWords.swap : t => t)(isST ? (isShd(G) ? "You'll hear when players message you, and when the round table or the night needs you." : "You'll hear when players message you, and when the Virgin, a Slayer shot, voting or the night needs you.") : `You'll hear from ${G.name || "the game"} when it's your turn.`), tag: `hello-${gid}`, url: pageUrl(G, gid, isST) });
   } catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await db.doc(`games/${gid}/push/${uid}`).delete(); else console.warn("welcome failed", e && (e.statusCode || e.message)); }
 }
 async function onNomination(gid, d, nominee, nom) {
