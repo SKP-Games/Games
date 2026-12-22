@@ -211,6 +211,7 @@ To test locally: `firebase emulators:start --only firestore,auth,functions --pro
 - The answers go up on the TV with the humans' version. Then everyone votes out who they think is an alien, and the TV shows which side they were on.
 - Once a game, each alien can sabotage a task: cover an alien (they get the humans' version) or frame a human (they get the aliens'). It's set before the day's pick (before day 1, at night or in the morning), so it's a guess: it's used up even if that player isn't chosen. All sabotages are shown at the end.
 - With 6 or more players, one human is the Medic: once a game, at night, they can bring back a human who's out (before the aliens take anyone). Who the Medic was is shown at the end.
+- With 7 or more players, another human is the Engineer: from night 2 they can scan one player each night and learn their side (only they see it). The scans stop if they're out.
 - At night everyone taps someone, so nobody can tell who's an alien; only the aliens' taps count. The TV shows who was taken.
 - The server (`functions/ali.js`) deals the sides and tasks and counts everything, so no screen or phone can see who the aliens are. Games are in the `ali` collection and are deleted after 7 days.
 - The artwork is the game's own logo (`img/ali-*`). The music is public domain (CC0), credited in `audio/aliens/CREDITS.md`.
