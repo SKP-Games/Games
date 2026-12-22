@@ -121,6 +121,14 @@ A notepad for playing the official online game. Open `notes.html` (or **Online N
    - Notes for each player, and **Deaths** in order.
    - **New game** keeps the players.
 
+### Who Stole Christmas?
+
+**Who Stole Christmas?** (`xmas.html`, its own card on Game Night) is The Shadows Live dressed for Christmas. It's Christmas Eve in Santa's Workshop: the **🧝 Elves** (the good side, Guests underneath) are hunting the **😈 Humbugs** (Shadows underneath), who **snatch** an Elf each night. By day the players meet at the **Christmas table** and vote to **sack** a suspected Humbug. The rules, the steps of the evening and the apps (host, phone, TV, video) are exactly The Shadows Live's.
+
+- **Setting one up:** **🎅 Host a game** on its menu opens `shadows-host.html?live=1&xmas=1`, which sets up a live game marked `theme: "xmas"`. A replay of it stays a Christmas game. Players join with the same code, on the same phone app.
+- **How it changes:** `xmas.js` and `xmas.css`, loaded on every Shadows page. When the page's game is a Christmas one (or, before the game is known, the link has `?xmas=1`), it puts the class `xmas` on the page (pine green, holly red, gold, falling snow) and swaps the words and pictures on the screen as the page draws them: Guest → Elf, Shadow → Humbug, murder → snatch, banish → sack, the round table → the Christmas table, the Conclave → the Hideout, the Crypt → the Snow Globe, ghosts → snowmen, the castle → the workshop, and the video castle's rooms (the Library → the Toy Workshop, the Great Hall → Santa's Grotto, and so on). Nothing saved in the game changes. A `?xmas=1` link opened for a game that isn't a Christmas one puts itself back.
+- **Art:** our own (`img/xmas-logo.webp`, `img/title-who-stole-christmas.webp`, `img/emblem-elf.webp`, `img/emblem-humbug.webp`, `img/xmas-icon-*.png`), drawn for this game. The game borrows no Christmas characters or TV-show names.
+
 ### The Shadows Live
 
 **The Shadows Live** (`shadows-live.html`, its own card on Game Night) is The Shadows played in one evening, on video. It's the same game underneath (the same codes, host app and phone app), with its own menu: **🗝️ Host a game** (`shadows-host.html?live=1`: new games start as live games, named "The Shadows Live" unless the host names them), **🕯️ Join a game** (the phone app), **🎥 Hollow Hall on video**, the **📺 TV screen**, and the live guides. The Shadows' own menu (`shadows-home.html`) is now for games over several days, with a link across. The host app's ← goes back to whichever menu the game belongs to. The host gets into the video castle from their game: the **🎥 Video castle** button (next to 📺 TV screen, when inviting the players and on the 🎥 Live tab). Opened from the menu with no code, the video castle uses the game this device joined as a player or, failing that, the last game it hosted.

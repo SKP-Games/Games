@@ -1,0 +1,42 @@
+/* Who Stole Christmas?: The Shadows Live, dressed for Christmas. Deep pine green, holly red, gold, and falling snow.
+   Only for a Christmas game (xmas.js puts the class "xmas" on the page). Loaded after shadows.css. */
+html.xmas, html.xmas[data-theme] {
+  --bg: #06130c; --surface: #0d2215; --surface-2: #12301d; --line: #2c5a3a;
+  --fg: #f5f0e2; --muted: #aebfa8; --brass: #e2b864; --on-brass: #1c1206;
+  --good: #79cf8c; --evil: #e2434a; --townsfolk: #8fe0a0; --demon: #e8525a; --warn: #e6b04f; --night: #040b07;
+}
+html.xmas body { background: radial-gradient(ellipse 120% 60% at 50% 0%, #3a0f14 0%, #0f2a18 45%, #06130c 100%) fixed var(--bg) !important; }
+html.xmas body.night { background: radial-gradient(ellipse at 50% 0%, #10203a 0%, #040914 75%) fixed !important; }
+html.xmas .card { background: linear-gradient(180deg, rgba(16, 44, 27, .93), rgba(9, 26, 16, .93)); border-color: var(--line); }
+html.xmas .banner { background: linear-gradient(180deg, #3a1015, #1c070a); border-color: #b8863a; }
+html.xmas .banner.dark { background: linear-gradient(180deg, #0a1a2c, #050c16); border-color: #3c5a7a; }
+html.xmas .btn.primary, html.xmas .tabs button[aria-pressed="true"] { background: linear-gradient(180deg, #e74b52, #a51d26); border-color: #a51d26; color: #fff6ea; }
+html.xmas .goldtext { background: linear-gradient(180deg, #fff2c4 0%, #e6bf6a 48%, #a8762c 100%); -webkit-background-clip: text; background-clip: text; }
+html.xmas .tabs.bottom { background: rgba(5, 16, 10, .96); }
+html.xmas .msg.mine { background: #8e1f27; color: #fff3ea; }
+html.xmas .t-demon { color: var(--evil); }
+html.xmas .t-townsfolk { color: var(--good); }
+/* The video castle: Santa's Workshop */
+html.xmas .vote, html.xmas .step { background: rgba(8, 26, 15, .86); border-color: #2c5a3a; }
+html.xmas .vote.crypt { background: rgba(12, 22, 36, .9); border-color: #6f8fb4; }
+html.xmas .map button { background: #12301d; border-color: #2c5a3a; }
+html.xmas .map button.here { background: #8e1f27; border-color: #e2b864; color: #fff6ea; }
+html.xmas .seats .table { background: radial-gradient(ellipse at 50% 40%, #8a2a2a 0%, #5e171b 55%, #3a0d10 100%); border-color: #e2b864; }
+html.xmas .tile { border-color: #2c5a3a; background: #0d2215; }
+/* Falling snow, behind nothing and in front of nothing you can tap */
+html.xmas body::after { content: ""; position: fixed; inset: -10vh 0 0; pointer-events: none; z-index: 40; opacity: .55;
+  background-image: radial-gradient(2.5px 2.5px at 10% 10%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 30% 40%, #fff 50%, transparent 51%),
+    radial-gradient(3px 3px at 55% 20%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 75% 60%, #fff 50%, transparent 51%),
+    radial-gradient(2.5px 2.5px at 90% 30%, #fff 50%, transparent 51%), radial-gradient(1.8px 1.8px at 45% 75%, #fff 50%, transparent 51%),
+    radial-gradient(2.2px 2.2px at 20% 85%, #fff 50%, transparent 51%), radial-gradient(1.6px 1.6px at 65% 90%, #fff 50%, transparent 51%);
+  background-size: 320px 320px; animation: xmas-snow 16s linear infinite; }
+@keyframes xmas-snow { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: 30px 320px, -20px 320px, 15px 320px, -30px 320px, 20px 320px, -10px 320px, 25px 320px, -15px 320px; } }
+@media (prefers-reduced-motion: reduce) { html.xmas body::after { animation: none; } }
+/* The pieces each page colours itself */
+html.xmas dialog:has(.reveal) { background: radial-gradient(ellipse at 50% 30%, #173a24, #06130c); border-color: #b8863a; }
+html.xmas .cover { background: radial-gradient(ellipse at 50% 20%, #3a0f14 0%, #0f2a18 45%, #06130c 100%); }
+html.xmas .tile .off, html.xmas .tile video { background: #0a1c11; }
+html.xmas .vote .picks button { background: #12301d; border-color: #2c5a3a; }
+html.xmas .vote .picks button[aria-pressed="true"] { background: #e2b864; color: #1c1206; border-color: #e2b864; }
+html.xmas .tally span, html.xmas .feed-big p, html.xmas .castle-row span, html.xmas .seat-list span { background: #12301d; border-color: #b8863a; }
+html.xmas .fuse { background: #12301d; border-color: #2c5a3a; }

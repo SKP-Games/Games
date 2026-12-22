@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120708">
+<script>document.documentElement.dataset.theme = "dark"; document.documentElement.classList.add("xmas");</script>
+<link rel="icon" type="image/png" href="img/xmas-icon-180.png">
+<link rel="apple-touch-icon" href="img/xmas-icon-180.png">
+<title>Who Stole Christmas?</title>
+<script>window.APP_V = 271;</script>
+<script src="update.js?v=271"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="daily.css?v=271">
+<link rel="stylesheet" href="shadows.css?v=271">
+<link rel="stylesheet" href="xmas.css?v=271">
+<style>
+/* Who Stole Christmas?'s own menu: The Shadows Live, dressed for Christmas */
+.menu { display: grid; gap: 14px; }
+.back { color: var(--muted); text-decoration: none; font-weight: 700; }
+.back:hover { color: var(--brass); }
+.hero { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.hero img.logo { width: 140px; height: auto; }
+.hero img.title { height: 52px; width: auto; max-width: 100%; }
+a.choice { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; text-decoration: none; color: inherit; }
+a.choice .ico { grid-row: span 2; font-size: 2rem; }
+a.choice h2 { margin: 0; }
+a.choice p { margin: 0; color: var(--muted); }
+a.choice:hover h2, a.choice:focus-visible h2 { color: var(--fg); }
+.guides { display: grid; gap: 8px; }
+.guides a { color: var(--fg); }
+.guides small { color: var(--muted); }
+.hero .live { display: none; }
+.hero .sub { font-family: var(--font-display); font-weight: 700; letter-spacing: .35em; color: #f3b1a9; font-size: 1.1rem; margin: -4px 0 0; padding-left: .35em; }
+.steps { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--muted); }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.roles img { width: 100%; height: auto; }
+.roles p { margin: 4px 0 0; text-align: center; color: var(--muted); font-size: .92rem; }
+</style>
+</head>
+<body>
+<div class="wrap menu">
+  <a class="back" href="index.html">← Game Night</a>
+  <div class="hero"><img class="logo" src="img/xmas-logo.webp" alt="Who Stole Christmas?" width="600" height="600">
+    <p class="hint">It's Christmas Eve in Santa's Workshop, and someone is stealing Christmas. Humbugs are hiding amongst the Elves: each night they snatch an Elf away. By day, talk in the workshop's rooms and vote at the Christmas table to sack a suspected Humbug.</p></div>
+  <section class="card"><div class="roles">
+    <div><img src="img/emblem-elf.webp" alt="Elf" width="700" height="700"><p><b>🧝 The Elves</b> win when every Humbug has been sacked.</p></div>
+    <div><img src="img/emblem-humbug.webp" alt="Humbug" width="700" height="700"><p><b>😈 The Humbugs</b> win if there are as many of them as Elves.</p></div>
+  </div></section>
+  <a class="card choice" href="shadows-host.html?live=1&amp;xmas=1"><span class="ico" aria-hidden="true">🎅</span><h2>Host a game</h2><p>Set up a Christmas game, seat everyone, and move the evening on step by step.</p></a>
+  <a class="card choice" href="shadows.html?xmas=1"><span class="ico" aria-hidden="true">🧝</span><h2>Join a game</h2><p>For players, on your phone: type the game code, and your name. Your side, your secrets and your vote are here.</p></a>
+  <a class="card choice" href="shadows-video.html?xmas=1"><span class="ico" aria-hidden="true">🎥</span><h2>The workshop on video</h2><p>For playing apart: tap a room to talk to whoever's in it, then meet at the Christmas table. Players: join the game on this device first. The host: tap 🎥 Video workshop in your game.</p></a>
+  <a class="card choice" href="shadows-show.html?xmas=1"><span class="ico" aria-hidden="true">📺</span><h2>TV screen</h2><p>Optional: put it on the TV, or share it on the call. Players scan it to join, then it follows the evening.</p></a>
+  <section class="card"><h2>How the evening goes</h2>
+    <ol class="steps"><li>The host sets up a game and shares the code.</li><li>Everyone joins on their phone (and, if you're apart, opens the workshop on video).</li><li>The host deals the sides, then runs the evening: breakfast, the task, the workshop's rooms, the Christmas table, the vote, and night, when the Humbugs choose who to snatch.</li></ol>
+    <p class="hint">It's <a href="shadows-live.html">The Shadows Live</a>, dressed for Christmas: the host's crib sheet and guides there work for it too, with Elves for Guests and Humbugs for Shadows.</p></section>
+  <footer class="brand"><span>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></span></footer>
+</div>
+</body>
+</html>
