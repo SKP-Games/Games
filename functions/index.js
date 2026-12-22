@@ -52,4 +52,5 @@ exports.impUpdate = doc("imp/{gid}").onUpdate((ch, c) => imp.onUpdate(c.params.g
 exports.aliJoin = doc("ali/{gid}/joins/{uid}").onWrite((ch, c) => ch.after.exists && !ch.after.data().refused ? ali.onJoin(c.params.gid, c.params.uid, ch.after.data()) : null);
 exports.aliUpdate = doc("ali/{gid}").onUpdate((ch, c) => ali.onUpdate(c.params.gid, ch.before.data(), ch.after.data()));
 exports.aliAnswer = doc("ali/{gid}/answers/{pid}").onWrite((ch, c) => ch.after.exists ? ali.onAnswer(c.params.gid, c.params.pid, ch.after.data()) : null);
+exports.aliSabo = doc("ali/{gid}/sabo/{pid}").onWrite((ch, c) => ch.after.exists ? ali.onSabo(c.params.gid, c.params.pid, ch.after.data()) : null);
 exports.aliNight = doc("ali/{gid}/night/{pid}").onWrite((ch, c) => ch.after.exists ? ali.onNight(c.params.gid, c.params.pid, ch.after.data()) : null);
