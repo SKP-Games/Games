@@ -1,0 +1,13 @@
+# Who Stole Christmas?'s pages are made from The Shadows' pages by tools/christmas.py.
+# This fails if someone changed a Shadows page (or xmas-words.js) without running the tool.
+name: Christmas pages in step
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Christmas pages are up to date
+        run: python3 tools/christmas.py --check
