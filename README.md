@@ -1,6 +1,6 @@
 # Games
 
-Open `index.html` (Game Night) to choose a game. The *Blood on the Clocktower* apps (`botc.html`): the **Storyteller**, the **Town Square**, the **Player**, **Online Notes**, **Table Notes** and **Whisper Notes**. Also The Shadows, Espionage and The Imposter. They share their character list (`characters.js`).
+Open `index.html` (Game Night) to choose a game. The *Blood on the Clocktower* apps (`botc.html`): the **Storyteller**, the **Town Square**, the **Player**, **Online Notes**, **Table Notes** and **Whisper Notes**. Also The Shadows, Espionage, The Imposter and Alien Infiltrators. They share their character list (`characters.js`).
 
 **Look**: every app uses a deep purple and gold palette (pale lavender in light mode), with titles in the style of the Blood on the Clocktower logo: each app's name is an image (`img/title-*.webp`) in the free blackletter font UnifrakturMaguntia, filled with the logo's own gold and given its heavy dark shadow; titles that change (Day 2, Night 1, the TV's headings) use the same font with `img/gold.webp` as the fill (the `.goldtext` style). In Clocktower Daily, the town is a circle of parchment tokens, clockwise from the top: a gold ring for you, blue for your neighbours, grey for the dead; tap a player to message them.
 
@@ -202,6 +202,16 @@ On **iPhone and iPad** (iOS 16.4 or newer) notifications only work in the Home S
 5. **Deploy:** go to **Actions → Deploy to Firebase → Run workflow** (it also runs by itself on the next change).
 
 To test locally: `firebase emulators:start --only firestore,auth,functions --project demo-ct`. In the emulator, notifications are written to `pushtest/` instead of being sent.
+
+## Alien Infiltrators
+
+`aliens-home.html` is the menu and the rules. `aliens-tv.html` runs the game on a TV everyone can see; players join on their phones (`aliens.html`) by scanning its code. 4 to 14 players; 1 alien with up to 5 players, 2 with up to 9, then 3.
+
+- Each day the TV names a task (an opinion, some writing or a drawing). Everyone picks up to 3 players to do it. The aliens get a slightly different version of the task, which can give them away.
+- The answers go up on the TV with the humans' version. Then everyone votes out who they think is an alien, and the TV shows which side they were on.
+- At night everyone taps someone, so nobody can tell who's an alien; only the aliens' taps count. The TV shows who was taken.
+- The server (`functions/ali.js`) deals the sides and tasks and counts everything, so no screen or phone can see who the aliens are. Games are in the `ali` collection and are deleted after 7 days.
+- The artwork is the game's own logo (`img/ali-*`). The music is public domain (CC0), credited in `audio/aliens/CREDITS.md`.
 
 ## Table Notes
 

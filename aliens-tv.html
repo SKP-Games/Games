@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05051a">
+<link rel="icon" type="image/png" href="img/ali-icon-64.png">
+<link rel="apple-touch-icon" href="img/ali-icon-180.png">
+<title>Alien Infiltrators: the screen</title>
+<script>window.APP_V = 276;</script>
+<script src="update.js?v=276"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="aliens.css?v=276">
+<style>
+/* The TV: the host's screen. It never knows who the aliens are until they're found out, or the game ends. */
+html { font-size: clamp(16px, 1.15vw, 28px); }
+body { font-size: 1.05rem; overflow-x: hidden; }
+.tv { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 1.2vw; padding: 1.4vw 2vw; }
+.top { display: flex; align-items: center; gap: 2vw; }
+.top .wordmark { width: clamp(200px, 18vw, 420px); }
+.top .code { font-family: "Orbitron", monospace; font-size: 1.5em; letter-spacing: .2em; color: var(--green); }
+.top .ph { margin-left: auto; text-align: right; }
+.top .ph .n { font-family: "Orbitron", sans-serif; font-weight: 700; font-size: 1.35em; text-transform: uppercase; letter-spacing: .04em; }
+.main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 2vw; align-items: center; min-height: 0; }
+.main.wide { grid-template-columns: 1fr; }
+.stage { display: grid; gap: 1.1vw; justify-items: center; text-align: center; }
+.big { font-family: "Orbitron", sans-serif; font-weight: 900; font-size: 2.3em; line-height: 1.15; text-transform: uppercase; }
+.huge { font-family: "Orbitron", monospace; font-size: clamp(56px, 9vw, 220px); font-weight: 900; line-height: 1; }
+.huge.low { color: var(--red); }
+.lead { font-size: 1.35em; max-width: 36em; }
+.kind { font-family: "Orbitron", sans-serif; font-size: 1.9em; color: var(--green); text-transform: uppercase; letter-spacing: .04em; }
+.tv .prompt { font-size: 1.9em; max-width: 26em; }
+.qr { background: #fff; border-radius: 1vw; padding: 1vw; line-height: 0; }
+.qr svg { width: clamp(180px, 20vw, 400px); height: auto; }
+.lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2vw; align-items: center; text-align: left; }
+.ctl { display: flex; gap: .8em; flex-wrap: wrap; justify-content: center; align-items: center; padding: 0 clamp(0px, 15vw, 240px); }   /* (clear of the music control, bottom right) */
+.mins { display: flex; gap: 1em; flex-wrap: wrap; justify-content: center; }
+.mins label { display: grid; gap: .2em; font-size: .9em; color: var(--muted); text-align: center; }
+.tv .hint { font-size: 1.05rem; }
+.seat-row { justify-content: center; gap: .4em; }
+.seat-chip { display: inline-flex; align-items: center; gap: .2em; padding: .1em .2em; border-radius: 99px; border: 1px solid var(--line); background: #0d0e2b; }
+.seat-chip .tb { background: none; border: 0; color: var(--green); font: inherit; cursor: pointer; padding: .2em .4em; }
+.seat-chip .tb:disabled { opacity: .25; cursor: default; }
+.tv .table { width: min(100%, 70vh); }
+.tv .table .seat { font-size: 1rem; }
+.tv .table .seat.done { border-color: var(--green); }
+.tv .table .seat small { font-size: .75rem; }
+.tv .scale { width: 100%; font-size: 1.2em; }
+.tv .answers { width: 100%; font-size: 1.1em; }
+.tv .answers .a img { width: auto; max-width: 100%; max-height: 36vh; margin: 0 auto; object-fit: contain; }
+.verdict-card { display: grid; gap: 1vw; justify-items: center; }
+.verdict-card img { width: clamp(180px, 22vw, 420px); height: auto; animation: turn 1.4s ease; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .7)); }
+@keyframes turn { from { transform: rotateY(90deg) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.pop { animation: pop .5s ease-out both; }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+.sides { display: flex; flex-wrap: wrap; gap: .6em; justify-content: center; }
+.sides span { padding: .3em .8em; border-radius: 99px; border: 2px solid var(--blue); background: #0d0e2b; font-weight: 800; }
+.sides span.alien { border-color: var(--green); color: var(--green); }
+.recap { display: grid; gap: .4em; width: min(100%, 44em); text-align: left; }
+.recap div { padding: .4em .8em; border-radius: .6em; background: #0d0e2b; border: 1px solid var(--line); }
+.back { position: fixed; top: 10px; left: 10px; z-index: 5; opacity: 0; transition: opacity .3s; }
+body.moving .back { opacity: 1; }
+@media (max-width: 800px) { .main { grid-template-columns: 1fr; } .lobby-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+</style>
+</head>
+<body>
+<a class="btn small back" href="aliens-home.html">← Back</a>
+<div class="tv" id="app"><p class="hint">Loading…</p></div>
+<script src="vendor/firebase.js?v=276"></script>
+<script src="vendor/qrcode.js?v=276"></script>
+<script src="aliens.js?v=276"></script>
+<script src="music.js?v=276"></script>
+<script>
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, picks: {}, votes: {}, day: null, err: "", busy: false };
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const isHost = () => S.G && S.G.host === myUid;
+const joinUrl = gid => new URL(`aliens.html?g=${gid}${EMU ? "&emu=1" : ""}`, location.href).href;
+const qrSvg = (url, cell) => { try { const q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({ cellSize: cell, margin: 1, scalable: true }); } catch (e) { return ""; } };
+const upd = patch => FB.updateDoc(aref(S.gid), patch);
+
+/* ---------- Starting ---------- */
+async function start() {
+  try { await fbStart(); } catch (e) { $("app").innerHTML = `<p class="bad">Couldn't connect. Check the internet and reload.</p>`; return; }
+  if (!S.gid) return render();
+  FB.onSnapshot(aref(S.gid), s => { S.G = s.exists() ? s.data() : null; if (!S.G) S.err = "There's no game with that code."; watch(); render(); }, () => { S.err = "Couldn't open the game."; render(); });
+}
+async function newGame(from) {
+  for (let i = 0; i < 5; i++) {
+    const gid = newCode();
+    try {
+      await FB.setDoc(aref(gid), { host: myUid, code: gid, status: "lobby", phase: "lobby", seats: [], uids: {}, created: Date.now(), mins: from ? minsOf(from) : DEFAULT_MINS });
+      LS.set("ali-host", gid);
+      if (from && isHost()) await upd({ next: gid }).catch(() => {});
+      location.href = `aliens-tv.html?g=${gid}${EMU ? "&emu=1" : ""}`; return;
+    } catch (e) {}
+  }
+  S.err = "Couldn't create a game. Check the internet."; render();
+}
+// The host's screen counts the picks and the votes as they come in; and shows the day's answers once the server puts them up
+let subs = {}, daySub = null, dayOf = 0;
+function watch() {
+  const G = S.G; if (!G) return;
+  if (isHost() && !subs.picks) {
+    subs.picks = FB.onSnapshot(acol(S.gid, "picks"), q => { S.picks = {}; q.forEach(d => S.picks[d.id] = d.data()); render(); }, () => {});
+    subs.votes = FB.onSnapshot(acol(S.gid, "votes"), q => { S.votes = {}; q.forEach(d => S.votes[d.id] = d.data()); render(); }, () => {});
+  }
+  if (G.day && G.day !== dayOf) { dayOf = G.day; if (daySub) daySub(); S.day = null;
+    daySub = FB.onSnapshot(aref(S.gid, "days", String(G.day)), s => { S.day = s.exists() ? s.data() : null; render(); }, () => {}); }
+}
+const d = () => (S.G && S.G.day) || 0;
+const pickedNow = () => aliveIds(S.G).filter(p => S.picks[p] && S.picks[p].d === d());
+const votedNow = () => aliveIds(S.G).filter(p => S.votes[p] && S.votes[p].d === d());
+
+/* ---------- Moving the game on ---------- */
+async function go(patch) { if (S.busy) return; S.busy = true; try { await upd(patch); } catch (e) { S.err = e.message; } S.busy = false; }
+const timed = (phase, k) => go({ phase, paused: null, ends: Date.now() + minsOf(S.G)[k] * 60000 });
+const plain = phase => go({ phase, paused: null, ends: null });
+const NEXT = { pick: () => timed("task", "task"), task: () => timed("show", "talk"), show: () => timed("vote", "vote"), vote: () => plain("verdict"), night: () => plain("dawn") };
+async function pause() { const G = S.G; if (G.paused != null) await upd({ paused: null, ends: Date.now() + G.paused }); else await upd({ paused: Math.max(0, G.ends - Date.now()), ends: null }); }
+const addMin = () => S.G.paused != null ? upd({ paused: S.G.paused + 60000 }) : upd({ ends: Math.max(Date.now(), S.G.ends) + 60000 });
+
+/* ---------- The screen ---------- */
+function render() {
+  const app = $("app"), G = S.G;
+  document.body.classList.toggle("night", !!(G && G.phase === "night" && G.status === "running"));
+  if (!S.gid) { app.innerHTML = startScreen(); return musicNow(); }
+  if (!G) return app.innerHTML = `<div></div><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="aliens-tv.html">Start a new game</a></div><div></div>`;
+  const key = G.status === "over" ? "over" : G.status === "lobby" || G.status === "deal" ? "lobby" : G.phase, p = PHASES[key] || PHASES.lobby;
+  const wide = G.status === "running" && (G.phase === "show" || G.phase === "verdict" || G.phase === "dawn") || G.status === "over";
+  app.innerHTML = `<div class="top"><img class="wordmark" src="img/ali-title.webp?v=276" alt="Alien Infiltrators" width="537" height="150">
+      <span class="code" title="Game code">${esc(G.code)}</span>
+      <div class="ph"><div class="n">${p[0]} ${esc(p[1])}</div>${G.day && G.status === "running" ? `<div class="hint">Day ${G.day}${G.taskType && TASK[G.taskType] ? ` · ${TASK[G.taskType].ic} ${TASK[G.taskType].name} task` : ""}</div>` : ""}</div></div>
+    <div class="main ${wide ? "wide" : ""}">${stage()}${wide ? "" : side()}</div>
+    <div class="ctl">${isHost() ? controls() : `<span class="hint">Viewing only: the host's screen runs the game.</span>`}</div>`;
+  tick();
+  musicNow();
+}
+function startScreen() {
+  const mine = LS.get("ali-host");
+  return `<div class="top"></div><div class="stage"><img src="img/ali-logo.webp?v=276" alt="Alien Infiltrators" width="760" height="760" style="width:clamp(240px,30vw,520px);height:auto;border-radius:24px">
+    <p class="lead">Put this screen where everyone can see it. Players join on their phones by scanning the code.</p>
+    <div class="ctl"><button class="btn primary" data-act="new">🛸 Start a new game</button>${mine ? `<a class="btn" href="aliens-tv.html?g=${esc(mine)}${EMU ? "&emu=1" : ""}">Back to game ${esc(mine)}</a>` : ""}</div>
+    ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
+    <p class="hint">🎵 Music: public domain (CC0) tracks from OpenGameArt.org. <a href="audio/aliens/CREDITS.md" target="_blank" rel="noopener">The composers</a></p></div><div></div>`;
+}
+function stage() {
+  const G = S.G, ph = G.phase, n = aliveIds(G).length;
+  if (G.status === "lobby" || G.status === "deal") {
+    const k = (G.seats || []).length;
+    return `<div class="stage"><div class="lobby-grid"><div class="qr">${qrSvg(joinUrl(G.code), 8)}</div>
+      <div style="display:grid;gap:.6em"><div class="big">Scan to join</div><p class="lead">or open <b>${esc(joinUrl(G.code).replace(/^https?:\/\//, "").replace(/\?.*$/, ""))}</b> and type <b class="g">${esc(G.code)}</b></p>
+        <p class="lead">${k} player${k === 1 ? "" : "s"}.${k < MIN_P ? ` ${MIN_P - k} more to start.` : ` That's <b class="g">${aliensFor(k)} alien${aliensFor(k) > 1 ? "s" : ""}</b> hiding amongst you.`}</p>${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>${seatsCard()}</div>`;
+  }
+  if (G.status === "over") return overStage();
+  const T = TASK[G.taskType] || {};
+  if (ph === "role") return `<div class="stage"><div class="big">👁️ Check your side</div>
+    <p class="lead">Look at your phone, then hide it. ${G.aliens > 1 ? `<b class="g">${G.aliens} aliens</b> are` : `<b class="g">One alien</b> is`} disguised as humans, and ${G.aliens > 1 ? "they know who each other are" : "only they know it"}.</p>
+    <p class="lead">Humans win by voting out every alien. The aliens win if there are ever as many of them as humans.</p></div>`;
+  if (ph === "pick") return `<div class="stage"><div class="lead">Day ${G.day}: today's task is</div><div class="kind">${T.ic || ""} ${esc(T.name || "")}</div><p class="lead">${esc(T.what || "")}</p>
+    <div class="huge" id="timer"></div><div class="big">👉 Who should do it?</div><p class="lead">Pick up to ${Math.min(CHOSEN, n)} players on your phone. The aliens' version of the task is a little different…</p>
+    ${isHost() ? `<p class="lead"><b>${pickedNow().length}</b> of ${n} have picked.</p>` : ""}</div>`;
+  if (ph === "task") {
+    const ch = G.chosen || [], done = G.answered || [];
+    return `<div class="stage"><div class="kind">${T.ic || ""} ${esc(T.name || "")}</div><div class="huge" id="timer"></div>
+      ${ch.length ? `<div class="big">${esc(names(G, ch))}</div><p class="lead">${ch.length > 1 ? "are" : "is"} doing today's task on their phone${ch.length > 1 ? "s" : ""}. No peeking!</p><p class="lead"><b>${done.length}</b> of ${ch.length} done.</p>`
+        : `<div class="big">🥁 Counting the picks…</div>`}</div>`;
+  }
+  if (ph === "show") return `<div class="stage">${answersHtml()}<div class="row" style="justify-content:center;gap:1em"><span class="huge" id="timer" style="font-size:clamp(40px,5vw,110px)"></span>
+    <p class="lead" style="text-align:left">Talk it over. Whose answer doesn't fit?<br><span class="hint">Aliens had a slightly different ${G.taskType === "opinion" ? "statement" : G.taskType === "writing" ? "question" : "thing to draw"}.</span></p></div></div>`;
+  if (ph === "vote") return `<div class="stage"><div class="huge" id="timer"></div><div class="big">🗳️ Who's an <span class="g">alien</span>?</div>
+    <p class="lead">Vote on your phone. The most votes is thrown out; a tie at the top, and nobody is.</p>${isHost() ? `<p class="lead"><b>${votedNow().length}</b> of ${n} have voted.</p>` : ""}</div>`;
+  if (ph === "verdict") return verdictStage(outLine(G, G.day, "vote"), "vote");
+  if (ph === "night") return `<div class="stage"><div class="big">🌙 Night falls</div><p class="lead">Everyone: <b>tap someone on your phone</b>, so nobody can tell who the aliens are.</p>
+    <p class="lead">The aliens are choosing who to take…</p><p class="lead"><b>${G.nightDone || 0}</b> of ${n} have tapped.</p><div class="huge" id="timer" style="font-size:clamp(40px,5vw,110px)"></div></div>`;
+  if (ph === "dawn") return verdictStage(outLine(G, G.day - 1, "night") || outLine(G, G.day, "night"), "night");
+  return `<div class="stage"></div>`;
+}
+// The day's answers: the humans' version of the task, and each chosen player's answer
+function answersHtml() {
+  const G = S.G, D = S.day;
+  if (!D) return `<div class="big">🥁 Gathering the answers…</div>`;
+  const a = D.answers || {}, ch = D.chosen || [], none = `<span class="none">No answer</span>`;
+  const head = `<div class="lead">${D.type === "opinion" ? "The humans' statement was" : D.type === "writing" ? "The humans' question was" : "The humans had to draw"}</div><div class="prompt pop">“${esc(D.prompt)}”</div>`;
+  if (D.type === "opinion") return head + `<div class="scale">${OPINIONS.map(o => `<div class="col"><b>${esc(o)}</b>${ch.filter(p => a[p] === o).map((p, i) => `<span class="pop" style="animation-delay:${.4 + i * .3}s">${esc(nameOf(G, p))}</span>`).join("")}</div>`).join("")}</div>
+    ${ch.some(p => !OPINIONS.includes(a[p])) ? `<p class="hint">No answer from ${esc(names(G, ch.filter(p => !OPINIONS.includes(a[p]))))}.</p>` : ""}`;
+  return head + `<div class="answers">${ch.map((p, i) => `<div class="a pop" style="animation-delay:${.4 + i * .5}s"><div class="who">${esc(nameOf(G, p))}</div>
+    ${!a[p] ? none : D.type === "drawing" ? (/^data:image\/(png|jpeg);base64,/.test(a[p]) ? `<img src="${a[p]}" alt="${esc(nameOf(G, p))}'s drawing">` : none) : `<div class="txt">${esc(a[p])}</div>`}</div>`).join("")}</div>`;
+}
+// Who went: thrown out by the vote, or taken in the night, and which side they were on
+function verdictStage(x, k) {
+  const G = S.G;
+  if (!x) return `<div class="stage"><div class="big">🥁 ${k === "vote" ? "Counting the votes…" : "The sun is rising…"}</div></div>`;
+  if (!x.out) return `<div class="stage"><div class="big">${k === "vote" ? (x.tie ? "⚖️ A tie!" : "⚖️ No votes") : "🌅 Nobody was taken"}</div><p class="lead">${k === "vote" ? "Nobody is thrown out today." : "Everyone made it through the night."}</p>${k === "vote" ? tallyHtml(x) : ""}</div>`;
+  const s = SIDE[x.side] || SIDE.human;
+  return `<div class="stage verdict-card"><div class="lead">${k === "vote" ? "The group has thrown out" : "In the night, the aliens took"}</div><div class="big pop">${esc(nameOf(G, x.out))}</div>
+    <img src="${s.img}?v=276" alt="${s.one}" width="700" height="700"><div class="big pop" style="animation-delay:1.2s">${k === "vote" ? "who was" : "They were"} ${x.side === "alien" ? `<span class="g">an alien!</span>` : "a human."}</div>
+    ${k === "vote" ? tallyHtml(x) : ""}</div>`;
+}
+const tallyHtml = x => { const t = x.tally || {}, ps = Object.keys(t).sort((a, b) => t[b] - t[a]); return ps.length ? `<p class="hint">Votes: ${ps.map(p => `${esc(nameOf(S.G, p))} ${t[p]}`).join(" · ")}</p>` : ""; };
+function overStage() {
+  const G = S.G, sides = G.sides || {}, hw = G.winner === "humans", tasks = G.tasks || {};
+  // What ended it: the last vote, or the last night
+  const ds = Object.keys(G.log || {}).map(Number).sort((a, b) => b - a), L = ds.length ? G.log[ds[0]] : {}, last = L.night || L.vote, how = L.night ? "taken in the night" : "thrown out";
+  const lastLine = last && last.out ? `<p class="lead pop">${esc(nameOf(G, last.out))} was ${how}: ${last.side === "alien" ? `<b class="g">${hw ? "the last alien!" : "an alien"}</b>` : "a human."}</p>` : "";
+  return `<div class="stage">${lastLine}<img src="img/ali-${hw ? "human" : "alien"}.webp?v=276" alt="" width="700" height="700" style="width:clamp(140px,14vw,300px);height:auto">
+    <div class="big">${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</div>
+    <p class="lead">${hw ? "Every alien has been found out." : "There are as many aliens as humans left. Earth is theirs."}</p>
+    <div class="sides">${seatIds(G).map(p => `<span class="${sides[p] === "alien" ? "alien" : ""}">${sides[p] === "alien" ? "👽" : "🧑"} ${esc(nameOf(G, p))}</span>`).join("")}</div>
+    <div class="recap">${Object.keys(tasks).sort((a, b) => a - b).map(k => `<div><b>Day ${k} ${TASK[tasks[k].type] ? TASK[tasks[k].type].ic : ""}</b> Humans: “${esc(tasks[k].human)}” · <span class="g">Aliens: “${esc(tasks[k].alien)}”</span></div>`).join("")}</div></div>`;
+}
+// The table on the right: who's in, who's out (and which side they were), who's chosen, who's done
+function side() {
+  const G = S.G, ids = seatIds(G), n = ids.length, ph = G.phase, run = G.status === "running";
+  const done = new Set(ph === "pick" && isHost() ? pickedNow() : ph === "vote" && isHost() ? votedNow() : ph === "task" ? (G.answered || []) : []);
+  const seats = ids.map((p, i) => { const [x, y] = seatXY(i, n, n > 9 ? 40 : 38), o = (G.dead || {})[p], ch = run && ph === "task" && (G.chosen || []).includes(p);
+    const sub = !run ? "" : o ? (o.side === "alien" ? "👽 alien" : o.how === "taken" ? "🛸 taken" : "🧑 human") : done.has(p) ? "✔" : ch ? "on task" : "";
+    return `<div class="seat ${o ? `out ${o.side}` : ""} ${ch ? "chosen" : ""} ${done.has(p) ? "done" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${esc(nameOf(G, p))}${sub ? `<small>${sub}</small>` : ""}</div>`; }).join("");
+  return `<div class="table">${seats}<div class="mid"><img src="img/ali-icon-512.png?v=276" alt="" width="512" height="512" style="width:80%;height:auto;border-radius:50%;opacity:.9;box-shadow:0 0 30px rgba(63,242,200,.35)"></div></div>`;
+}
+// The host arranges the seats to match the room (clockwise from the top), before starting
+function seatsCard() {
+  const G = S.G;
+  if (!isHost() || G.status !== "lobby" || (G.seats || []).length < 2) return "";
+  return `<div style="display:grid;gap:.4em;justify-items:center;width:100%"><span class="hint">🪑 <b>Seats, clockwise from the top</b>: match them to the room with ◀ ▶.</span>
+    <div class="row seat-row">${G.seats.map((x, i) => `<span class="seat-chip"><button class="tb" data-act="seat-move" data-i="${i}" data-d="-1" aria-label="Move ${esc(x.name)} back" ${i ? "" : "disabled"}>◀</button><b>${i + 1}. ${esc(x.name)}</b><button class="tb" data-act="seat-move" data-i="${i}" data-d="1" aria-label="Move ${esc(x.name)} on" ${i < G.seats.length - 1 ? "" : "disabled"}>▶</button></span>`).join("")}</div></div>`;
+}
+function controls() {
+  const G = S.G, ph = G.phase, n = (G.seats || []).length, m = minsOf(G);
+  if (G.status === "lobby" || G.status === "deal") {
+    const opt = (k, xs, label) => `<label>${label}<span class="row">${xs.map(x => `<button class="btn small" data-act="mins" data-k="${k}" data-v="${x}" aria-pressed="${m[k] === x}">${x}</button>`).join("")}</span></label>`;
+    return `<div class="mins">${opt("pick", [1, 2, 3], "👉 Picking")}${opt("task", [1, 2, 3], "📝 The task")}${opt("talk", [3, 4, 6], "📺 Talking")}${opt("vote", [1, 2], "🗳️ Vote")}${opt("night", [1, 2], "🌙 Night")}</div><span class="hint">minutes</span>
+      ${n ? `<details><summary class="hint">Remove a player</summary><div class="row">${G.seats.map(s => `<button class="btn small" data-act="kick" data-pid="${s.id}">✕ ${esc(s.name)}</button>`).join("")}</div></details>` : ""}
+      <button class="btn primary" data-act="deal" ${n < MIN_P || n > MAX_P || G.status === "deal" ? "disabled" : ""}>🛸 Start the game (${n} players)</button>`;
+  }
+  if (G.status === "over") return `<button class="btn primary" data-act="again">🔁 New game${G.next ? " (players have been invited)" : ""}</button><a class="btn" href="aliens-home.html">Done</a>`;
+  const clock = ["pick", "task", "show", "vote", "night"].includes(ph);
+  const v = outLine(G, G.day, "vote"), nt = outLine(G, G.day - 1, "night");
+  return `${clock ? `<button class="btn" data-act="pause">${G.paused != null ? "▶️ Resume" : "⏸ Pause"}</button><button class="btn" data-act="plus">+1 min</button>` : ""}
+    ${ph === "role" ? `<button class="btn primary" data-act="to" data-ph="pick">☀️ Start day ${G.day}</button>` : ""}
+    ${ph === "pick" ? `<button class="btn primary" data-act="next">📝 Start the task</button>` : ""}
+    ${ph === "task" ? `<button class="btn ${(G.answered || []).length >= (G.chosen || []).length ? "primary" : ""}" data-act="next">📺 Show the answers</button>` : ""}
+    ${ph === "show" ? `<button class="btn primary" data-act="next">🗳️ Go to the vote</button>` : ""}
+    ${ph === "vote" ? `<button class="btn primary" data-act="next">⚖️ Count the votes</button>` : ""}
+    ${ph === "verdict" && v ? `<button class="btn primary" data-act="night">🌙 Night falls</button>` : ""}
+    ${ph === "night" ? `<button class="btn" data-act="next">🌅 Morning</button>` : ""}
+    ${ph === "dawn" && nt ? `<button class="btn primary" data-act="to" data-ph="pick">☀️ Day ${G.day}</button>` : ""}
+    ${clock ? `<span class="hint">${{ pick: "When the time's up, the task starts.", task: "It moves on when everyone's done, or the time's up.", show: "When the time's up, it's the vote.", vote: "It counts when everyone's voted, or the time's up.", night: "Morning comes when everyone's tapped, or the time's up." }[ph]}</span>` : ""}`;
+}
+
+/* ---------- The music (public domain, CC0: see audio/aliens/CREDITS.md) ---------- */
+const TRACKS = { lobby: ["lobby", "Observing The Star"], role: ["role", "Deep Space Array"], day: ["day", "Space Flight"], talk: ["talk", "I swear I saw it"],
+  vote: ["vote", "Net Infiltration"], night: ["night", "Derelict Spaceship"], "humans-win": ["humans-win", "Off to the Stars"], "aliens-win": ["aliens-win", "Alien Invasion Track"] };
+let music = null;
+function musicNow() {
+  music = music || gameMusic({ dir: "audio/aliens/", tracks: TRACKS, store: "ali", side: "right", accent: "#3ff2c8", once: ["humans-win", "aliens-win"], v: 276 });
+  const G = S.G;
+  const key = !G || G.status === "lobby" || G.status === "deal" ? "lobby" : G.status === "over" ? (G.winner === "humans" ? "humans-win" : "aliens-win")
+    : { role: "role", pick: "day", task: "day", show: "talk", vote: "vote", verdict: "vote", night: "night", dawn: "night" }[G.phase] || "lobby";
+  music.set(key, !!(G && G.paused != null));
+}
+
+/* ---------- The clock: the timer, and moving on when it runs out (or everyone's done) ---------- */
+function tick() {
+  const G = S.G; if (!G) return;
+  const t = $("timer"); if (t) { const ms = leftMs(G); t.textContent = (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", ms < 30000); }
+  if (!isHost() || G.status !== "running" || G.paused != null || S.busy || !NEXT[G.phase]) return;
+  const n = aliveIds(G).length, ph = G.phase;
+  const all = ph === "vote" ? votedNow().length >= n : ph === "night" ? (G.nightDone || 0) >= n : ph === "task" ? (G.chosen || []).length > 0 && (G.answered || []).length >= G.chosen.length : false;
+  if (all && G.ends && G.ends - Date.now() > 4000) { upd({ ends: Date.now() + 3000 }); return; }
+  if (G.ends && Date.now() >= G.ends) NEXT[ph]();
+}
+setInterval(tick, 250);
+
+/* ---------- Taps ---------- */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, G = S.G;
+  if (a === "new") return newGame(null);
+  if (!isHost()) return;
+  if (a === "mins") return upd({ [`mins.${b.dataset.k}`]: +b.dataset.v });
+  if (a === "kick") { if (!confirm(`Remove ${nameOf(G, b.dataset.pid)}?`)) return; const uids = { ...G.uids }; delete uids[b.dataset.pid]; return upd({ seats: G.seats.filter(s => s.id !== b.dataset.pid), uids }); }
+  if (a === "seat-move") { const seats = G.seats.slice(), i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= seats.length) return; [seats[i], seats[j]] = [seats[j], seats[i]]; return upd({ seats }); }
+  if (a === "deal") return upd({ status: "deal", err: null });
+  if (a === "to" && b.dataset.ph === "pick") return timed("pick", "pick");
+  if (a === "next" && NEXT[G.phase]) return NEXT[G.phase]();
+  if (a === "night") return timed("night", "night");
+  if (a === "pause") return pause();
+  if (a === "plus") return addMin();
+  if (a === "again") return newGame(G);
+});
+let still; document.addEventListener("mousemove", () => { document.body.classList.add("moving"); clearTimeout(still); still = setTimeout(() => document.body.classList.remove("moving"), 2500); });
+start();
+</script>
+</body>
+</html>

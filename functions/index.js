@@ -4,12 +4,14 @@ const admin = require("firebase-admin");
 const lib = require("./lib");
 const esp = require("./esp");
 const imp = require("./imp");
+const ali = require("./ali");
 
 admin.initializeApp();
 const db = admin.firestore();
 // In the local emulator, notifications are written to pushtest/ instead of being sent
 esp.init(db);
 imp.init(db);
+ali.init(db);
 lib.init(db, process.env.FUNCTIONS_EMULATOR === "true" ? async (sub, payload) => { await db.collection("pushtest").add({ endpoint: sub.endpoint, ...payload, at: Date.now() }); } : undefined);
 
 const R = functions.region("europe-west2");
@@ -18,7 +20,7 @@ const doc = path => R.firestore.document(path);
 // Every 5 minutes: dawn, nominations open, voting closing, the execution, night actions, the end
 exports.tick = R.pubsub.schedule("every 5 minutes").onRun(() => lib.tick(Date.now()));
 // Every 6 hours: delete games that ended 30 days ago (see lib.js)
-exports.cleanup = R.pubsub.schedule("every 6 hours").onRun(async () => { await lib.cleanup(Date.now()); await esp.cleanup(Date.now()); await imp.cleanup(Date.now()); });
+exports.cleanup = R.pubsub.schedule("every 6 hours").onRun(async () => { await lib.cleanup(Date.now()); await esp.cleanup(Date.now()); await imp.cleanup(Date.now()); await ali.cleanup(Date.now()); });
 // The Storyteller deleted a game: remove everything in it
 exports.onGameUpdate = doc("games/{gid}").onUpdate((ch, c) => lib.onGameUpdate(c.params.gid, ch.before.data(), ch.after.data()));
 // A welcome as soon as a device turns notifications on
@@ -45,3 +47,9 @@ exports.espUpdate = doc("esp/{gid}").onUpdate((ch, c) => esp.onUpdate(c.params.g
 // The Imposter: seating, and the host moving the game on (dealing each round, scoring the votes)
 exports.impJoin = doc("imp/{gid}/joins/{uid}").onWrite((ch, c) => ch.after.exists && !ch.after.data().refused ? imp.onJoin(c.params.gid, c.params.uid, ch.after.data()) : null);
 exports.impUpdate = doc("imp/{gid}").onUpdate((ch, c) => imp.onUpdate(c.params.gid, ch.before.data(), ch.after.data()));
+
+// Alien Infiltrators: seating, the host moving the game on (dealing, the day's task, the vote, the night), answers and night taps
+exports.aliJoin = doc("ali/{gid}/joins/{uid}").onWrite((ch, c) => ch.after.exists && !ch.after.data().refused ? ali.onJoin(c.params.gid, c.params.uid, ch.after.data()) : null);
+exports.aliUpdate = doc("ali/{gid}").onUpdate((ch, c) => ali.onUpdate(c.params.gid, ch.before.data(), ch.after.data()));
+exports.aliAnswer = doc("ali/{gid}/answers/{pid}").onWrite((ch, c) => ch.after.exists ? ali.onAnswer(c.params.gid, c.params.pid, ch.after.data()) : null);
+exports.aliNight = doc("ali/{gid}/night/{pid}").onWrite((ch, c) => ch.after.exists ? ali.onNight(c.params.gid, c.params.pid, ch.after.data()) : null);

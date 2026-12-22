@@ -1,0 +1,69 @@
+/* Alien Infiltrators: deep space, gunmetal and teal (from the artwork), shared by the phones and the TV */
+:root { --bg: #05051a; --panel: #0d0e2b; --line: #262a5c; --fg: #eef1ff; --muted: #a3a9d6; --green: #3ff2c8; --green-d: #145a4c; --blue: #9cc4ff; --red: #ff5a6e; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; color: var(--fg); font-family: "Exo 2", "Segoe UI", system-ui, sans-serif; font-size: 18px; line-height: 1.4; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(1.5px 1.5px at 12% 18%, #fff8 50%, transparent 51%), radial-gradient(1.5px 1.5px at 72% 12%, #fff8 50%, transparent 51%),
+    radial-gradient(2px 2px at 40% 60%, #fff6 50%, transparent 51%), radial-gradient(1.5px 1.5px at 88% 70%, #fff8 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 25% 85%, #fff6 50%, transparent 51%), radial-gradient(ellipse at 50% -10%, #1f1a5a 0%, var(--bg) 60%) fixed;
+  background-color: var(--bg); background-size: 400px 400px, 400px 400px, 400px 400px, 400px 400px, 400px 400px, 100% 100%; }
+body.night { background-color: #020208; }
+h1, h2, h3, .fun { font-family: "Orbitron", "Exo 2", sans-serif; font-weight: 700; margin: 0; letter-spacing: .04em; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.1rem; text-transform: uppercase; }
+.g { color: var(--green); }
+p { margin: 0; }
+a { color: var(--green); }
+.wrap { width: min(560px, 100%); margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+.card { background: linear-gradient(180deg, rgba(20, 22, 60, .92), rgba(10, 11, 34, .92)); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+.card.alert { border-color: var(--green); box-shadow: 0 0 0 1px var(--green-d) inset, 0 0 22px rgba(63, 242, 200, .18); }
+.card.dead { border-color: #555; opacity: .9; }
+.hint { color: var(--muted); font-size: .95rem; }
+.bad { color: var(--red); font-weight: 700; }
+.good { color: var(--green); font-weight: 700; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.btn { font: inherit; font-weight: 700; font-size: 1.05rem; color: var(--fg); background: #15183f; border: 1px solid #343a7a; border-radius: 12px; padding: 12px 16px; cursor: pointer; min-height: 48px; }
+.btn:hover { border-color: var(--blue); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: linear-gradient(180deg, #7dffe0, #14b894); border-color: #7dffe0; color: #04231d; }
+.btn.small { min-height: 36px; padding: 6px 12px; font-size: .95rem; }
+.btn.block { width: 100%; }
+.btn[aria-pressed="true"] { border-color: var(--green); background: #0f3a35; box-shadow: 0 0 12px rgba(63, 242, 200, .35); }
+input, textarea { font: inherit; font-size: 1.1rem; color: var(--fg); background: #090a24; border: 1px solid #343a7a; border-radius: 12px; padding: 12px 14px; min-height: 48px; width: 100%; }
+textarea { min-height: 110px; resize: vertical; }
+input:focus, textarea:focus { outline: none; border-color: var(--green); }
+.timer { font-family: "Orbitron", monospace; font-size: 1.5rem; font-weight: 700; }
+.timer.low { color: var(--red); }
+footer { color: var(--muted); font-size: .8rem; text-align: center; }
+footer a { color: var(--muted); }
+.wordmark { display: block; height: auto; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .7)); }
+.emblem { display: block; width: min(260px, 70vw); height: auto; margin: 0 auto; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .7)); }
+.emblem.small { width: min(150px, 40vw); }
+/* Seats round a table */
+.table { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #15183f 0%, #0b0c2a 60%, transparent 61%), radial-gradient(circle, transparent 59%, rgba(63, 242, 200, .35) 60%, transparent 63%); }
+.table .seat { position: absolute; transform: translate(-50%, -50%); width: 24%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; text-align: center; padding: 4px;
+  background: #15183f; border: 3px solid #3b417f; color: var(--fg); font: 700 .86rem/1.05 "Exo 2", sans-serif; overflow: hidden; word-break: break-word; }
+.table button.seat { cursor: pointer; }
+.table .seat small { display: block; font-size: .7rem; font-weight: 600; color: var(--muted); }
+.table .seat.me { border-style: dashed; border-color: var(--blue); }
+.table .seat.chosen { border-color: var(--blue); box-shadow: 0 0 16px rgba(156, 196, 255, .5); }
+.table .seat[aria-pressed="true"] { border-color: var(--green); background: #0f3a35; box-shadow: 0 0 16px rgba(63, 242, 200, .6); }
+.table .seat.out { opacity: .45; border-style: dotted; text-decoration: line-through; }
+.table .seat.out.alien { opacity: .8; border-color: var(--green); text-decoration: none; }
+.table .seat.ally { border-color: var(--green); }
+.table .mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46%; display: grid; gap: 6px; justify-items: center; text-align: center; }
+/* The opinion scale */
+.scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.scale .col { display: grid; gap: 6px; align-content: start; text-align: center; padding: 8px; border-radius: 12px; background: rgba(13, 14, 43, .8); border: 1px solid var(--line); min-height: 6em; }
+.scale .col b { font-family: "Orbitron", sans-serif; font-size: .8em; color: var(--muted); }
+.scale .col span { font-weight: 800; background: #15183f; border: 2px solid var(--blue); border-radius: 99px; padding: .2em .6em; }
+/* Answers and drawings */
+.answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.answers .a { display: grid; gap: 6px; padding: 12px; border-radius: 14px; background: rgba(13, 14, 43, .9); border: 1px solid var(--line); text-align: center; }
+.answers .a .who { font-family: "Orbitron", sans-serif; font-weight: 700; color: var(--blue); }
+.answers .a .txt { font-size: 1.25em; font-weight: 700; overflow-wrap: anywhere; }
+.answers .a img { width: 100%; height: auto; border-radius: 10px; background: #fff; }
+.answers .a .none { color: var(--muted); font-style: italic; }
+.prompt { font-family: "Orbitron", sans-serif; font-weight: 700; font-size: 1.3rem; text-align: center; line-height: 1.3; }

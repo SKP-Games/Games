@@ -331,5 +331,65 @@ service cloud.firestore {
           && !(pid in request.resource.data.picks);
       }
     }
+
+    // Alien Infiltrators: the TV is the host. It moves the game on; the server deals the sides, the tasks and counts the votes.
+    // Nobody's device, the TV's included, can read the sides (ali/{gid}/srv is the server's alone) until the game ends.
+    match /ali/{gid} {
+      function A() { return get(/databases/$(db)/documents/ali/$(gid)).data; }
+      function mine(pid) { return signedIn() && A().uids.get(pid, '') == request.auth.uid; }
+      function aliHost() { return signedIn() && A().host == request.auth.uid; }
+      function living(pid) { return !(pid in A().get('dead', {})); }
+      function now(ph) { return A().status == 'running' && A().phase == ph; }
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid && request.resource.data.code == gid
+        && request.resource.data.status == 'lobby' && request.resource.data.seats.size() == 0 && request.resource.data.uids.size() == 0;
+      allow update: if signedIn() && resource.data.host == request.auth.uid && request.resource.data.host == resource.data.host
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase', 'ends', 'paused', 'mins', 'deleteReq', 'status', 'seats', 'uids', 'err', 'next'])
+        // In the lobby the host may only take people out, or reorder the seats
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['seats', 'uids'])
+          || (resource.data.status == 'lobby' && request.resource.data.seats.size() <= resource.data.seats.size() && request.resource.data.uids.size() <= resource.data.uids.size()))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']) || (resource.data.status == 'lobby' && request.resource.data.status == 'deal'))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phase']) || (resource.data.status == 'running'
+          && request.resource.data.phase in ['role', 'pick', 'task', 'show', 'vote', 'verdict', 'night', 'dawn']));
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+      match /joins/{uid} {
+        allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['name', 'at']) && str(request.resource.data.name, 20);
+        allow get: if signedIn() && (request.auth.uid == uid || aliHost());
+      }
+      // A player's side (and, for an alien, the others), and their task if they're chosen: only them
+      match /secret/{pid} {
+        allow get: if mine(pid);
+      }
+      // Who should do today's task: up to 3 players. The TV counts them; the server picks the top 3.
+      match /picks/{pid} {
+        allow get: if mine(pid) || aliHost();
+        allow list: if aliHost();
+        allow create, update: if mine(pid) && living(pid) && now('pick') && request.resource.data.keys().hasOnly(['picks', 'd', 'at'])
+          && request.resource.data.d == A().day && request.resource.data.picks is list && request.resource.data.picks.size() >= 1 && request.resource.data.picks.size() <= 3;
+      }
+      // A chosen player's answer (a drawing is a picture, as text): only them, and the server
+      match /answers/{pid} {
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && living(pid) && now('task') && pid in A().chosen && request.resource.data.keys().hasOnly(['a', 'd', 'at'])
+          && request.resource.data.d == A().day && request.resource.data.a is string && request.resource.data.a.size() <= 400000;
+      }
+      // The day's answers, put on the screen by the server
+      match /days/{d} {
+        allow get: if signedIn();
+      }
+      // The vote: who's an alien. The TV counts them; the server throws out the most voted.
+      match /votes/{pid} {
+        allow get: if mine(pid) || aliHost();
+        allow list: if aliHost();
+        allow create, update: if mine(pid) && living(pid) && now('vote') && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
+          && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of != pid;
+      }
+      // The night: everyone taps someone, so nobody can tell who the aliens are. Only the server sees them (and counts the aliens').
+      match /night/{pid} {
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && living(pid) && now('night') && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
+          && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of != pid;
+      }
+    }
   }
 }
