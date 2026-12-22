@@ -209,7 +209,7 @@ To test locally: `firebase emulators:start --only firestore,auth,functions --pro
 
 - Each day the TV names a task (an opinion, some writing or a drawing). Everyone picks up to 3 players to do it. The aliens get a slightly different version of the task, which can give them away.
 - The answers go up on the TV with the humans' version. Then everyone votes out who they think is an alien, and the TV shows which side they were on.
-- Once a game, each alien can sabotage a task, set up during the pick: cover an alien (they get the humans' version) or frame a human (they get the aliens'). It's only used up if that player is chosen, and is shown at the end.
+- Once a game, each alien can sabotage a task: cover an alien (they get the humans' version) or frame a human (they get the aliens'). It's set before the day's pick (before day 1, at night or in the morning), so it's a guess: it's used up even if that player isn't chosen. All sabotages are shown at the end.
 - At night everyone taps someone, so nobody can tell who's an alien; only the aliens' taps count. The TV shows who was taken.
 - The server (`functions/ali.js`) deals the sides and tasks and counts everything, so no screen or phone can see who the aliens are. Games are in the `ali` collection and are deleted after 7 days.
 - The artwork is the game's own logo (`img/ali-*`). The music is public domain (CC0), credited in `audio/aliens/CREDITS.md`.

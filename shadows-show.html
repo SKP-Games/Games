@@ -7,21 +7,21 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: TV screen</title>
-<script>window.APP_V = 277;</script>
-<script src="update.js?v=277"></script>
+<script>window.APP_V = 278;</script>
+<script src="update.js?v=278"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="daily.js?v=277"></script>
-<script src="shadows.js?v=277"></script>
-<script src="xmas-words.js?v=277"></script>
-<script src="xmas.js?v=277"></script>
-<script src="music.js?v=277"></script>
+<script src="daily.js?v=278"></script>
+<script src="shadows.js?v=278"></script>
+<script src="xmas-words.js?v=278"></script>
+<script src="xmas.js?v=278"></script>
+<script src="music.js?v=278"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=277">
-<link rel="stylesheet" href="shadows.css?v=277">
-<link rel="stylesheet" href="xmas.css?v=277">
+<link rel="stylesheet" href="daily.css?v=278">
+<link rel="stylesheet" href="shadows.css?v=278">
+<link rel="stylesheet" href="xmas.css?v=278">
 <style>
 /* The TV screen: shared in Zoom, so big, bold and readable from a little window */
 html, body { height: 100%; }
@@ -120,7 +120,7 @@ function render() {
   const where = LIVE_WHERE[step] ? `<div class="where">${WHERE[LIVE_WHERE[step]]}</div>` : "";
   const [ic, name] = LIVE_STEP[step] || ["", ""];
   document.body.classList.toggle("night", step === "night");
-  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=277" alt="The Shadows" width="544" height="150"><span class="day">${esc(G.name || "")}${d ? ` · Day ${d}` : ""}</span></div>
+  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=278" alt="The Shadows" width="544" height="150"><span class="day">${esc(G.name || "")}${d ? ` · Day ${d}` : ""}</span></div>
     <div class="stage">${stage(step, d, t, L, ic, name, clock, where)}</div>
     <div>${step === "lobby" ? "" : castleRow()}</div>`;
   musicNow(step, L);
@@ -130,7 +130,7 @@ function pickScreen() {
   const app = $("#app");
   if (app.querySelector("#codeIn")) return;
   let mine = []; try { mine = (JSON.parse(localStorage.getItem("shd-host-games")) || []).filter(g => g && g.gid).slice(0, 6); } catch (e) {}
-  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=277" alt="The Shadows" width="544" height="150"><span class="day">📺 TV screen</span></div>
+  app.innerHTML = `<div class="show-top"><img src="img/title-the-shadows.webp?v=278" alt="The Shadows" width="544" height="150"><span class="day">📺 TV screen</span></div>
     <div class="stage"><div class="pick"><h1>Which game?</h1><p>Type the game code from the host's 🎥 Live tab. This TV remembers it for next time.</p>
       <input class="code-in" id="codeIn" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code">
       <p class="warn" id="codeErr" hidden>The code has 6 letters and numbers.</p>
@@ -155,7 +155,7 @@ const XMAS_TRACKS = { lobby: ["lobby", "Cheerful Christmas Time"], breakfast: ["
 const MUSIC = window.XMAS_PAGE ? { dir: "audio/xmas/", tracks: XMAS_TRACKS, accent: "#e2b864" } : { dir: "audio/shadows/", tracks: SHD_TRACKS, accent: "#c9a26a" };
 let music = null;
 function musicNow(step, L) {
-  music = music || gameMusic({ ...MUSIC, store: "shd", side: "right", dim: true, once: ["guests-win", "shadows-win"], v: 277 });
+  music = music || gameMusic({ ...MUSIC, store: "shd", side: "right", dim: true, once: ["guests-win", "shadows-win"], v: 278 });
   const end = gated.end;
   const key = step === "over" ? (end ? (end.winner === "guests" ? "guests-win" : "shadows-win") : "vote")
     : { lobby: "lobby", explain: "lobby", breakfast: "breakfast", task: "task", roam: "task", table: "table", vote: "vote", count: "vote", verdict: "vote", reveal: "vote", night: "night" }[step] || "lobby";

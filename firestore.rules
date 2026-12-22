@@ -384,12 +384,12 @@ service cloud.firestore {
         allow create, update: if mine(pid) && living(pid) && now('vote') && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
           && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of != pid;
       }
-      // An alien's sabotage, once a game, set up while the group picks (of: the player; '' to take it back). Anyone may write one, so
-      // writing one gives nothing away; the server only counts the aliens'.
+      // An alien's sabotage, once a game, set up before the day's pick: before day 1, at night (for the next day) or in the morning
+      // (of: the player; '' to take it back). Anyone may write one, so writing one gives nothing away; the server only counts the aliens'.
       match /sabo/{pid} {
         allow get: if mine(pid);
-        allow create, update: if mine(pid) && living(pid) && now('pick') && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
-          && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of.size() <= 8;
+        allow create, update: if mine(pid) && living(pid) && (now('role') || now('night') || now('dawn')) && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
+          && request.resource.data.d == A().day + (A().phase == 'night' ? 1 : 0) && request.resource.data.of is string && request.resource.data.of.size() <= 8;
       }
       // The night: everyone taps someone, so nobody can tell who the aliens are. Only the server sees them (and counts the aliens').
       match /night/{pid} {
