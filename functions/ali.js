@@ -128,7 +128,7 @@ async function onJoin(gid, uid, j) {
 }
 
 // At the end: every day's task, both versions, for the screen
-const revealTasks = grim => Object.fromEntries(Object.entries(grim.tasks || {}).map(([d, t]) => [d, { type: t.type, human: TASKS[t.type][t.i][0], alien: TASKS[t.type][t.i][1] }]));
+const revealTasks = grim => Object.fromEntries(Object.entries(grim.tasks || {}).map(([d, t]) => [d, { type: t.type, human: TASKS[t.type][t.i][0], alien: TASKS[t.type][t.i][1], sabo: (grim.sabo || {})[d] || [] }]));
 
 /* ---------- Dealing the sides ---------- */
 async function deal(gid, G) {
@@ -139,7 +139,7 @@ async function deal(gid, G) {
   const t = pickTask({}, null);
   const b = db.batch();
   b.set(grimRef(gid), { sides, used: { [t.type]: [t.i] }, tasks: { 1: t } });
-  for (const p of seats) b.set(secretRef(gid, p), aliens.includes(p) ? { side: "alien", allies: aliens.filter(q => q !== p) } : { side: "human" });
+  for (const p of seats) b.set(secretRef(gid, p), aliens.includes(p) ? { side: "alien", allies: aliens.filter(q => q !== p), saboLog: [] } : { side: "human" });
   b.update(ref, { status: "running", phase: "role", day: 1, aliens: aliens.length, taskType: t.type, chosen: [], answered: [], dead: {}, nightDone: 0, err: null, ends: null, paused: null, dealt: Date.now() });
   await b.commit();
 }
@@ -153,10 +153,21 @@ async function chooseTask(gid, G) {
   // The most-picked 3 (or fewer, with fewer players left); if nobody picked, chosen at random
   let chosen = ranked(tally).slice(0, Math.min(CHOSEN, live.length));
   if (!chosen.length) chosen = shuffle(live).slice(0, Math.min(CHOSEN, live.length));
-  const [human, alien] = TASKS[t.type][t.i];
+  const [human, alien] = TASKS[t.type][t.i], sides = grim.sides;
+  // Sabotage: each alien, once a game, can swap a chosen player's version: cover an alien (the humans' version) or frame a human (the aliens').
+  // It's only used up if the player it's on is chosen. Two on the same player: the first one counts.
+  const used = { ...(grim.saboUsed || {}) }, flip = {}, today = [];
+  const ss = await db.collection(`ali/${gid}/sabo`).get(), arms = [];
+  ss.forEach(x => { const v = x.data(); if (v.d === d && live.includes(x.id) && sides[x.id] === "alien" && !used[x.id] && v.of && chosen.includes(v.of)) arms.push({ by: x.id, of: v.of, at: v.at || 0 }); });
+  for (const a of arms.sort((x, y) => x.at - y.at)) { if (flip[a.of]) continue; flip[a.of] = a.by; used[a.by] = d; today.push({ by: a.by, of: a.of, kind: sides[a.of] === "alien" ? "cover" : "frame" }); }
+  const versionOf = p => (sides[p] === "alien") !== !!flip[p] ? alien : human;
   const b = db.batch();
-  for (const p of chosen) b.set(secretRef(gid, p), { task: { d, type: t.type, prompt: grim.sides[p] === "alien" ? alien : human } }, { merge: true });
-  b.set(grimRef(gid), { chosenOn: { [d]: Date.now() } }, { merge: true });
+  for (const p of chosen) b.set(secretRef(gid, p), { task: { d, type: t.type, prompt: versionOf(p), ...(sides[p] === "alien" && flip[p] ? { covered: true } : {}) } }, { merge: true });
+  if (today.length) {
+    const log = Object.entries({ ...(grim.sabo || {}), [d]: today }).flatMap(([k, xs]) => xs.map(x => ({ ...x, d: +k })));
+    for (const a of live.filter(p => sides[p] === "alien")) b.set(secretRef(gid, a), { saboLog: log }, { mergeFields: ["saboLog"] });
+  }
+  b.set(grimRef(gid), { chosenOn: { [d]: Date.now() }, ...(today.length ? { saboUsed: used, sabo: { ...(grim.sabo || {}), [d]: today } } : {}) }, { merge: true });
   b.update(gref(gid), { chosen, answered: [], [`picked.${d}`]: tally });
   await b.commit();
 }
@@ -204,6 +215,18 @@ async function onNight(gid, pid, x) {
   b.update(gref(gid), { nightDone: done });
   await b.commit();
 }
+// An alien set up (or took back) their sabotage: the other aliens see it, so they can work together
+async function onSabo(gid, pid, x) {
+  const g = await gref(gid).get(); if (!g.exists) return;
+  const G = g.data(), d = G.day || 1; if (G.status !== "running" || G.phase !== "pick" || !x || x.d !== d) return;
+  const gs = await grimRef(gid).get(); if (!gs.exists) return;
+  const grim = gs.data(), sides = grim.sides, used = grim.saboUsed || {}, live = alive(G); if (sides[pid] !== "alien") return;
+  const ss = await db.collection(`ali/${gid}/sabo`).get(), arms = {};
+  ss.forEach(s => { const v = s.data(); if (v.d === d && v.of && live.includes(s.id) && sides[s.id] === "alien" && !used[s.id] && live.includes(v.of)) arms[s.id] = v.of; });
+  const b = db.batch();
+  for (const a of live.filter(p => sides[p] === "alien")) b.set(secretRef(gid, a), { saboArms: { d, arms } }, { mergeFields: ["saboArms"] });
+  await b.commit();
+}
 async function dawn(gid, G) {
   const d = G.day || 1; if (((G.log || {})[d] || {}).night) return;
   const live = alive(G), gs = await grimRef(gid).get(); if (!gs.exists) return;
@@ -245,4 +268,4 @@ async function cleanup(now = Date.now()) {
   return n;
 }
 
-module.exports = { init, onJoin, onUpdate, onAnswer, onNight, deal, chooseTask, showAnswers, verdict, dawn, winner, expired, cleanup, TASKS, TYPES, OPINIONS, aliensFor, MIN_P, MAX_P };
+module.exports = { init, onJoin, onUpdate, onAnswer, onNight, onSabo, deal, chooseTask, showAnswers, verdict, dawn, winner, expired, cleanup, TASKS, TYPES, OPINIONS, aliensFor, MIN_P, MAX_P };

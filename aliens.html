@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/ali-icon-64.png">
 <link rel="apple-touch-icon" href="img/ali-icon-180.png">
 <title>Alien Infiltrators</title>
-<script>window.APP_V = 276;</script>
-<script src="update.js?v=276"></script>
+<script>window.APP_V = 277;</script>
+<script src="update.js?v=277"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="aliens.css?v=276">
+<link rel="stylesheet" href="aliens.css?v=277">
 <style>
 /* The phone: your secret side, your picks, your task, your vote, and your tap in the night */
 .brand { display: flex; align-items: center; gap: 10px; }
@@ -36,8 +36,8 @@
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
-<script src="vendor/firebase.js?v=276"></script>
-<script src="aliens.js?v=276"></script>
+<script src="vendor/firebase.js?v=277"></script>
+<script src="aliens.js?v=277"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -69,7 +69,7 @@ function seated() {
   LS.set("ali-game", S.gid);
   const on = (k, f) => mySubs.push(FB.onSnapshot(aref(S.gid, k, pid), s => { f(s.exists() ? s.data() : null); render(); }, () => {}));
   on("secret", x => { const first = !S.sec && x && x.side; S.sec = x; if (first && !LS.get(`ali-seen-${S.gid}`)) S.showSide = true; });
-  on("picks", x => S.pick = x); on("answers", x => S.ans = x); on("votes", x => S.vote = x); on("night", x => S.night = x);
+  on("picks", x => S.pick = x); on("answers", x => S.ans = x); on("votes", x => S.vote = x); on("night", x => S.night = x); on("sabo", x => S.sabo = x);
 }
 async function join(name) {
   name = String(name || "").trim().slice(0, 20);
@@ -87,7 +87,7 @@ function render() {
   if (keep && $(keep[0])) { $(keep[0]).value = keep[1]; $(keep[0]).focus(); try { $(keep[0]).setSelectionRange(keep[2], keep[2]); } catch (e) {} }
   document.body.classList.toggle("night", !!(S.G && S.G.phase === "night"));
 }
-const head = () => `<div class="brand"><h1><img class="wordmark" src="img/ali-title.webp?v=276" alt="Alien Infiltrators" width="537" height="150" style="width:min(220px,58vw)"></h1>
+const head = () => `<div class="brand"><h1><img class="wordmark" src="img/ali-title.webp?v=277" alt="Alien Infiltrators" width="537" height="150" style="width:min(220px,58vw)"></h1>
   ${S.pid && S.G && S.G.status === "running" ? `<button class="btn small" data-act="side" aria-label="My side">👁️</button><button class="btn small" data-act="cover" aria-label="Cover the screen">🙈</button>` : ""}</div>`;
 function draw() {
   const app = $("app"), G = S.G;
@@ -107,7 +107,7 @@ function draw() {
   if ($("pad")) padStart();
 }
 function joinForm(withCode) {
-  return `<img src="img/ali-logo.webp?v=276" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
+  return `<img src="img/ali-logo.webp?v=277" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
     <section class="card"><h2>Join a game</h2>
     ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b>${esc(S.gid)}</b></p>`}
     <input id="name" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${esc(LS.get("ali-name"))}">
@@ -130,9 +130,9 @@ function sideCard(full) {
   const s = S.sec, G = S.G;
   if (!s || !s.side) return `<section class="card"><p class="hint">Dealing your side…</p></section>`;
   const al = s.side === "alien", allies = s.allies || [];
-  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${SIDE[s.side].img}?v=276" alt="${SIDE[s.side].one}" width="700" height="700">
+  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${SIDE[s.side].img}?v=277" alt="${SIDE[s.side].one}" width="700" height="700">
     <h2>${al ? "👽 You're an alien" : "🧑 You're a human"}</h2>
-    <p>${al ? `You're disguised as a human. Blend in: your tasks will be a little different from the humans', so answer as a human would.${allies.length ? ` The other alien${allies.length > 1 ? "s" : ""}: <b class="g">${esc(names(G, allies))}</b>.` : " You're the only one."} Each night, you choose who to take.`
+    <p>${al ? `You're disguised as a human. Blend in: your tasks will be a little different from the humans', so answer as a human would.${allies.length ? ` The other alien${allies.length > 1 ? "s" : ""}: <b class="g">${esc(names(G, allies))}</b>.` : " You're the only one."} Each night, you choose who to take. And once a game, you can <b>sabotage</b> a task.`
       : "Some of the others are aliens in disguise. Watch the tasks: an alien's answer might not quite fit. Vote them out!"}</p>
     <button class="btn primary" data-act="side-ok">${full ? "Got it: hide it" : "Hide"}</button></section>`;
 }
@@ -172,7 +172,26 @@ function tableHtml(mode, chosen) {
 function pickCard() {
   const G = S.G, T = TASK[G.taskType] || {}, k = Math.min(CHOSEN, aliveIds(G).length), picks = (S.pick && S.pick.d === day() && S.pick.picks) || [];
   return `<section class="card"><h2>👉 Who does today's task?</h2><p>Today's task: <b>${T.ic || ""} ${esc(T.name || "")}</b>. ${esc(T.what || "")}</p>
-    ${tableHtml("pick", picks)}<p class="hint">Tap up to ${k} players (you can pick yourself). The most picked do the task. You can change your mind until the time's up.</p></section>`;
+    ${tableHtml("pick", picks)}<p class="hint">Tap up to ${k} players (you can pick yourself). The most picked do the task. You can change your mind until the time's up.</p></section>${saboCard()}`;
+}
+// The aliens' sabotage, once a game each: cover an alien (they get the humans' version) or frame a human (they get the aliens').
+// It's set up while the group picks, and only used up if that player is chosen.
+const saboWord = (x, G) => x.kind === "cover" ? `covered <b>${esc(nameOf(G, x.of))}</b>` : `framed <b>${esc(nameOf(G, x.of))}</b>`;
+function saboCard() {
+  const G = S.G, sec = S.sec || {}; if (sec.side !== "alien") return "";
+  const me = S.pid, log = sec.saboLog || [], mineUsed = log.find(x => x.by === me), allies = sec.allies || [], live = aliveIds(G);
+  const arms = sec.saboArms && sec.saboArms.d === day() ? sec.saboArms.arms || {} : {};
+  const theirs = allies.filter(a => live.includes(a) && arms[a] && !log.some(x => x.by === a)).map(a => `${esc(nameOf(G, a))} is ${allies.includes(arms[a]) || arms[a] === me ? "covering" : "framing"} <b>${esc(nameOf(G, arms[a]))}</b>`);
+  const past = log.map(x => `Day ${x.d}: ${x.by === me ? "you" : esc(nameOf(G, x.by))} ${saboWord(x, G)}`);
+  const foot = `${theirs.length ? `<p class="hint">🃏 Today: ${theirs.join("; ")}.</p>` : ""}${past.length ? `<p class="hint">Used: ${past.join(" · ")}.</p>` : ""}`;
+  if (mineUsed) return `<section class="card"><h2>🃏 Sabotage</h2><p class="hint">You've used yours.</p>${foot}</section>`;
+  const cur = S.sabo && S.sabo.d === day() ? S.sabo.of : "";
+  const btn = p => { const ours = p === me || allies.includes(p);
+    return `<button class="btn small" data-act="sabo" data-pid="${p}" aria-pressed="${cur === p}">${ours ? "🛡️ Cover" : "🎭 Frame"} ${p === me ? "me" : esc(nameOf(G, p))}</button>`; };
+  return `<section class="card alert"><h2>🃏 Your sabotage <span class="hint">(once a game)</span></h2>
+    <p class="hint"><b>Cover</b> an alien: if they're chosen, they get the humans' version. <b>Frame</b> a human: if they're chosen, they get the aliens' version (and don't know it). It's only used up if that player does the task.</p>
+    <div class="row">${live.map(btn).join("")}</div>
+    ${cur ? `<p class="good">Set: ${allies.includes(cur) || cur === me ? "covering" : "framing"} ${esc(cur === me ? "you" : nameOf(G, cur))}. <button class="btn small" data-act="sabo" data-pid="">Don't sabotage</button></p>` : ""}${foot}</section>`;
 }
 // Your task, if you were chosen: your version of it, and your answer
 function taskCard() {
@@ -193,7 +212,7 @@ function taskCard() {
     <button class="btn primary" data-act="send-draw">${mine ? "Send it again" : "Send my drawing"}</button>`;
   return `<section class="card alert"><h2>📝 Your task</h2>${body}
     ${done ? `<p class="good">✔ Sent. You can change it until the time's up.</p>` : ""}
-    <p class="hint">${S.sec.side === "alien" ? "You're an alien: the humans' version is a little different. Answer as a human would." : "Answer honestly: an alien's version is a little different."}</p></section>`;
+    <p class="hint">${t.covered ? "🃏 Sabotage! You've got the humans' version today. Answer like the humans will." : S.sec.side === "alien" ? "You're an alien: the humans' version is a little different. Answer as a human would." : "Answer honestly: an alien's version is a little different."}</p></section>`;
 }
 function voteCard() {
   const v = S.vote && S.vote.d === day() ? [S.vote.of] : [];
@@ -211,7 +230,7 @@ function nightCard() {
 }
 function over() {
   const G = S.G, hw = G.winner === "humans", mine = (G.sides || {})[S.pid], won = (mine === "alien") === !hw;
-  return `<section class="card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=276" alt="" width="700" height="700">
+  return `<section class="card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=277" alt="" width="700" height="700">
       <h1>${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</h1><p class="${won ? "good" : "hint"}">You were ${mine === "alien" ? "an alien" : "a human"}. ${won ? "Well done!" : "Better luck next time."}</p>
       <p class="hint">📺 Everyone's side is on the screen.</p>
       ${G.next ? `<a class="btn primary" href="aliens.html?g=${esc(G.next)}&auto=1${EMU ? "&emu=1" : ""}">🔁 Join the next game</a>` : ""}</section>`;
@@ -251,6 +270,7 @@ document.addEventListener("click", async e => {
     if (!picks.length) return;
     return save("picks", { picks });
   }
+  if (a === "sabo") return save("sabo", { of: b.dataset.pid });
   if (a === "vote") return save("votes", { of: b.dataset.pid });
   if (a === "night") return save("night", { of: b.dataset.pid });
   if (a === "opinion") return save("answers", { a: b.dataset.v });
