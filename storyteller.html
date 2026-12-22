@@ -113,7 +113,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=282) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=283) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -133,9 +133,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=282) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=283) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=282) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=283) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -316,12 +316,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 282;</script>
-<script src="update.js?v=282"></script>
-<script src="characters.js?v=282"></script>
+<script>window.APP_V = 283;</script>
+<script src="update.js?v=283"></script>
+<script src="characters.js?v=283"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=282"></script>
+<script src="net.js?v=283"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -368,20 +368,21 @@ function expected(n, roles) {
   if (roles.includes("Baron")) { c[0] -= 2; c[1] += 2; notes.push("Baron +2 Outsiders"); }
   if (roles.includes("Fang Gu")) { c[0] -= 1; c[1] += 1; notes.push("Fang Gu +1 Outsider"); }
   if (roles.includes("Vigormortis") && c[1] > 0) { c[0] += 1; c[1] -= 1; notes.push("Vigormortis −1 Outsider"); }
-  return { c, notes, godfather: roles.includes("Godfather") };
+  return { c, notes, godfather: roles.includes("Godfather"), hermit: roles.includes("Hermit") };
 }
 // Each team's count, and whether it matches. The Godfather allows one more or one fewer Outsider
 function teamCheck(n, roles) {
   const ex = expected(n, roles);
   const have = TEAMS.map(t => roles.filter(r => teamOf(r) === t).length);
   const gf = ex && ex.godfather && Math.abs(have[1] - ex.c[1]) === 1 && have[0] + have[1] === ex.c[0] + ex.c[1];
-  const ok = TEAMS.map((t, i) => !ex || have[i] === ex.c[i] || (gf && i < 2));
+  const hm = ex && ex.hermit && have[1] === ex.c[1] - 1 && have[0] === ex.c[0] + 1;   // the Hermit: −0 or −1 Outsider
+  const ok = TEAMS.map((t, i) => !ex || have[i] === ex.c[i] || ((gf || hm) && i < 2));
   return { ex, have, ok };
 }
 function countsHtml(n, roles) {
   const { ex, have, ok } = teamCheck(n, roles);
   return `<div class="counts">${TEAMS.map((t, i) => `<span class="count ${t}${ok[i] ? "" : " off"}">${have[i]}${ex ? " / " + ex.c[i] : ""} ${TEAM_LABEL[t]}</span>`).join("")}</div>
-    ${ex && (ex.notes.length || ex.godfather) ? `<p class="hint">${[...ex.notes, ex.godfather ? "Godfather ±1 Outsider" : ""].filter(Boolean).join(" · ")}</p>` : ""}`;
+    ${ex && (ex.notes.length || ex.godfather || ex.hermit) ? `<p class="hint">${[...ex.notes, ex.godfather ? "Godfather ±1 Outsider" : "", ex.hermit ? "Hermit −0 or −1 Outsider" : ""].filter(Boolean).join(" · ")}</p>` : ""}`;
 }
 const countsOk = (n, roles) => teamCheck(n, roles).ok.every(Boolean);
 
@@ -534,7 +535,7 @@ const listJoin = a => a.length <= 1 ? (a[0] || "") : a.slice(0, -1).join(", ") +
 const names = pids => listJoin(pids.map(nameOf));
 const pickOne = a => a.length ? a[rnd(a.length)] : "";
 const REM_CLS = { Poisoned: "", Drunk: "", Cursed: "", Mad: "", Dead: "", Safe: "safe", Protected: "safe", Master: "info", "Red herring": "info", Grandchild: "info", Twin: "info" };
-const REM_ALL = ["Poisoned", "Drunk", "Protected", "Safe", "Cursed", "Mad", "Master", "Red herring", "Grandchild", "Twin"];
+const REM_ALL = ["Poisoned", "Drunk", "Protected", "Safe", "Cursed", "Mad", "Master", "Red herring", "Grandchild", "Twin", "Host", "Preached"];
 
 // Good characters not in play, and not what the Drunk thinks they are
 function freeGood() {
@@ -661,9 +662,9 @@ const logHtml = () => S.log.length ? `<ol class="log">${S.log.map(l => `<li>${l}
 
 /* ---------- Nights ---------- */
 // First night wake order. MINION and DEMON are the evil team's info (7 or more players).
-const FIRST_NIGHT = ["TOLD", "TRAVEL", "Philosopher", "Barista", "Bureaucrat", "Thief", "Apprentice", "MINION", "Lunatic", "DEMON", "Sailor", "Courtier", "Poisoner", "Snake Charmer", "Godfather", "Devil's Advocate", "Evil Twin", "Witch", "Cerenovus", "Pukka", "Pixie", "Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Butler", "Grandmother", "Clockmaker", "Dreamer", "Seamstress", "Noble", "Spy", "Ogre", "Chambermaid", "Mathematician"];
+const FIRST_NIGHT = ["TOLD", "TRAVEL", "Philosopher", "Barista", "Bureaucrat", "Thief", "Apprentice", "MINION", "Lunatic", "DEMON", "Sailor", "Preacher", "Lleech", "Courtier", "Poisoner", "Snake Charmer", "Godfather", "Devil's Advocate", "Evil Twin", "Witch", "Cerenovus", "Pukka", "Pixie", "Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Butler", "Grandmother", "Clockmaker", "Dreamer", "Seamstress", "Noble", "Spy", "Ogre", "Chambermaid", "Mathematician"];
 // Every other night. TOLD wakes a player whose character changed, to tell them.
-const OTHER_NIGHTS = ["TOLD", "Philosopher", "Barista", "Bureaucrat", "Thief", "Bone Collector", "Poisoner", "Sailor", "Courtier", "Innkeeper", "Gambler", "Snake Charmer", "Monk", "Devil's Advocate", "Witch", "Cerenovus", "Pit-Hag", "Exorcist", "Lunatic", "Imp", "Zombuul", "Pukka", "Shabaloth", "Po", "Fang Gu", "No Dashii", "Vortox", "Vigormortis", "Moonchild", "Harlot", "Assassin", "Godfather", "Gossip", "Tinker", "Sage", "Professor", "Ravenkeeper", "Empath", "Fortune Teller", "Undertaker", "Dreamer", "Flowergirl", "Town Crier", "Oracle", "Seamstress", "Juggler", "Butler", "Spy", "Chambermaid", "Mathematician"];
+const OTHER_NIGHTS = ["TOLD", "Philosopher", "Barista", "Bureaucrat", "Thief", "Bone Collector", "Poisoner", "Sailor", "Preacher", "Courtier", "Innkeeper", "Gambler", "Snake Charmer", "Monk", "Devil's Advocate", "Witch", "Cerenovus", "Pit-Hag", "Exorcist", "Lunatic", "Imp", "Zombuul", "Pukka", "Shabaloth", "Po", "Fang Gu", "No Dashii", "Vortox", "Vigormortis", "Lleech", "Moonchild", "Harlot", "Assassin", "Godfather", "Gossip", "Tinker", "Sage", "Professor", "Ravenkeeper", "Empath", "Fortune Teller", "Undertaker", "Dreamer", "Flowergirl", "Town Crier", "Oracle", "Seamstress", "Juggler", "Butler", "Spy", "Chambermaid", "Mathematician"];
 // pick: how many players they choose. chars: they choose a character too. rem: the reminder their choice gets.
 // once: once per game. when: whether they wake (default: alive). kill: their choice can kill.
 const ACT = {
@@ -679,6 +680,9 @@ const ACT = {
   Witch: { pick: 1, rem: "Cursed", say: "Choose a player to curse: if they nominate tomorrow, they die." },
   Cerenovus: { pick: 1, chars: ["townsfolk", "outsider"], rem: "Mad", say: "Choose a player and a good character: tomorrow they must be mad that they are this character." },
   Pukka: { pick: 1, rem: "Poisoned", say: "Choose a player to poison." },
+  // Coöptoration
+  Preacher: { pick: 1, rem: "Preached", say: "Choose a player: if they're a Minion, they have no ability from now on." },
+  Lleech: { pick: 1, notSelf: true, rem: "Host", say: "Choose your host: they are poisoned. You die if & only if they are dead." },
   Washerwoman: { info: "pair", team: "townsfolk" },
   Librarian: { info: "pair", team: "outsider" },
   Investigator: { info: "pair", team: "minion" },
@@ -726,6 +730,7 @@ const ACT_LATER = {
   "No Dashii": demonKill("Choose a player to kill."),
   Vortox: demonKill("Choose a player to kill."),
   Vigormortis: demonKill("Choose a player to kill."),
+  Lleech: demonKill("Choose a player to kill."),
   Assassin: { pick: 1, kill: "always", optional: true, once: true, say: "Once per game: you may choose a player. They die, even if they couldn't." },
   Gossip: { st: "gossip" },
   Tinker: { st: "tinker" },
@@ -782,6 +787,8 @@ function unreliable(pid) {
   if (role === "Marionette") why.push("they are the Marionette");
   if (remsOf(pid).includes("Ate evil")) why.push("they are poisoned (the Cannibal ate an evil player)");
   if (remsOf(pid).includes("Poisoned")) why.push("they are poisoned");
+  if (remsOf(pid).includes("Host")) why.push("they are the Lleech's host (poisoned)");
+  if (remsOf(pid).includes("Preached") && teamOf(role) === "minion") why.push("the Preacher chose them: they have no ability");
   if (remsOf(pid).includes("Drunk")) why.push("they are drunk");
   if (teamOf(wakesAs(pid)) === "townsfolk" && inPlay().some(p => roleOf(p) === "Vortox" && alive(p))) why.push("the Vortox makes Townsfolk info false");
   const nd = inPlay().find(p => roleOf(p) === "No Dashii" && alive(p));

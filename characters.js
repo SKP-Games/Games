@@ -145,6 +145,46 @@ const SCRIPTS = {
     ["Recluse", "Ogre", "If the Recluse registers as evil to the Ogre, the Ogre learns that they are evil."],
     ["Spy", "Ogre", "The Spy registers as evil to the Ogre."]
   ] },
+  // A homebrew script by Bobby, with its own special rules: everyone is good, and wins or loses together
+  co: { name: "Coöptoration (by Bobby)", roles: {
+    townsfolk: [
+      ["Sailor", "⚓", "Each night, choose an alive player: either you or they are drunk until dusk. You can't die."],
+      ["Preacher", "📖", "Each night, choose a player: a Minion, if chosen, learns this. All chosen Minions have no ability."],
+      ["Slayer", "🏹", "Once per game, during the day, publicly choose a player: if they are the Demon, they die."],
+      ["Alchemist", "⚗️", "You have a Minion ability. When using this, the Storyteller may prompt you to choose differently."],
+      ["Tea Lady", "🫖", "If both your alive neighbours are good, they can't die."],
+      ["Fool", "🃏", "The first time you die, you don't."]
+    ],
+    outsider: [
+      ["Hermit", "🏚️", "You have all Outsider abilities. [−0 or −1 Outsider]"],
+      ["Butler", "🛎️", "Each night, choose a player (not yourself): tomorrow, you may only vote if they are voting too."],
+      ["Tinker", "🔧", "You might die at any time."],
+      ["Saint", "😇", "If you die by execution, your team loses."]
+    ],
+    minion: [
+      ["Devil's Advocate", "⚖️", "Each night, choose a living player (different to last night): if executed tomorrow, they don't die."],
+      ["Witch", "🧙", "Each night, choose a player: if they nominate tomorrow, they die. If just 3 players live, you lose this ability."]
+    ],
+    demon: [
+      ["Pukka", "🦟", "Each night, choose a player: they are poisoned. The previously poisoned player dies then becomes healthy."],
+      ["Lleech", "🪱", "Each night*, choose a player: they die. You start by choosing a player: they are poisoned. You die if & only if they are dead."]
+    ]
+  },
+  // The script's own special rules, as its author wrote them
+  rules: [
+    "All players are good.",
+    "Everyone wins or loses together. Good wins by killing the demon. Evil wins if only two players are alive and one of them is the demon.",
+    "You do not learn your character when you die.",
+    "You may not choose yourself.",
+    "You may not choose anyone that you have previously chosen.",
+    "You may not knowingly choose a dead player.",
+    "If you choose at night, you must assume that you are the Butler, and must vote as if that is the case, only voting if your \"master\" is also voting.",
+    "The Recluse ability always registers as good and as the demon.",
+    "If the Preacher chooses a Minion, the Minion does not learn this."
+  ],
+  jinxes: [
+    ["Lleech", "Slayer", "If the Slayer slays the Lleech host, the host dies."]
+  ] },
   // A Teensyville script: for 5 or 6 players
   tv: { name: "Teensyville Brewing", roles: {
     townsfolk: [
@@ -229,7 +269,7 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   "Clockmaker", "Grandmother", "Gambler", "Artist", "Fool", "Innkeeper", "Moonchild", "Klutz", "Evil Twin", "Witch", "Cerenovus", "Pit-Hag", "Marionette",
   "Assassin", "Devil's Advocate", "Godfather", "Fang Gu", "Vigormortis", "No Dashii", "Vortox", "Bone Collector", "Apprentice", "Judge"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=282" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=283" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
