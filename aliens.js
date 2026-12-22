@@ -1,0 +1,65 @@
+// Alien Infiltrators: shared by the TV (aliens-tv.html, the host) and the phones (aliens.html).
+// Some players are aliens disguised as humans. Each day the group picks up to 3 players for a task (an opinion, some
+// writing or a drawing); the aliens' version of the task is a little different, which can give them away. Then everyone
+// votes out who they think is an alien, and at night the aliens take someone. The server (functions/ali.js) deals the
+// sides and the tasks and counts the votes: no device can see who the aliens are.
+
+/* ---------- Firebase ---------- */
+// This config is public by design: it only says which Firebase project to talk to. The rules protect the data.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDhlGMiD-rkqUfXQaVGuyhqi-FuZWqOeKg",
+  authDomain: "clocktower-daily.firebaseapp.com",
+  projectId: "clocktower-daily",
+  storageBucket: "clocktower-daily.firebasestorage.app",
+  messagingSenderId: "660092089498",
+  appId: "1:660092089498:web:ff0ce62e1872c84b049b23"
+};
+const EMU = new URLSearchParams(location.search).has("emu");
+let fbApp, fbAuth, db, myUid = "";
+function fbStart() {
+  fbApp = FB.initializeApp(EMU ? { ...FIREBASE_CONFIG, projectId: "demo-ct", apiKey: "demo-key" } : FIREBASE_CONFIG);
+  fbAuth = FB.getAuth(fbApp);
+  db = FB.initializeFirestore(fbApp, {});
+  if (EMU) { FB.connectAuthEmulator(fbAuth, "http://127.0.0.1:9099", { disableWarnings: true }); FB.connectFirestoreEmulator(db, "127.0.0.1", 8085); }
+  return new Promise((ok, bad) => {
+    const off = FB.onAuthStateChanged(fbAuth, u => { if (u) { off(); myUid = u.uid; ok(u.uid); } else FB.signInAnonymously(fbAuth).catch(bad); });
+  });
+}
+const aref = (gid, ...p) => FB.doc(db, "ali", gid, ...p);
+const acol = (gid, ...p) => FB.collection(db, "ali", gid, ...p);
+
+/* ---------- Little helpers ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newCode = () => Array.from({ length: 6 }, () => CODE_ABC[rnd(32)]).join("");
+const nameOf = (G, pid) => ((G.seats || []).find(s => s.id === pid) || {}).name || "Someone";
+const seatIds = G => (G.seats || []).map(s => s.id);
+const aliveIds = G => seatIds(G).filter(p => !(G.dead || {})[p]);
+const isOut = (G, pid) => !!(G.dead || {})[pid];
+const mmss = ms => { ms = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(ms / 60)}:${String(ms % 60).padStart(2, "0")}`; };
+const leftMs = G => G.paused != null ? G.paused : G.ends ? G.ends - Date.now() : 0;
+const listJoin = xs => xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+const names = (G, ps) => listJoin((ps || []).map(p => nameOf(G, p)));
+
+/* ---------- The game ---------- */
+const MIN_P = 4, MAX_P = 14, CHOSEN = 3;
+const aliensFor = n => n <= 5 ? 1 : n <= 9 ? 2 : 3;
+const DEFAULT_MINS = { pick: 2, task: 2, talk: 4, vote: 1, night: 1 };
+const minsOf = G => ({ ...DEFAULT_MINS, ...(G.mins || {}) });
+const PHASES = {
+  lobby: ["🛸", "Waiting for players"], deal: ["🛸", "Dealing the sides"], role: ["👁️", "Check your side"],
+  pick: ["👉", "Who does the task?"], task: ["📝", "The task"], show: ["📺", "The answers"], vote: ["🗳️", "Who's an alien?"],
+  verdict: ["⚖️", "The verdict"], night: ["🌙", "Night"], dawn: ["🌅", "Morning"], over: ["🏁", "Game over"]
+};
+const TASK = {
+  opinion: { ic: "💬", name: "Opinion", what: "Strongly agree, agree, disagree or strongly disagree with a statement." },
+  writing: { ic: "✍️", name: "Writing", what: "Answer a question in a few words." },
+  drawing: { ic: "🎨", name: "Drawing", what: "Draw something on your phone." }
+};
+const OPINIONS = ["Strongly agree", "Agree", "Disagree", "Strongly disagree"];
+const SIDE = { human: { ic: "🧑", one: "Human", img: "img/ali-human.webp" }, alien: { ic: "👽", one: "Alien", img: "img/ali-alien.webp" } };
+// Seats round a circle, clockwise from the top (as percentages)
+const seatXY = (i, n, r = 40) => { const a = -Math.PI / 2 + i * 2 * Math.PI / Math.max(n, 1); return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; };
+// Who went out, and how
+const outLine = (G, d, k) => { const x = ((G.log || {})[d] || {})[k]; return x || null; };

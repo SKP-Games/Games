@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05051a">
+<link rel="icon" type="image/png" href="img/ali-icon-64.png">
+<link rel="apple-touch-icon" href="img/ali-icon-180.png">
+<title>Alien Infiltrators</title>
+<script>window.APP_V = 276;</script>
+<script src="update.js?v=276"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="aliens.css?v=276">
+<style>
+/* The phone: your secret side, your picks, your task, your vote, and your tap in the night */
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { flex: 1; line-height: 0; }
+.phase { display: flex; align-items: center; gap: 10px; }
+.phase .name { flex: 1; font-family: "Orbitron", sans-serif; font-weight: 700; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .03em; }
+.side-card { text-align: center; }
+.side-card h2 { font-size: 1.4rem; }
+.opts { display: grid; gap: 8px; }
+.opts .btn { min-height: 56px; font-size: 1.15rem; }
+/* The drawing pad */
+.pad { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #fff; touch-action: none; }
+.pad canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tools .ink { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #343a7a; cursor: pointer; }
+.tools .ink[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 10px rgba(63, 242, 200, .6); }
+#cover { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; place-items: center; text-align: center; padding: 24px; }
+#cover[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="hint">Loading…</p></div>
+<div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
+<script src="vendor/firebase.js?v=276"></script>
+<script src="aliens.js?v=276"></script>
+<script>
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, join: null, sec: null, pick: null, ans: null, vote: null, night: null, pid: null,
+  showSide: false, err: "", subs: [], text: "", sent: "" };
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const day = () => (S.G && S.G.day) || 0;
+
+/* ---------- Joining ---------- */
+async function start() {
+  try { await fbStart(); } catch (e) { $("app").innerHTML = `<section class="card"><p class="bad">Couldn't connect. Check your internet and reload.</p></section>`; return; }
+  if (!S.gid) { const last = LS.get("ali-game"); if (last && !Q.has("new")) { S.gid = last; history.replaceState(null, "", `?g=${last}${EMU ? "&emu=1" : ""}`); } }
+  if (!S.gid) return render();
+  watchGame();
+  if (Q.has("auto") && LS.get("ali-name")) { history.replaceState(null, "", `?g=${S.gid}${EMU ? "&emu=1" : ""}`); join(LS.get("ali-name")); }
+}
+function watchGame() {
+  S.subs.forEach(f => f()); S.subs = [];
+  S.subs.push(FB.onSnapshot(aref(S.gid), s => { S.G = s.exists() ? s.data() : null; if (!S.G) S.err = "There's no game with that code."; seated(); render(); }, () => { S.err = "Couldn't open the game."; render(); }));
+  S.subs.push(FB.onSnapshot(aref(S.gid, "joins", myUid), s => { S.join = s.exists() ? s.data() : null; render(); }, () => {}));
+}
+let mySubs = [];
+function seated() {
+  const G = S.G; if (!G) return;
+  const pid = Object.keys(G.uids || {}).find(p => G.uids[p] === myUid) || null;
+  if (pid === S.pid) return;
+  S.pid = pid; mySubs.forEach(f => f()); mySubs = [];
+  if (!pid) return;
+  LS.set("ali-game", S.gid);
+  const on = (k, f) => mySubs.push(FB.onSnapshot(aref(S.gid, k, pid), s => { f(s.exists() ? s.data() : null); render(); }, () => {}));
+  on("secret", x => { const first = !S.sec && x && x.side; S.sec = x; if (first && !LS.get(`ali-seen-${S.gid}`)) S.showSide = true; });
+  on("picks", x => S.pick = x); on("answers", x => S.ans = x); on("votes", x => S.vote = x); on("night", x => S.night = x);
+}
+async function join(name) {
+  name = String(name || "").trim().slice(0, 20);
+  if (!name) { S.err = "Type your name."; return render(); }
+  LS.set("ali-name", name); S.err = "";
+  try { await FB.setDoc(aref(S.gid, "joins", myUid), { name, at: Date.now() }); } catch (e) { S.err = "Couldn't join. Is the code right?"; }
+  render();
+}
+
+/* ---------- The screens ---------- */
+function render() {
+  if (drawing()) return;   // (never redraw the page under someone's finger: the pad keeps their picture)
+  const f = document.activeElement, keep = f && f.id && (f.tagName === "INPUT" || f.tagName === "TEXTAREA") ? [f.id, f.value, f.selectionStart] : null;
+  draw();
+  if (keep && $(keep[0])) { $(keep[0]).value = keep[1]; $(keep[0]).focus(); try { $(keep[0]).setSelectionRange(keep[2], keep[2]); } catch (e) {} }
+  document.body.classList.toggle("night", !!(S.G && S.G.phase === "night"));
+}
+const head = () => `<div class="brand"><h1><img class="wordmark" src="img/ali-title.webp?v=276" alt="Alien Infiltrators" width="537" height="150" style="width:min(220px,58vw)"></h1>
+  ${S.pid && S.G && S.G.status === "running" ? `<button class="btn small" data-act="side" aria-label="My side">👁️</button><button class="btn small" data-act="cover" aria-label="Cover the screen">🙈</button>` : ""}</div>`;
+function draw() {
+  const app = $("app"), G = S.G;
+  if (!S.gid) return app.innerHTML = head() + joinForm(true);
+  if (!G) return app.innerHTML = head() + `<section class="card"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p>${S.err ? `<a class="btn" href="aliens.html?new=1${EMU ? "&emu=1" : ""}">Try another code</a>` : ""}</section>`;
+  if (!S.pid) {
+    if (S.join && S.join.refused) return app.innerHTML = head() + `<section class="card"><p class="bad">${S.join.refused === "full" ? "The game is full." : "This game has already started."}</p></section>`;
+    if (G.status !== "lobby") return app.innerHTML = head() + `<section class="card"><p class="bad">This game has already started.</p><a class="btn" href="aliens.html?new=1${EMU ? "&emu=1" : ""}">Join another game</a></section>`;
+    if (S.join) return app.innerHTML = head() + `<section class="card"><p>Joining as <b>${esc(S.join.name)}</b>…</p></section>`;
+    return app.innerHTML = head() + joinForm(false);
+  }
+  let h = head();
+  if (G.status === "lobby" || G.status === "deal") h += lobby();
+  else if (G.status === "over") h += over();
+  else h += phaseBar() + (S.showSide ? sideCard(true) : game());
+  app.innerHTML = h + `<footer>An unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>`;
+  if ($("pad")) padStart();
+}
+function joinForm(withCode) {
+  return `<img src="img/ali-logo.webp?v=276" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
+    <section class="card"><h2>Join a game</h2>
+    ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b>${esc(S.gid)}</b></p>`}
+    <input id="name" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${esc(LS.get("ali-name"))}">
+    <button class="btn primary" data-act="join">Join</button>
+    ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>`;
+}
+function phaseBar() {
+  const G = S.G, p = PHASES[G.phase] || PHASES.lobby, timed = ["pick", "task", "show", "vote", "night"].includes(G.phase) && (G.ends || G.paused != null);
+  return `<section class="card phase"><span style="font-size:1.5rem">${p[0]}</span><span class="name">${esc(p[1])} <span class="hint">· day ${G.day}</span></span>
+    ${timed ? `<span class="timer" id="timer"></span>` : ""}</section>`;
+}
+function lobby() {
+  const G = S.G, n = (G.seats || []).length;
+  return `<section class="card"><p>You're in as <b>${esc(nameOf(G, S.pid))}</b>.</p>
+    <p class="hint">${G.status === "deal" ? "Dealing the sides…" : `Waiting for the host to start. ${n} player${n === 1 ? "" : "s"} so far (${MIN_P} or more).`}</p>
+    <div class="row"><input id="name" maxlength="20" class="grow" style="width:auto" value="${esc(nameOf(G, S.pid))}" aria-label="Your name"><button class="btn small" data-act="rename">Change name</button></div></section>`;
+}
+// Your side: the emblem, and (for an alien) the other aliens
+function sideCard(full) {
+  const s = S.sec, G = S.G;
+  if (!s || !s.side) return `<section class="card"><p class="hint">Dealing your side…</p></section>`;
+  const al = s.side === "alien", allies = s.allies || [];
+  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${SIDE[s.side].img}?v=276" alt="${SIDE[s.side].one}" width="700" height="700">
+    <h2>${al ? "👽 You're an alien" : "🧑 You're a human"}</h2>
+    <p>${al ? `You're disguised as a human. Blend in: your tasks will be a little different from the humans', so answer as a human would.${allies.length ? ` The other alien${allies.length > 1 ? "s" : ""}: <b class="g">${esc(names(G, allies))}</b>.` : " You're the only one."} Each night, you choose who to take.`
+      : "Some of the others are aliens in disguise. Watch the tasks: an alien's answer might not quite fit. Vote them out!"}</p>
+    <button class="btn primary" data-act="side-ok">${full ? "Got it: hide it" : "Hide"}</button></section>`;
+}
+function game() {
+  const G = S.G, ph = G.phase, out = isOut(G, S.pid), me = S.pid;
+  if (out) { const o = G.dead[me]; return `<section class="card dead"><h2>${o.how === "taken" ? "🛸 You were taken in the night" : "⚖️ You were thrown out"}</h2>
+    <p>You're out of the game, but stay and watch. Don't give anything away!</p></section>` + news(); }
+  if (ph === "role") return sideCard(false) + `<section class="card"><p class="hint">Look at your side, then hide it. The host starts the day.</p></section>`;
+  if (ph === "pick") return pickCard();
+  if (ph === "task") return taskCard();
+  if (ph === "show") return `<section class="card"><h2>📺 Look at the screen</h2><p>The answers are up. Talk it over: whose doesn't fit?</p></section>` + news();
+  if (ph === "vote") return voteCard();
+  if (ph === "verdict" || ph === "dawn") return news();
+  if (ph === "night") return nightCard();
+  return "";
+}
+// What happened: the latest vote, and the night
+function news() {
+  const G = S.G, v = outLine(G, G.day, "vote"), n = outLine(G, G.day - 1, "night");
+  const line = (x, k) => !x ? "" : !x.out ? `<p>${k === "vote" ? "⚖️ Nobody was thrown out." : "🌅 Nobody was taken in the night."}</p>`
+    : `<p>${k === "vote" ? "⚖️" : "🛸"} <b>${esc(nameOf(G, x.out))}</b> ${k === "vote" ? "was thrown out" : "was taken in the night"}: ${x.side === "alien" ? `<b class="g">an alien!</b>` : "a human."}</p>`;
+  const h = G.phase === "dawn" ? line(n, "night") : G.phase === "verdict" ? line(v, "vote") : "";
+  return h ? `<section class="card">${h}<p class="hint">📺 It's on the screen.</p></section>` : "";
+}
+// The players round the table: tap to choose (picks: up to 3, yourself too; the vote and the night: one, not yourself)
+function tableHtml(mode, chosen) {
+  const G = S.G, ids = seatIds(G), n = ids.length, sec = S.sec || {}, allies = sec.side === "alien" ? (sec.allies || []) : [];
+  const seats = ids.map((p, i) => {
+    const [x, y] = seatXY(i, n, n > 9 ? 40 : 38), me = p === S.pid, o = (G.dead || {})[p], can = !o && (mode === "pick" || !me);
+    const cls = `seat ${me ? "me" : ""} ${o ? `out ${o.side}` : ""} ${allies.includes(p) ? "ally" : ""}`;
+    const inner = `${esc(nameOf(G, p))}<small>${me ? "you" : o ? (o.side === "alien" ? "👽" : "🧑") + " out" : allies.includes(p) ? "👽 ally" : ""}</small>`;
+    return can && mode ? `<button class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" data-act="${mode}" data-pid="${p}" aria-pressed="${chosen.includes(p)}" aria-label="${esc(nameOf(G, p))}">${inner}</button>`
+      : `<div class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${inner}</div>`;
+  }).join("");
+  return `<div class="table" role="group">${seats}<div class="mid"><span class="hint">${chosen.length ? esc(names(G, chosen)) : ""}</span></div></div>`;
+}
+function pickCard() {
+  const G = S.G, T = TASK[G.taskType] || {}, k = Math.min(CHOSEN, aliveIds(G).length), picks = (S.pick && S.pick.d === day() && S.pick.picks) || [];
+  return `<section class="card"><h2>👉 Who does today's task?</h2><p>Today's task: <b>${T.ic || ""} ${esc(T.name || "")}</b>. ${esc(T.what || "")}</p>
+    ${tableHtml("pick", picks)}<p class="hint">Tap up to ${k} players (you can pick yourself). The most picked do the task. You can change your mind until the time's up.</p></section>`;
+}
+// Your task, if you were chosen: your version of it, and your answer
+function taskCard() {
+  const G = S.G, ch = G.chosen || [];
+  if (!ch.length) return `<section class="card"><p class="hint">Counting the picks…</p></section>`;
+  if (!ch.includes(S.pid)) return `<section class="card"><h2>📝 The task</h2><p><b>${esc(names(G, ch))}</b> ${ch.length > 1 ? "are" : "is"} doing today's task. Watch the screen: the answers go up next.</p></section>`;
+  const t = S.sec && S.sec.task;
+  if (!t || t.d !== day()) return `<section class="card"><p class="hint">Getting your task…</p></section>`;
+  const mine = S.ans && S.ans.d === day() ? S.ans.a : "", done = (G.answered || []).includes(S.pid);
+  if (S.textDay !== day()) { S.textDay = day(); S.text = ""; }   // (a new day, a new answer)
+  let body = "";
+  if (t.type === "opinion") body = `<p class="prompt">“${esc(t.prompt)}”</p><div class="opts">${OPINIONS.map(o => `<button class="btn" data-act="opinion" data-v="${esc(o)}" aria-pressed="${mine === o}">${esc(o)}</button>`).join("")}</div>`;
+  else if (t.type === "writing") body = `<p class="prompt">${esc(t.prompt)}</p><textarea id="txt" maxlength="140" placeholder="Your answer">${esc(S.text || mine)}</textarea>
+    <button class="btn primary" data-act="send-text">${mine ? "Change my answer" : "Send"}</button>`;
+  else body = `<p class="prompt">Draw: ${esc(t.prompt)}</p><div class="pad"><canvas id="pad" width="600" height="600" aria-label="Drawing pad"></canvas></div>
+    <div class="tools">${["#111111", "#e53935", "#1e88e5", "#43a047", "#fb8c00", "#8e24aa"].map(c => `<button class="ink" data-act="ink" data-c="${c}" style="background:${c}" aria-label="Colour" aria-pressed="${pen.c === c}"></button>`).join("")}
+      <button class="btn small" data-act="undo">↶ Undo</button><button class="btn small" data-act="clear">Clear</button></div>
+    <button class="btn primary" data-act="send-draw">${mine ? "Send it again" : "Send my drawing"}</button>`;
+  return `<section class="card alert"><h2>📝 Your task</h2>${body}
+    ${done ? `<p class="good">✔ Sent. You can change it until the time's up.</p>` : ""}
+    <p class="hint">${S.sec.side === "alien" ? "You're an alien: the humans' version is a little different. Answer as a human would." : "Answer honestly: an alien's version is a little different."}</p></section>`;
+}
+function voteCard() {
+  const v = S.vote && S.vote.d === day() ? [S.vote.of] : [];
+  return `<section class="card"><h2>🗳️ Who's an <span class="g">alien</span>?</h2>${tableHtml("vote", v)}
+    <p class="hint">Tap one player. You can change your mind until the vote closes.</p></section>`;
+}
+// The night: everyone taps someone. Only the aliens' taps count, but nobody watching can tell.
+function nightCard() {
+  const G = S.G, al = S.sec && S.sec.side === "alien", v = S.night && S.night.d === day() ? [S.night.of] : [];
+  const np = al && S.sec.nightPicks && S.sec.nightPicks.d === day() ? S.sec.nightPicks.picks || {} : {};
+  const others = al ? (S.sec.allies || []).filter(p => !isOut(G, p) && np[p]).map(p => `${esc(nameOf(G, p))} → <b>${esc(nameOf(G, np[p]))}</b>`) : [];
+  return `<section class="card"><h2>🌙 ${al ? "Choose who to take" : "Tap someone"}</h2>${tableHtml("night", v)}
+    <p class="hint">${al ? `Tap a human for the aliens to take tonight.${others.length ? ` The others chose: ${others.join(", ")}.` : ""} If you disagree, the most chosen is taken.`
+      : "Tap the player you suspect most. It doesn't change anything: it just means nobody can tell who's an alien by who's tapping."}</p></section>`;
+}
+function over() {
+  const G = S.G, hw = G.winner === "humans", mine = (G.sides || {})[S.pid], won = (mine === "alien") === !hw;
+  return `<section class="card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=276" alt="" width="700" height="700">
+      <h1>${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</h1><p class="${won ? "good" : "hint"}">You were ${mine === "alien" ? "an alien" : "a human"}. ${won ? "Well done!" : "Better luck next time."}</p>
+      <p class="hint">📺 Everyone's side is on the screen.</p>
+      ${G.next ? `<a class="btn primary" href="aliens.html?g=${esc(G.next)}&auto=1${EMU ? "&emu=1" : ""}">🔁 Join the next game</a>` : ""}</section>`;
+}
+
+/* ---------- The drawing pad ---------- */
+const pen = { c: "#111111", strokes: [], cur: null, key: "" };
+let padDown = false;
+const drawing = () => padDown;
+function padStart() {
+  const cv = $("pad"), key = `${S.gid}-${day()}`;
+  if (pen.key !== key) { pen.key = key; pen.strokes = []; }
+  const ctx = cv.getContext("2d");
+  const redraw = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 600, 600); ctx.lineCap = ctx.lineJoin = "round";
+    for (const s of pen.strokes) { ctx.strokeStyle = s.c; ctx.lineWidth = s.w; ctx.beginPath(); s.p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); if (s.p.length === 1) ctx.lineTo(s.p[0][0] + .1, s.p[0][1]); ctx.stroke(); } };
+  const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 600 / r.width, (e.clientY - r.top) * 600 / r.height]; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); padDown = true; pen.cur = { c: pen.c, w: 9, p: [at(e)] }; pen.strokes.push(pen.cur); redraw(); };
+  cv.onpointermove = e => { if (!padDown || !pen.cur) return; pen.cur.p.push(at(e)); redraw(); };
+  cv.onpointerup = cv.onpointercancel = () => { padDown = false; pen.cur = null; };
+  pen.redraw = redraw; redraw();
+}
+
+/* ---------- Taps ---------- */
+async function save(k, data) { try { await FB.setDoc(aref(S.gid, k, S.pid), { ...data, d: day(), at: Date.now() }); S.err = ""; } catch (err) { alert("That's closed now."); } }
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, G = S.G;
+  if (a === "join") { const c = $("code"); if (c) { const v = c.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (v.length !== 6) { S.err = "The code has 6 letters and numbers."; return render(); }
+      S.gid = v; history.replaceState(null, "", `?g=${v}${EMU ? "&emu=1" : ""}`); watchGame(); } return join($("name").value); }
+  if (a === "rename") return join($("name").value);
+  if (a === "side") { S.showSide = true; return render(); }
+  if (a === "side-ok") { S.showSide = false; LS.set(`ali-seen-${S.gid}`, "1"); return render(); }
+  if (a === "cover") { $("cover").hidden = false; S.showSide = false; return render(); }
+  if (a === "pick") {
+    const k = Math.min(CHOSEN, aliveIds(G).length), cur = (S.pick && S.pick.d === day() && S.pick.picks) || [], p = b.dataset.pid;
+    const picks = cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p].slice(-k);
+    if (!picks.length) return;
+    return save("picks", { picks });
+  }
+  if (a === "vote") return save("votes", { of: b.dataset.pid });
+  if (a === "night") return save("night", { of: b.dataset.pid });
+  if (a === "opinion") return save("answers", { a: b.dataset.v });
+  if (a === "send-text") { const v = ($("txt").value || "").trim().slice(0, 140); if (!v) return; S.text = v; return save("answers", { a: v }); }
+  if (a === "ink") { pen.c = b.dataset.c; document.querySelectorAll(".ink").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
+  if (a === "undo") { pen.strokes.pop(); return pen.redraw && pen.redraw(); }
+  if (a === "clear") { if (pen.strokes.length && !confirm("Clear your drawing?")) return; pen.strokes = []; return pen.redraw && pen.redraw(); }
+  if (a === "send-draw") { if (!pen.strokes.length) return alert("Draw something first!");
+    const url = $("pad").toDataURL("image/jpeg", .75); return save("answers", { a: url }); }
+});
+document.addEventListener("input", e => { if (e.target.id === "txt") S.text = e.target.value; });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "name" || e.target.id === "code")) { const j = document.querySelector('[data-act="join"],[data-act="rename"]'); if (j) j.click(); } });
+$("cover").addEventListener("click", () => { $("cover").hidden = true; });
+setInterval(() => { const G = S.G, t = $("timer"); if (G && t) { const ms = leftMs(G); t.textContent = (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", ms < 30000); } }, 500);
+start();
+</script>
+</body>
+</html>
