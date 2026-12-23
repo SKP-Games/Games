@@ -54,9 +54,9 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 /* The game */
 .game { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3vmin; align-items: center; }
 @media (orientation: portrait) { .game { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; overflow: auto; } body { overflow: auto; } }
-.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=292) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
+.circle { position: relative; width: min(100%, 92vmin); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=293) center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, #2e2639 0%, #1c1724 65%, #15111b 100%); border: 1px solid var(--line); }
 .seat { position: absolute; z-index: 1; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; width: var(--tok); }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=292) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=293) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 5px solid var(--brass); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 3px 10px rgba(0,0,0,.45); overflow: hidden; line-height: 1.02; transition: transform .2s ease, box-shadow .2s ease; }
 .disc .nm { font-family: var(--font-display); font-size: calc(var(--tok) * var(--fs)); overflow-wrap: anywhere; }
 .disc .ico { font-size: calc(var(--tok) * .3); line-height: 1.1; }
 .disc .rl { font-weight: 800; font-size: calc(var(--tok) * var(--fs)); }
@@ -175,7 +175,7 @@ h1 { font-family: "UnifrakturMaguntia", var(--font-gothic); font-weight: 400; co
 .demons.many .spot-tok { width: min(30vmin, 340px); } .demons.many .dead-name { font-size: clamp(2rem, min(8vw, 12vh), 6rem); }
 .demonrev .was { font-size: clamp(1.2rem, 3.2vh, 2.2rem); color: #ffd6dc; }
 .fin .thanks { font-family: var(--font-display); color: var(--brass); }
-.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=292) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
+.spot-tok { display: grid; justify-items: center; gap: 1vmin; background: url(img/token-parchment.webp?v=293) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; border-radius: 50%; width: min(48vmin, 520px); aspect-ratio: 1; place-content: center; font-weight: 800; font-size: clamp(1.8rem, 5vmin, 4rem); animation: flip .6s ease; }
 .spot-tok .ico { font-size: clamp(4rem, 16vmin, 12rem); line-height: 1; }
 @keyframes flip { from { transform: rotateY(90deg) scale(.8); } to { transform: none; } }
 /* The lobby */
@@ -229,12 +229,12 @@ header h1 { line-height: 0; }
 <a class="back-btn on" id="backBtn" href="botc.html">← BoTC apps</a>
 <div id="app"></div>
 <div class="corner" id="corner" hidden><span class="dot" id="dot"></span><span id="cstat"></span><button id="sheetBtn">Characters</button><button id="fsBtn">Full screen</button><button id="leaveBtn">Change code</button></div>
-<script>window.APP_V = 292;</script>
-<script src="update.js?v=292"></script>
-<script src="characters.js?v=292"></script>
-<script src="music.js?v=292"></script>
+<script>window.APP_V = 293;</script>
+<script src="update.js?v=293"></script>
+<script src="characters.js?v=293"></script>
+<script src="music.js?v=293"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=292"></script>
+<script src="net.js?v=293"></script>
 <script src="vendor/qrcode.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -392,7 +392,7 @@ const TOWN_TRACKS = { day: ["day", "Eclipse Legion"], night: ["night", "Determin
   "good-credits": ["good-wins", "The Ancient Legend"], "evil-credits": ["evil-wins", "The Final Boss"] };
 let music = null, musicAt = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins", "good-credits", "evil-credits"], v: 292 });
+  music = music || gameMusic({ dir: "audio/botc/", tracks: TOWN_TRACKS, store: "town", side: "left", accent: "#d9b45a", dim: true, defaultOn: true, once: ["good-wins", "evil-wins", "good-credits", "evil-credits"], v: 293 });
   if (!G) return music.set("day");   // the day's music, while the TV waits for the Storyteller
   // The Storyteller's 🎵 switch and volume: followed whenever they change it (someone at the TV can still change it here)
   if (G.music && G.music.at !== musicAt) { if (musicAt !== null || G.music.at) music.control(G.music.on, G.music.vol); musicAt = G.music.at; }

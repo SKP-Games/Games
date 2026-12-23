@@ -153,6 +153,10 @@ const OPINIONS = ["Strongly agree", "Agree", "Disagree", "Strongly disagree"];
 const MIN_P = 4, MAX_P = 14, CHOSEN = 3;
 const MEDIC_FROM = 6, ENGINEER_FROM = 7, SCAN_FROM = 2, LEADER_FROM = 10;   // (with 10 or more, one alien is the Leader)   // (the Engineer's scanner is ready on this night)
 const aliensFor = n => n <= 5 ? 1 : n <= 9 ? 2 : 3;
+// 🌍 Mission mode (a lobby setting): nobody is taken at night; the ship reaches Earth after this many days, and if any alien is
+// still aboard, the aliens win
+const daysFor = n => aliensFor(n) + 2;
+const mission = G => G.mode === "mission";
 
 /* ---------- Helpers ---------- */
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -208,10 +212,11 @@ async function deal(gid, G) {
   // With 10 or more, one alien is the Leader: the Engineer's scanner sees them as human, and their choice at night is final
   const leader = n >= LEADER_FROM ? aliens[0] : null;
   const b = db.batch();
-  b.set(grimRef(gid), { sides, used: { [t.type]: [t.i] }, tasks: { 1: t }, medic, engineer, leader, scans: [] });
+  // (the aliens' sign-in IDs: so the security rules can let only the aliens read their channel)
+  b.set(grimRef(gid), { sides, used: { [t.type]: [t.i] }, tasks: { 1: t }, medic, engineer, leader, scans: [], alienUids: aliens.map(p => (G.uids || {})[p]).filter(Boolean) });
   for (const p of seats) b.set(secretRef(gid, p), aliens.includes(p) ? { side: "alien", allies: aliens.filter(q => q !== p), saboLog: [], leader }
     : p === medic ? { side: "human", medic: true } : p === engineer ? { side: "human", engineer: true, scans: [] } : { side: "human" });
-  b.update(ref, { status: "running", phase: "role", day: 1, aliens: aliens.length, hasMedic: !!medic, hasEngineer: !!engineer, hasLeader: !!leader, taskType: t.type, chosen: [], answered: [], dead: {}, nightDone: 0, err: null, ends: null, paused: null, dealt: Date.now() });
+  b.update(ref, { status: "running", phase: "role", day: 1, aliens: aliens.length, left: aliens.length, mode: mission(G) ? "mission" : "classic", ...(mission(G) ? { days: daysFor(n) } : {}), voted: null, hasMedic: !!medic, hasEngineer: !!engineer, hasLeader: !!leader, taskType: t.type, chosen: [], answered: [], dead: {}, nightDone: 0, err: null, ends: null, paused: null, dealt: Date.now() });
   await b.commit();
 }
 
@@ -261,19 +266,52 @@ async function showAnswers(gid, G) {
 }
 
 /* ---------- The vote: who's thrown out ---------- */
+// The game's over: everything comes out
+const overFields = (grim, win, why) => ({ status: "over", winner: win, ...(why ? { why } : {}), sides: grim.sides, medic: grim.medic || null, engineer: grim.engineer || null, leader: grim.leader || null,
+  scans: grim.scans || [], guards: grim.guards || [], jamUsed: grim.jamUsed || null, tasks: revealTasks(grim), overAt: Date.now() });
+// Who has voted (not who for): the TV counts them in
+async function onVote(gid, pid, x) {
+  const g = await gref(gid).get(); if (!g.exists) return;
+  const G = g.data(), d = G.day || 1; if (G.phase !== "vote" || !x || x.d !== d) return;
+  const live = alive(G), vs = await db.collection(`ali/${gid}/votes`).get(), ps = [];
+  vs.forEach(v => { if (v.data().d === d && live.includes(v.id)) ps.push(v.id); });
+  await gref(gid).update({ voted: { d, ps } });
+}
 async function verdict(gid, G) {
   const d = G.day || 1; if (((G.log || {})[d] || {}).vote) return;
   const live = alive(G), gs = await grimRef(gid).get(); if (!gs.exists) return;
-  const grim = gs.data(), sides = grim.sides, vs = await db.collection(`ali/${gid}/votes`).get(), tally = {}, votes = {};
-  vs.forEach(x => { const v = x.data(); if (v.d === d && live.includes(x.id) && live.includes(v.of) && v.of !== x.id) { tally[v.of] = (tally[v.of] || 0) + 1; votes[x.id] = v.of; } });
+  const grim = gs.data(), sides = grim.sides, vs = await db.collection(`ali/${gid}/votes`).get(), tally = {};
+  if (mission(G)) return verdictMission(gid, G, grim, live, vs);
+  // (nobody's own vote is kept where others can see it: only the counts)
+  vs.forEach(x => { const v = x.data(); if (v.d === d && live.includes(x.id) && typeof v.of === "string" && live.includes(v.of) && v.of !== x.id) tally[v.of] = (tally[v.of] || 0) + 1; });
   const top = ranked(tally), out = top.length && (top.length === 1 || tally[top[0]] > tally[top[1]]) ? top[0] : null;   // a tie at the top: nobody goes
   // Secret sides (a lobby setting): the thrown-out player's side isn't told until the game ends, only how many aliens are left
   const hide = !!G.secret, dead = { ...(G.dead || {}) };
   const win0 = out ? winner({ ...G, dead: { ...dead, [out]: { how: "out", d } } }, sides) : null, show = !hide || !!win0;
   if (out) dead[out] = show ? { how: "out", side: sides[out], d } : { how: "out", d };
   const win = winner({ ...G, dead }, sides), left = alive({ ...G, dead }).filter(p => sides[p] === "alien").length;
-  await gref(gid).update({ dead, [`log.${d}.vote`]: { out, side: out && show ? sides[out] : null, ...(hide ? { left } : {}), tally, votes, tie: !out && top.length > 0 }, nightDone: 0,
-    ...(win ? { status: "over", winner: win, sides, medic: grim.medic || null, engineer: grim.engineer || null, leader: grim.leader || null, scans: grim.scans || [], tasks: revealTasks(grim), overAt: Date.now() } : {}) });
+  await gref(gid).update({ dead, left, voted: null, [`log.${d}.vote`]: { out, side: out && show ? sides[out] : null, ...(hide ? { left } : {}), tally, tie: !out && top.length > 0 }, nightDone: 0,
+    ...(win ? overFields(grim, win) : {}) });
+}
+// 🌍 Mission mode: everyone picks as many players as there are aliens left. Anyone that every human still in picked is thrown out
+// (nobody can pick themselves, so for a human, every human but them); the aliens' picks don't count, and a human who didn't vote
+// means no agreement. Unless the Medic protected them last night.
+// If that's every alien left, the humans win; if aliens are still aboard at the end of the last day, the ship reaches Earth: the aliens win.
+async function verdictMission(gid, G, grim, live, vs) {
+  const d = G.day || 1, sides = grim.sides, k = Math.max(1, live.filter(p => sides[p] === "alien").length), humans = live.filter(p => sides[p] !== "alien"), picks = {};
+  vs.forEach(x => { const v = x.data(); if (v.d === d && humans.includes(x.id) && Array.isArray(v.of)) picks[x.id] = new Set(v.of.filter(p => typeof p === "string" && live.includes(p) && p !== x.id).slice(0, k)); });
+  const agreed = humans.length && humans.every(h => picks[h]) ? live.filter(p => { const by = humans.filter(h => h !== p); return by.length > 0 && by.every(h => picks[h].has(p)); }) : [];
+  const guard = grim.guard && grim.guard.d === d ? grim.guard.of : null, saved = guard && agreed.includes(guard) ? guard : null;
+  const outs = agreed.filter(p => p !== saved), dead = { ...(G.dead || {}) };
+  for (const p of outs) dead[p] = { how: "out", d };
+  const after = { ...G, dead }, left = alive(after).filter(p => sides[p] === "alien").length;
+  let win = winner(after, sides), why = win === "humans" ? "found" : win ? "even" : null;
+  if (!win && d >= (G.days || daysFor(ids(G).length))) { win = "aliens"; why = "earth"; }
+  const show = !G.secret || !!win;
+  for (const p of outs) if (show) dead[p].side = sides[p];
+  await gref(gid).update({ dead, left, voted: null, nightDone: 0,
+    [`log.${d}.vote`]: { mission: true, outs, sides: show ? Object.fromEntries(outs.map(p => [p, sides[p]])) : null, saved, left, out: outs[0] || null, side: show && outs.length === 1 ? sides[outs[0]] : null },
+    ...(win ? overFields(grim, win, why) : {}) });
 }
 
 /* ---------- The night: the aliens take someone ---------- */
@@ -304,15 +342,33 @@ async function onSabo(gid, pid, x) {
   for (const a of live.filter(p => sides[p] === "alien")) b.set(secretRef(gid, a), { saboArms: { d, arms } }, { mergeFields: ["saboArms"] });
   await b.commit();
 }
+// 📡 Jam the scanner: once a game, for the whole alien team, at night: tonight's scan shows the wrong side. Anyone may write one
+// (so writing one gives nothing away); the server only counts the aliens'. The aliens see each other's choice as they make it.
+async function onJam(gid, pid, x) {
+  const g = await gref(gid).get(); if (!g.exists) return;
+  const G = g.data(), d = G.day || 1; if (G.status !== "running" || G.phase !== "night" || !x || x.d !== d) return;
+  const gs = await grimRef(gid).get(); if (!gs.exists) return;
+  const grim = gs.data(), sides = grim.sides, live = alive(G); if (sides[pid] !== "alien" || grim.jamUsed) return;
+  const js = await db.collection(`ali/${gid}/jam`).get(), by = [];
+  js.forEach(j => { const v = j.data(); if (v.d === d && v.on === true && live.includes(j.id) && sides[j.id] === "alien") by.push(j.id); });
+  const b = db.batch();
+  for (const a of live.filter(p => sides[p] === "alien")) b.set(secretRef(gid, a), { jamArms: { d, by } }, { mergeFields: ["jamArms"] });
+  await b.commit();
+}
 async function dawn(gid, G) {
   const d = G.day || 1; if (((G.log || {})[d] || {}).night) return;
   const live = alive(G), gs = await grimRef(gid).get(); if (!gs.exists) return;
   const grim = gs.data(), sides = grim.sides, ns = await db.collection(`ali/${gid}/night`).get(), tally = {};
   ns.forEach(n => { const v = n.data(); if (v.d === d && live.includes(n.id) && sides[n.id] === "alien" && live.includes(v.of) && sides[v.of] !== "alien") tally[v.of] = (tally[v.of] || 0) + 1; });
-  const dead = { ...(G.dead || {}) };
-  // First the Medic (if they're still in, and haven't used it): a human who's out comes back
-  let revived = null;
-  if (grim.medic && live.includes(grim.medic) && !grim.medicUsed) {
+  const dead = { ...(G.dead || {}) }, M = mission(G);
+  // First the Medic (if they're still in, and haven't used it): a human who's out comes back. (Not in Mission mode: there, each night,
+  // the Medic protects someone from being thrown out the next day; not the same player two nights running.)
+  let revived = null, guard = null;
+  if (M && grim.medic && live.includes(grim.medic)) {
+    const r = await db.doc(`ali/${gid}/guard/${grim.medic}`).get(), v = r.exists ? r.data() : null, last = grim.guard && grim.guard.d === d ? grim.guard.of : null;
+    if (v && v.d === d && v.of && live.includes(v.of) && v.of !== last) guard = { d: d + 1, of: v.of };
+  }
+  if (!M && grim.medic && live.includes(grim.medic) && !grim.medicUsed) {
     const r = await db.doc(`ali/${gid}/revive/${grim.medic}`).get(), v = r.exists ? r.data() : null;
     // (with secret sides, only someone taken in the night: bringing back a thrown-out player would show their side)
     if (v && v.d === d && v.of && dead[v.of] && sides[v.of] === "human" && (!G.secret || dead[v.of].how === "taken")) { revived = v.of; delete dead[v.of]; }
@@ -320,23 +376,33 @@ async function dawn(gid, G) {
   // Then the aliens' choice: the Leader's, if they're in and chose; otherwise the most picked (then at random); if none chose, a human at random
   let lead = null;
   if (grim.leader && live.includes(grim.leader)) ns.forEach(n => { const v = n.data(); if (n.id === grim.leader && v.d === d && live.includes(v.of) && sides[v.of] !== "alien") lead = v.of; });
-  let out = lead || ranked(tally)[0] || shuffle(live.filter(p => sides[p] !== "alien"))[0] || null;
+  let out = M ? null : lead || ranked(tally)[0] || shuffle(live.filter(p => sides[p] !== "alien"))[0] || null;
   if (out) dead[out] = { how: "taken", side: sides[out], d };
+  // Did the aliens jam the scanner tonight? (Once a game for the whole team: used up whether or not there was a scan)
+  let jammed = false;
+  if (!grim.jamUsed) { const js = await db.collection(`ali/${gid}/jam`).get(); js.forEach(j => { const v = j.data(); if (v.d === d && v.on === true && live.includes(j.id) && sides[j.id] === "alien") jammed = true; }); }
   // The Engineer's scan (from night 2): only while they're in the game; if they're taken tonight, it's lost, and the scans stop
   const E = grim.engineer, scans = (grim.scans || []).slice(); let scanned = null;
   if (E && d >= SCAN_FROM && live.includes(E) && !dead[E]) {
     const r = await db.doc(`ali/${gid}/scan/${E}`).get(), v = r.exists ? r.data() : null;
     // (the Alien Leader shows as human)
-    if (v && v.d === d && v.of && v.of !== E && live.includes(v.of)) { scanned = { d, of: v.of, side: v.of === grim.leader ? "human" : sides[v.of] }; scans.push(scanned); }
+    // (jammed: the opposite of what it would have shown)
+    if (v && v.d === d && v.of && v.of !== E && live.includes(v.of)) { const seen = v.of === grim.leader ? "human" : sides[v.of];
+      scanned = { d, of: v.of, side: jammed ? (seen === "alien" ? "human" : "alien") : seen, ...(jammed ? { jammed: true } : {}) }; scans.push(scanned); }
   }
+  // (the Engineer's own copy never says it was jammed)
+  const engScans = scans.map(({ jammed, ...x }) => x);
   const win = winner({ ...G, dead }, sides);
   const t = pickTask(grim, grim.tasks && grim.tasks[d] && grim.tasks[d].type);
   const b = db.batch();
   if (!win) b.set(grimRef(gid), { used: { ...(grim.used || {}), [t.type]: [...((grim.used || {})[t.type] || []), t.i] }, tasks: { ...(grim.tasks || {}), [d + 1]: t } }, { merge: true });
   if (revived) b.set(grimRef(gid), { medicUsed: d }, { merge: true });
-  if (scanned) { b.set(grimRef(gid), { scans }, { merge: true }); b.set(secretRef(gid, E), { scans }, { mergeFields: ["scans"] }); }
-  b.update(gref(gid), { dead, [`log.${d}.night`]: { out, side: out ? sides[out] : null }, ...(revived ? { [`log.${d}.revive`]: { of: revived } } : {}),
-    ...(win ? { status: "over", winner: win, sides, medic: grim.medic || null, engineer: E || null, leader: grim.leader || null, scans, tasks: revealTasks(grim), overAt: Date.now() } : { day: d + 1, taskType: t.type, chosen: [], answered: [] }) });
+  if (scanned) { b.set(grimRef(gid), { scans }, { merge: true }); b.set(secretRef(gid, E), { scans: engScans }, { mergeFields: ["scans"] }); }
+  if (guard) { b.set(grimRef(gid), { guard, guards: [...(grim.guards || []), guard] }, { merge: true }); b.set(secretRef(gid, grim.medic), { guarded: guard }, { mergeFields: ["guarded"] }); }
+  if (jammed) { b.set(grimRef(gid), { jamUsed: d }, { merge: true });
+    for (const a of ids(G).filter(p => sides[p] === "alien")) b.set(secretRef(gid, a), { jamUsed: d }, { mergeFields: ["jamUsed"] }); }
+  b.update(gref(gid), { dead, [`log.${d}.night`]: { out, side: out ? sides[out] : null, ...(M ? { quiet: true } : {}) }, ...(revived ? { [`log.${d}.revive`]: { of: revived } } : {}),
+    ...(win ? overFields({ ...grim, scans, guards: [...(grim.guards || []), ...(guard ? [guard] : [])], jamUsed: jammed ? d : grim.jamUsed }, win) : { day: d + 1, taskType: t.type, chosen: [], answered: [] }) });
   await b.commit();
 }
 
@@ -364,4 +430,4 @@ async function cleanup(now = Date.now()) {
   return n;
 }
 
-module.exports = { init, onJoin, onUpdate, onAnswer, onNight, onSabo, deal, chooseTask, showAnswers, verdict, dawn, winner, expired, cleanup, TASKS, TYPES, OPINIONS, aliensFor, MIN_P, MAX_P, MEDIC_FROM, ENGINEER_FROM, SCAN_FROM, LEADER_FROM };
+module.exports = { init, onJoin, onUpdate, onAnswer, onNight, onSabo, onJam, onVote, daysFor, deal, chooseTask, showAnswers, verdict, dawn, winner, expired, cleanup, TASKS, TYPES, OPINIONS, aliensFor, MIN_P, MAX_P, MEDIC_FROM, ENGINEER_FROM, SCAN_FROM, LEADER_FROM };

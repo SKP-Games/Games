@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/ali-icon-64.png">
 <link rel="apple-touch-icon" href="img/ali-icon-180.png">
 <title>Alien Infiltrators: the screen</title>
-<script>window.APP_V = 292;</script>
-<script src="update.js?v=292"></script>
+<script>window.APP_V = 293;</script>
+<script src="update.js?v=293"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="aliens.css?v=292">
+<link rel="stylesheet" href="aliens.css?v=293">
 <style>
 /* The TV: the host's screen. It never knows who the aliens are until they're found out, or the game ends. */
 html { font-size: clamp(16px, 1.15vw, 28px); }
@@ -99,10 +99,10 @@ body.moving .back { opacity: 1; }
 <body>
 <a class="btn small back" href="aliens-home.html">← Back</a>
 <div class="tv console" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=292"></script>
-<script src="vendor/qrcode.js?v=292"></script>
-<script src="aliens.js?v=292"></script>
-<script src="music.js?v=292"></script>
+<script src="vendor/firebase.js?v=293"></script>
+<script src="vendor/qrcode.js?v=293"></script>
+<script src="aliens.js?v=293"></script>
+<script src="music.js?v=293"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -123,7 +123,7 @@ async function newGame(from) {
   for (let i = 0; i < 5; i++) {
     const gid = newCode();
     try {
-      await FB.setDoc(aref(gid), { host: myUid, code: gid, status: "lobby", phase: "lobby", seats: [], uids: {}, created: Date.now(), mins: from ? minsOf(from) : DEFAULT_MINS, secret: !!(from && from.secret) });
+      await FB.setDoc(aref(gid), { host: myUid, code: gid, status: "lobby", phase: "lobby", seats: [], uids: {}, created: Date.now(), mins: from ? minsOf(from) : DEFAULT_MINS, secret: !!(from && from.secret), mode: from && from.mode === "mission" ? "mission" : "classic" });
       LS.set("ali-host", gid);
       if (from && isHost()) await upd({ next: gid }).catch(() => {});
       location.href = `aliens-tv.html?g=${gid}${EMU ? "&emu=1" : ""}`; return;
@@ -137,14 +137,14 @@ function watch() {
   const G = S.G; if (!G) return;
   if (isHost() && !subs.picks) {
     subs.picks = FB.onSnapshot(acol(S.gid, "picks"), q => { S.picks = {}; q.forEach(d => S.picks[d.id] = d.data()); render(); }, () => {});
-    subs.votes = FB.onSnapshot(acol(S.gid, "votes"), q => { S.votes = {}; q.forEach(d => S.votes[d.id] = d.data()); render(); }, () => {});
   }
   if (G.day && G.day !== dayOf) { dayOf = G.day; if (daySub) daySub(); S.day = null;
     daySub = FB.onSnapshot(aref(S.gid, "days", String(G.day)), s => { S.day = s.exists() ? s.data() : null; render(); }, () => {}); }
 }
 const d = () => (S.G && S.G.day) || 0;
 const pickedNow = () => aliveIds(S.G).filter(p => S.picks[p] && S.picks[p].d === d());
-const votedNow = () => aliveIds(S.G).filter(p => S.votes[p] && S.votes[p].d === d());
+// (who has voted, not who for: the server keeps the votes to itself)
+const votedNow = () => S.G.voted && S.G.voted.d === d() ? (S.G.voted.ps || []).filter(p => aliveIds(S.G).includes(p)) : [];
 
 /* ---------- Moving the game on ---------- */
 async function go(patch) { if (S.busy) return; S.busy = true; try { await upd(patch); } catch (e) { S.err = e.message; } S.busy = false; }
@@ -162,9 +162,9 @@ function render() {
   if (!G) return app.innerHTML = tvTop(["📡", "Standing by", "Connecting"]) + `<main class="cons-main bezel screen wide"><h3 class="plabel">Main viewer</h3><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="aliens-tv.html">Start a new game</a></div></main>`;
   const key = G.status === "over" ? "over" : G.status === "lobby" || G.status === "deal" ? "lobby" : G.phase, p = PHASES[key] || PHASES.lobby;
   const wide = G.status === "running" && (G.phase === "show" || G.phase === "verdict" || G.phase === "dawn") || G.status === "over";
-  const sub = G.status === "running" ? `Day ${G.day || 1}${G.taskType && TASK[G.taskType] ? ` · ${TASK[G.taskType].ic} ${TASK[G.taskType].name} task` : ""}` : G.status === "over" ? "Mission over" : "Docking";
+  const sub = G.status === "running" ? `Day ${G.day || 1}${isMission(G) ? ` of ${G.days} · 🌍` : ""}${G.taskType && TASK[G.taskType] ? ` · ${TASK[G.taskType].ic} ${TASK[G.taskType].name} task` : ""}` : G.status === "over" ? "Mission over" : "Docking";
   const out = Object.keys(G.dead || {}).length, k = seatIds(G).length;
-  app.innerHTML = tvTop([p[0], p[1], sub], G)
+  app.innerHTML = tvTop([p[0], isMission(G) && key === "vote" ? "Pick the aliens" : p[1], sub], G)
     + `<main class="cons-main bezel screen ${wide ? "wide" : ""}"><h3 class="plabel">Main viewer</h3>${stage()}</main>`
     + (wide ? "" : `<aside class="cons-deck bezel"><h3 class="plabel">Crew deck</h3><div class="deck-box">${side()}</div><p class="deck-note">${G.status === "running" ? `${k - out} aboard${out ? ` · ${out} out` : ""}` : `${k} docked`}</p></aside>`)
     + `<footer class="cons-ctl bezel"><h3 class="plabel">Controls</h3><div class="ctl">${isHost() ? controls() : `<span class="hint">Viewing only: the host's screen runs the game.</span>`}</div></footer>`;
@@ -173,13 +173,13 @@ function render() {
 }
 // The status strip along the top: the name, what's happening now, and the game code
 function tvTop([ic, name, sub], G) {
-  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=292" alt="Alien Infiltrators" width="537" height="150">
+  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=293" alt="Alien Infiltrators" width="537" height="150">
     <div class="readout"><span class="ph-ic">${ic}</span><span class="ph-name">${esc(name)}<small>${esc(sub)}</small></span></div>
     ${G && G.code ? `<div class="readout code-box"><span class="ph-name"><small>Game code</small><span class="code">${esc(G.code)}</span></span></div>` : ""}</header>`;
 }
 function startScreen() {
   const mine = LS.get("ali-host");
-  return tvTop(["🛸", "Standing by", "Ready for launch"]) + `<main class="cons-main bezel screen wide"><h3 class="plabel">Main viewer</h3><div class="stage"><img src="img/ali-logo.webp?v=292" alt="Alien Infiltrators" width="760" height="760" style="width:clamp(240px,30vw,520px);height:auto;border-radius:24px">
+  return tvTop(["🛸", "Standing by", "Ready for launch"]) + `<main class="cons-main bezel screen wide"><h3 class="plabel">Main viewer</h3><div class="stage"><img src="img/ali-logo.webp?v=293" alt="Alien Infiltrators" width="760" height="760" style="width:clamp(240px,30vw,520px);height:auto;border-radius:24px">
     <p class="lead">Put this screen where everyone can see it. Players join on their phones by scanning the code.</p>
     <div class="ctl"><button class="btn primary" data-act="new">🛸 Start a new game</button>${mine ? `<a class="btn" href="aliens-tv.html?g=${esc(mine)}${EMU ? "&emu=1" : ""}">Back to game ${esc(mine)}</a>` : ""}</div>
     ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
@@ -197,10 +197,11 @@ function stage() {
   const T = TASK[G.taskType] || {};
   if (ph === "role") return `<div class="stage"><div class="big">👁️ Check your side</div>
     <p class="lead">Look at your phone, then hide it. ${G.aliens > 1 ? `<b class="g">${G.aliens} aliens</b> are` : `<b class="g">One alien</b> is`} disguised as humans, and ${G.aliens > 1 ? "they know who each other are" : "only they know it"}.</p>
-    ${G.hasMedic ? `<p class="lead">💉 One human is the <b>Medic</b>: once a game, at night, they can bring back a human who's out.</p>` : ""}
+    ${G.hasMedic ? `<p class="lead">💉 One human is the <b>Medic</b>: ${isMission(G) ? "each night, they protect one player from being thrown out the next day." : "once a game, at night, they can bring back a human who's out."}</p>` : ""}
     ${G.hasEngineer ? `<p class="lead">🔧 Another is the <b>Engineer</b>: from night ${SCAN_FROM}, they can scan a player each night and learn their side.</p>` : ""}
-    ${G.hasLeader ? `<p class="lead">👑 One alien is the <b>Leader</b>: the Engineer's scanner sees them as human, and at night their choice is final.</p>` : ""}
-    <p class="lead">Humans win by voting out every alien. The aliens win if there are ever as many of them as humans.</p></div>`;
+    ${G.hasLeader ? `<p class="lead">👑 One alien is the <b>Leader</b>: the Engineer's scanner sees them as human${isMission(G) ? "" : ", and at night their choice is final"}.</p>` : ""}
+    ${isMission(G) ? `<p class="lead">🌍 <b>Mission mode:</b> nobody is taken at night. Every human has to agree to throw someone out. The ship reaches Earth after <b>day ${G.days}</b>: find every alien before then, or the aliens win.</p>`
+      : `<p class="lead">Humans win by voting out every alien. The aliens win if there are ever as many of them as humans.</p>`}</div>`;
   if (ph === "pick") return `<div class="stage"><div class="lead">Day ${G.day}: today's task is</div><div class="kind">${T.ic || ""} ${esc(T.name || "")}</div><p class="lead">${esc(T.what || "")}</p>
     <div class="huge" id="timer"></div><div class="big">👉 Who should do it?</div><p class="lead">Pick up to ${Math.min(CHOSEN, n)} players on your phone. The aliens' version of the task is a little different…</p>
     ${isHost() ? `<p class="lead"><b>${pickedNow().length}</b> of ${n} have picked.</p>` : ""}</div>`;
@@ -214,9 +215,18 @@ function stage() {
   }
   if (ph === "show") return `<div class="stage">${answersHtml()}<div class="row" style="justify-content:center;gap:1em"><span class="huge" id="timer" style="font-size:clamp(40px,5vw,110px)"></span>
     <p class="lead" style="text-align:left">Talk it over. Whose answer doesn't fit?<br><span class="hint">Aliens had a slightly different ${(TASK_WORD[G.taskType] || ["", "task"])[1]}.</span></p></div></div>`;
+  if (ph === "vote" && isMission(G)) { const k = Math.min(aliensLeft(G), n - 1);
+    return `<div class="stage"><div class="huge" id="timer"></div><div class="big">🗳️ Pick the <span class="g">${k} alien${k === 1 ? "" : "s"}</span></div>
+    <p class="lead">Everyone picks ${k === 1 ? "one player" : `${k} players`} on their phone. Anyone <b>every human</b> picks is thrown out. Nobody sees who voted for whom.</p>
+    <p class="lead"><b>${votedNow().length}</b> of ${n} have voted.</p><p class="lead">${earthLine(G)}</p></div>`; }
   if (ph === "vote") return `<div class="stage"><div class="huge" id="timer"></div><div class="big">🗳️ Who's an <span class="g">alien</span>?</div>
-    <p class="lead">Vote on your phone. The most votes is thrown out; a tie at the top, and nobody is.</p>${isHost() ? `<p class="lead"><b>${votedNow().length}</b> of ${n} have voted.</p>` : ""}</div>`;
+    <p class="lead">Vote on your phone. The most votes is thrown out; a tie at the top, and nobody is.</p><p class="lead"><b>${votedNow().length}</b> of ${n} have voted.</p></div>`;
+  if (ph === "verdict" && isMission(G)) return missionVerdict(outLine(G, G.day, "vote"));
   if (ph === "verdict") return verdictStage(outLine(G, G.day, "vote"), "vote");
+  if (ph === "night" && isMission(G)) return `<div class="stage"><div class="big">🌙 Night falls</div><p class="lead">The ship flies on through the dark. <b>Nobody is taken in Mission mode.</b></p>
+    <p class="lead">Everyone: <b>tap someone on your phone</b>, so nobody can tell who's busy. The aliens are making their plans…</p><p class="lead"><b>${G.nightDone || 0}</b> of ${n} have tapped.</p><div class="huge" id="timer" style="font-size:clamp(40px,5vw,110px)"></div></div>`;
+  if (ph === "dawn" && isMission(G)) return `<div class="stage"><div class="big">🌅 Day ${G.day}</div><p class="lead">The night passed quietly. Everyone is still aboard.</p>
+    <div class="big pop" style="animation-delay:.6s">${earthLine(G)}</div><p class="lead">${leftLine(aliensLeft(G))}</p></div>`;
   if (ph === "night") return `<div class="stage"><div class="big">🌙 Night falls</div><p class="lead">Everyone: <b>tap someone on your phone</b>, so nobody can tell who the aliens are.</p>
     <p class="lead">The aliens are choosing who to take…</p><p class="lead"><b>${G.nightDone || 0}</b> of ${n} have tapped.</p><div class="huge" id="timer" style="font-size:clamp(40px,5vw,110px)"></div></div>`;
   if (ph === "dawn") { const rv = outLine(G, G.day - 1, "revive"), h = verdictStage(outLine(G, G.day - 1, "night") || outLine(G, G.day, "night"), "night");
@@ -255,8 +265,22 @@ function verdictStage(x, k) {
     <div class="big" style="font-size:clamp(4rem,9vw,9rem)">❓</div><div class="lead pop" style="animation-delay:1.2s">Their side stays secret.<br>${leftLine(x.left)}</div>${tallyHtml(x)}</div>`;
   const s = SIDE[x.side] || SIDE.human;
   return `<div class="stage verdict-card"><div class="lead">${k === "vote" ? "The group has thrown out" : "In the night, the aliens took"}</div><div class="big pop">${esc(nameOf(G, x.out))}</div>
-    <img src="${s.img}?v=292" alt="${s.one}" width="700" height="700"><div class="big pop" style="animation-delay:1.2s">${k === "vote" ? "who was" : "They were"} ${x.side === "alien" ? `<span class="g">an alien!</span>` : "a human."}</div>
+    <img src="${s.img}?v=293" alt="${s.one}" width="700" height="700"><div class="big pop" style="animation-delay:1.2s">${k === "vote" ? "who was" : "They were"} ${x.side === "alien" ? `<span class="g">an alien!</span>` : "a human."}</div>
     ${k === "vote" ? tallyHtml(x) : ""}</div>`;
+}
+// 🌍 Mission mode: who every human agreed on (maybe two at once), whether the Medic saved them, and the mission clock
+function missionVerdict(x) {
+  const G = S.G;
+  if (!x) return `<div class="stage"><div class="big">🥁 Counting the votes…</div></div>`;
+  const outs = x.outs || [], saved = x.saved ? `<div class="big pop" style="color:var(--blue)">🛡️ Every human picked ${esc(nameOf(G, x.saved))}…</div><p class="lead pop" style="animation-delay:1s">…but <b>the Medic protected them</b>. They stay!</p>` : "";
+  const clock = G.status === "running" ? `<p class="lead pop" style="animation-delay:1.6s">${earthLine(G)}</p>` : "";
+  if (!outs.length) return `<div class="stage">${saved || `<div class="big">⚖️ No agreement</div><p class="lead">The humans didn't all pick the same player. Nobody is thrown out today.</p>`}${x.left != null ? `<p class="lead">${leftLine(x.left)}</p>` : ""}${clock}</div>`;
+  const card = (p, i) => { const sd = x.sides && x.sides[p], s = SIDE[sd];
+    return `<figure class="pop" style="margin:0;display:grid;justify-items:center;gap:.4vw;animation-delay:${.4 + i * .8}s"><div class="big">${esc(nameOf(G, p))}</div>
+      ${s ? `<img src="${s.img}?v=293" alt="${s.one}" width="700" height="700" style="width:clamp(140px,${outs.length > 1 ? 15 : 20}vw,380px);height:auto"><div class="lead">${sd === "alien" ? `<b class="g">An alien!</b>` : "A human."}</div>`
+        : `<div class="big" style="font-size:clamp(3rem,7vw,7rem)">❓</div><div class="lead">Their side stays secret.</div>`}</figure>`; };
+  return `<div class="stage verdict-card">${saved}<div class="lead">Every human agreed. Thrown out:</div><div class="badges">${outs.map(card).join("")}</div>
+    ${!x.sides && x.left != null ? `<p class="lead">${leftLine(x.left)}</p>` : ""}${clock}</div>`;
 }
 const tallyHtml = x => { const t = x.tally || {}, ps = Object.keys(t).sort((a, b) => t[b] - t[a]); return ps.length ? `<p class="hint">Votes: ${ps.map(p => `${esc(nameOf(S.G, p))} ${t[p]}`).join(" · ")}</p>` : ""; };
 function overStage() {
@@ -264,21 +288,24 @@ function overStage() {
   // What ended it: the last vote, or the last night
   const ds = Object.keys(G.log || {}).map(Number).sort((a, b) => b - a), L = ds.length ? G.log[ds[0]] : {}, last = L.night || L.vote, how = L.night ? "taken in the night" : "thrown out";
   const rv = L.revive ? `<p class="lead pop">💉 The Medic brought ${esc(nameOf(G, L.revive.of))} back.</p>` : "";
+  const mv = L.vote && L.vote.mission ? L.vote : null;
   const lastLine = rv + (last && last.out ? `<p class="lead pop">${esc(nameOf(G, last.out))} was ${how}: ${last.side === "alien" ? `<b class="g">${hw ? "the last alien!" : "an alien"}</b>` : "a human."}</p>` : "");
-  return `<div class="stage">${lastLine}<div class="badges"><img src="img/ali-${hw ? "human" : "alien"}.webp?v=292" alt="" width="700" height="700" style="width:clamp(140px,14vw,300px);height:auto">${[["medic", "Medic"], ["engineer", "Engineer"], ["leader", "Alien Leader"]].filter(([k]) => G[k]).map(([k, w]) => `<figure><img src="${ROLE_IMG[k]}?v=292" alt="" width="700" height="700"><figcaption>${w}: ${esc(nameOf(G, G[k]))}</figcaption></figure>`).join("")}</div>
+  const missionLine = mv ? (mv.saved ? `<p class="lead pop">🛡️ Every human picked ${esc(nameOf(G, mv.saved))}, but the Medic protected them.</p>` : "")
+    + ((mv.outs || []).length ? `<p class="lead pop">Thrown out: ${(mv.outs || []).map(p => `<b>${esc(nameOf(G, p))}</b> (${sides[p] === "alien" ? `<span class="g">an alien</span>` : "a human"})`).join(" and ")}.</p>` : `<p class="lead pop">On the last day, the humans couldn't all agree.</p>`) : "";
+  return `<div class="stage">${mv ? missionLine : lastLine}<div class="badges"><img src="img/ali-${hw ? "human" : "alien"}.webp?v=293" alt="" width="700" height="700" style="width:clamp(140px,14vw,300px);height:auto">${[["medic", "Medic"], ["engineer", "Engineer"], ["leader", "Alien Leader"]].filter(([k]) => G[k]).map(([k, w]) => `<figure><img src="${ROLE_IMG[k]}?v=293" alt="" width="700" height="700"><figcaption>${w}: ${esc(nameOf(G, G[k]))}</figcaption></figure>`).join("")}</div>
     <div class="big">${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</div>
-    <p class="lead">${hw ? "Every alien has been found out." : "There are as many aliens as humans left. Earth is theirs."}</p>
+    <p class="lead">${hw ? "Every alien has been found out." : G.why === "earth" ? "🌍 The ship reached Earth with aliens aboard. Earth is theirs." : "There are as many aliens as humans left. Earth is theirs."}</p>
     <div class="sides">${seatIds(G).map(p => `<span class="${sides[p] === "alien" ? "alien" : ""}">${sides[p] === "alien" ? (G.leader === p ? "👑" : "👽") : G.medic === p ? "💉" : G.engineer === p ? "🔧" : "🧑"} ${esc(nameOf(G, p))}${G.medic === p ? " (Medic)" : G.engineer === p ? " (Engineer)" : G.leader === p ? " (Leader)" : ""}</span>`).join("")}</div>
-    <div class="recap">${Object.keys(tasks).sort((a, b) => a - b).map(k => `<div><b>Day ${k} ${TASK[tasks[k].type] ? TASK[tasks[k].type].ic : ""}</b> Humans: “${esc(tasks[k].human)}” · <span class="g">Aliens: “${esc(tasks[k].alien)}”</span>${(G.scans || []).filter(x => x.d == k).map(x => `<br>🔍 That night, the Engineer scanned <b>${esc(nameOf(G, x.of))}</b>: ${x.side === "alien" ? "an alien" : x.of === G.leader ? `“a human”… <span class="g">but they were the Alien Leader!</span>` : "a human"}`).join("")}${(tasks[k].sabo || []).map(x => `<br>🃏 <b>${esc(nameOf(G, x.by))}</b> ${x.kind === "cover" ? "covered" : "framed"} <b>${esc(nameOf(G, x.of))}</b> ${x.hit === false ? " (they weren't chosen, so it was wasted)" : ` (${x.kind === "cover" ? "an alien with the humans' version" : "a human with the aliens' version"})`}`).join("")}</div>`).join("")}</div></div>`;
+    <div class="recap">${Object.keys(tasks).sort((a, b) => a - b).map(k => `<div><b>Day ${k} ${TASK[tasks[k].type] ? TASK[tasks[k].type].ic : ""}</b> Humans: “${esc(tasks[k].human)}” · <span class="g">Aliens: “${esc(tasks[k].alien)}”</span>${(G.scans || []).filter(x => x.d == k).map(x => `<br>🔍 That night, the Engineer scanned <b>${esc(nameOf(G, x.of))}</b>: ${x.side === "alien" ? "an alien" : x.of === G.leader ? `“a human”… <span class="g">but they were the Alien Leader!</span>` : "a human"}${x.jammed ? ` <span class="g">(the aliens jammed the scanner: they were really ${sides[x.of] === "alien" ? "an alien" : "a human"}!)</span>` : ""}`).join("")}${G.jamUsed == k && !(G.scans || []).some(x => x.d == k) ? `<br>📡 That night, the aliens jammed the scanner (there was no scan).` : ""}${(G.guards || []).filter(x => x.d == +k + 1).map(x => `<br>🛡️ That night, the Medic protected <b>${esc(nameOf(G, x.of))}</b>.`).join("")}${(tasks[k].sabo || []).map(x => `<br>🃏 <b>${esc(nameOf(G, x.by))}</b> ${x.kind === "cover" ? "covered" : "framed"} <b>${esc(nameOf(G, x.of))}</b> ${x.hit === false ? " (they weren't chosen, so it was wasted)" : ` (${x.kind === "cover" ? "an alien with the humans' version" : "a human with the aliens' version"})`}`).join("")}</div>`).join("")}</div></div>`;
 }
 // The table on the right: who's in, who's out (and which side they were), who's chosen, who's done
 function side() {
   const G = S.G, ids = seatIds(G), n = ids.length, ph = G.phase, run = G.status === "running";
-  const done = new Set(ph === "pick" && isHost() ? pickedNow() : ph === "vote" && isHost() ? votedNow() : ph === "task" ? (G.answered || []) : []);
+  const done = new Set(ph === "pick" && isHost() ? pickedNow() : ph === "vote" ? votedNow() : ph === "task" ? (G.answered || []) : []);
   const seats = ids.map((p, i) => { const [x, y] = seatXY(i, n, n > 9 ? 40 : 38), o = (G.dead || {})[p], ch = run && ph === "task" && (G.chosen || []).includes(p);
     const sub = !run ? "" : o ? (o.side === "alien" ? "👽 alien" : o.how === "taken" ? "🛸 taken" : o.side ? "🧑 human" : "❓ out") : done.has(p) ? "✔" : ch ? "on task" : "";
     return `<div class="seat ${o ? `out ${o.side || ""}` : ""} ${ch ? "chosen" : ""} ${done.has(p) ? "done" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${esc(nameOf(G, p))}${sub ? `<small>${sub}</small>` : ""}</div>`; }).join("");
-  return `<div class="table">${seats}<div class="mid"><img src="img/ali-icon-512.png?v=292" alt="" width="512" height="512" style="width:80%;height:auto;border-radius:50%;opacity:.9;box-shadow:0 0 30px rgba(63,242,200,.35)"></div></div>`;
+  return `<div class="table">${seats}<div class="mid"><img src="img/ali-icon-512.png?v=293" alt="" width="512" height="512" style="width:80%;height:auto;border-radius:50%;opacity:.9;box-shadow:0 0 30px rgba(63,242,200,.35)"></div></div>`;
 }
 // The host arranges the seats to match the room (clockwise from the top), before starting
 function seatsCard() {
@@ -292,6 +319,8 @@ function controls() {
   if (G.status === "lobby" || G.status === "deal") {
     const opt = (k, xs, label) => `<label>${label}<span class="row">${xs.map(x => `<button class="btn small" data-act="mins" data-k="${k}" data-v="${x}" aria-pressed="${m[k] === x}">${x}</button>`).join("")}</span></label>`;
     return `<div class="mins">${opt("pick", [1, 2, 3], "👉 Picking")}${opt("task", [1, 2, 3], "📝 The task")}${opt("talk", [3, 4, 6], "📺 Talking")}${opt("vote", [1, 2], "🗳️ Vote")}${opt("night", [1, 2], "🌙 Night")}</div><span class="hint">minutes</span>
+      <div class="mins"><label>🛸 Game style<span class="row"><button class="btn small" data-act="mode" data-v="classic" aria-pressed="${!isMission(G)}">Classic</button><button class="btn small" data-act="mode" data-v="mission" aria-pressed="${isMission(G)}">🌍 Mission</button></span></label></div>
+      <span class="hint">${isMission(G) ? `Mission: nobody is taken at night. Each day everyone picks as many players as there are aliens; anyone every human picks is thrown out. Find every alien before the ship reaches Earth (after day ${daysFor(n || MIN_P)}).` : "Classic: the aliens take someone every night; the most votes is thrown out."}</span>
       <div class="mins"><label>⚖️ When someone's thrown out<span class="row"><button class="btn small" data-act="secret" data-v="0" aria-pressed="${!G.secret}">Show their side</button><button class="btn small" data-act="secret" data-v="1" aria-pressed="${!!G.secret}">Keep it secret</button></span></label></div>
       ${G.secret ? `<span class="hint">Only how many aliens are left is shown. All the sides come out at the end.</span>` : ""}
       ${n ? `<details><summary class="hint">Remove a player</summary><div class="row">${G.seats.map(s => `<button class="btn small" data-act="kick" data-pid="${s.id}">✕ ${esc(s.name)}</button>`).join("")}</div></details>` : ""}
@@ -317,7 +346,7 @@ const TRACKS = { lobby: ["lobby", "Observing The Star"], role: ["role", "Orbital
   vote: ["vote", "Net Infiltration"], night: ["night", "Derelict Spaceship"], "humans-win": ["humans-win", "The Call For Unity"], "aliens-win": ["aliens-win", "Corrupted Minds"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/aliens/", tracks: TRACKS, store: "ali", side: "right", accent: "#3ff2c8", once: ["humans-win", "aliens-win"], v: 292 });
+  music = music || gameMusic({ dir: "audio/aliens/", tracks: TRACKS, store: "ali", side: "right", accent: "#3ff2c8", once: ["humans-win", "aliens-win"], v: 293 });
   const G = S.G;
   const key = !G || G.status === "lobby" || G.status === "deal" ? "lobby" : G.status === "over" ? (G.winner === "humans" ? "humans-win" : "aliens-win")
     : { role: "role", pick: "day", task: "day", show: "talk", vote: "vote", verdict: "vote", night: "night", dawn: "night" }[G.phase] || "lobby";
@@ -344,6 +373,7 @@ document.addEventListener("click", async e => {
   if (!isHost()) return;
   if (a === "mins") return upd({ [`mins.${b.dataset.k}`]: +b.dataset.v });
   if (a === "secret") return upd({ secret: b.dataset.v === "1" });
+  if (a === "mode") return upd({ mode: b.dataset.v === "mission" ? "mission" : "classic" });
   if (a === "kick") { if (!confirm(`Remove ${nameOf(G, b.dataset.pid)}?`)) return; const uids = { ...G.uids }; delete uids[b.dataset.pid]; return upd({ seats: G.seats.filter(s => s.id !== b.dataset.pid), uids }); }
   if (a === "seat-move") { const seats = G.seats.slice(), i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= seats.length) return; [seats[i], seats[j]] = [seats[j], seats[i]]; return upd({ seats }); }
   if (a === "deal") return upd({ status: "deal", err: null });

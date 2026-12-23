@@ -344,9 +344,10 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.host == request.auth.uid && request.resource.data.code == gid
         && request.resource.data.status == 'lobby' && request.resource.data.seats.size() == 0 && request.resource.data.uids.size() == 0;
       allow update: if signedIn() && resource.data.host == request.auth.uid && request.resource.data.host == resource.data.host
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase', 'ends', 'paused', 'mins', 'secret', 'deleteReq', 'status', 'seats', 'uids', 'err', 'next'])
-        // Secret sides: set in the lobby only
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase', 'ends', 'paused', 'mins', 'secret', 'mode', 'deleteReq', 'status', 'seats', 'uids', 'err', 'next'])
+        // Secret sides, and the game style (Classic or Mission): set in the lobby only
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['secret']) || (resource.data.status == 'lobby' && request.resource.data.secret is bool))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['mode']) || (resource.data.status == 'lobby' && request.resource.data.mode in ['classic', 'mission']))
         // In the lobby the host may only take people out, or reorder the seats
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['seats', 'uids'])
           || (resource.data.status == 'lobby' && request.resource.data.seats.size() <= resource.data.seats.size() && request.resource.data.uids.size() <= resource.data.uids.size()))
@@ -379,12 +380,37 @@ service cloud.firestore {
       match /days/{d} {
         allow get: if signedIn();
       }
-      // The vote: who's an alien. The TV counts them; the server throws out the most voted.
+      // The vote: who's an alien. Only the server sees it (the TV just counts who has voted, from the game). Classic: one player, and
+      // the most voted is thrown out. Mission: as many players as there are aliens left; anyone every human picked is thrown out.
       match /votes/{pid} {
-        allow get: if mine(pid) || aliHost();
-        allow list: if aliHost();
-        allow create, update: if mine(pid) && living(pid) && now('vote') && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
-          && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of != pid;
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && living(pid) && now('vote') && request.resource.data.keys().hasOnly(['of', 'd', 'at']) && request.resource.data.d == A().day
+          && (A().get('mode', 'classic') == 'mission'
+            ? (request.resource.data.of is list && request.resource.data.of.size() >= 1 && request.resource.data.of.size() <= 3 && !(pid in request.resource.data.of))
+            : (request.resource.data.of is string && request.resource.data.of != pid));
+      }
+      // Mission mode: the Medic, each night, protects a player from being thrown out the next day (of: a player; '' for none).
+      // Anyone may write one, so writing one gives nothing away; the server only counts the Medic's.
+      match /guard/{pid} {
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && living(pid) && now('night') && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
+          && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of.size() <= 8;
+      }
+      // Jam the scanner (the aliens, once a game for the whole team, at night). Anyone may write one; the server only counts the aliens'.
+      match /jam/{pid} {
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && living(pid) && now('night') && request.resource.data.keys().hasOnly(['on', 'd', 'at'])
+          && request.resource.data.d == A().day && request.resource.data.on is bool;
+      }
+      // 👽 The aliens' channel: a group chat only the aliens can read (the server notes who they are; nobody else can read those).
+      // An alien who's out can still read it, but not send.
+      match /achat/{mid} {
+        function alienUid() { return request.auth.uid in get(/databases/$(db)/documents/ali/$(gid)/srv/grim).data.get('alienUids', []); }
+        allow read: if signedIn() && alienUid();
+        allow create: if signedIn() && A().status == 'running' && alienUid()
+          && request.resource.data.keys().hasAll(['from', 'fromUid', 'text', 'd', 'ph', 'at']) && request.resource.data.keys().hasOnly(['from', 'fromUid', 'text', 'd', 'ph', 'at'])
+          && request.resource.data.from is string && mine(request.resource.data.from) && request.resource.data.fromUid == request.auth.uid && living(request.resource.data.from)
+          && str(request.resource.data.text, 140) && request.resource.data.d == A().day && request.resource.data.ph == A().phase && request.resource.data.at is int;
       }
       // An alien's sabotage, once a game, set up before the day's pick: before day 1, at night (for the next day) or in the morning
       // (of: the player; '' to take it back). Anyone may write one, so writing one gives nothing away; the server only counts the aliens'.
