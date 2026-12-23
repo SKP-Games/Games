@@ -71,6 +71,8 @@ const COLOURS = { red: ["Red", "#e53935"], orange: ["Orange", "#fb8c00"], yellow
 const OPINIONS = ["Strongly agree", "Agree", "Disagree", "Strongly disagree"];
 // The special humans' badges
 const ROLE_IMG = { medic: "img/ali-medic.webp", engineer: "img/ali-engineer.webp", leader: "img/ali-leader.webp" };
+// Secret sides (a lobby setting): after a vote, only how many aliens are left is told
+const leftLine = n => `There ${n === 1 ? "is" : "are"} still <b class="g">${n} alien${n === 1 ? "" : "s"}</b> among you.`;
 const SIDE = { human: { ic: "🧑", one: "Human", img: "img/ali-human.webp" }, alien: { ic: "👽", one: "Alien", img: "img/ali-alien.webp" } };
 // Seats round a circle, clockwise from the top (as percentages)
 const seatXY = (i, n, r = 40) => { const a = -Math.PI / 2 + i * 2 * Math.PI / Math.max(n, 1); return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; };

@@ -267,9 +267,12 @@ async function verdict(gid, G) {
   const grim = gs.data(), sides = grim.sides, vs = await db.collection(`ali/${gid}/votes`).get(), tally = {}, votes = {};
   vs.forEach(x => { const v = x.data(); if (v.d === d && live.includes(x.id) && live.includes(v.of) && v.of !== x.id) { tally[v.of] = (tally[v.of] || 0) + 1; votes[x.id] = v.of; } });
   const top = ranked(tally), out = top.length && (top.length === 1 || tally[top[0]] > tally[top[1]]) ? top[0] : null;   // a tie at the top: nobody goes
-  const dead = { ...(G.dead || {}) }; if (out) dead[out] = { how: "out", side: sides[out], d };
-  const win = winner({ ...G, dead }, sides);
-  await gref(gid).update({ dead, [`log.${d}.vote`]: { out, side: out ? sides[out] : null, tally, votes, tie: !out && top.length > 0 }, nightDone: 0,
+  // Secret sides (a lobby setting): the thrown-out player's side isn't told until the game ends, only how many aliens are left
+  const hide = !!G.secret, dead = { ...(G.dead || {}) };
+  const win0 = out ? winner({ ...G, dead: { ...dead, [out]: { how: "out", d } } }, sides) : null, show = !hide || !!win0;
+  if (out) dead[out] = show ? { how: "out", side: sides[out], d } : { how: "out", d };
+  const win = winner({ ...G, dead }, sides), left = alive({ ...G, dead }).filter(p => sides[p] === "alien").length;
+  await gref(gid).update({ dead, [`log.${d}.vote`]: { out, side: out && show ? sides[out] : null, ...(hide ? { left } : {}), tally, votes, tie: !out && top.length > 0 }, nightDone: 0,
     ...(win ? { status: "over", winner: win, sides, medic: grim.medic || null, engineer: grim.engineer || null, leader: grim.leader || null, scans: grim.scans || [], tasks: revealTasks(grim), overAt: Date.now() } : {}) });
 }
 
@@ -311,7 +314,8 @@ async function dawn(gid, G) {
   let revived = null;
   if (grim.medic && live.includes(grim.medic) && !grim.medicUsed) {
     const r = await db.doc(`ali/${gid}/revive/${grim.medic}`).get(), v = r.exists ? r.data() : null;
-    if (v && v.d === d && v.of && dead[v.of] && sides[v.of] === "human") { revived = v.of; delete dead[v.of]; }
+    // (with secret sides, only someone taken in the night: bringing back a thrown-out player would show their side)
+    if (v && v.d === d && v.of && dead[v.of] && sides[v.of] === "human" && (!G.secret || dead[v.of].how === "taken")) { revived = v.of; delete dead[v.of]; }
   }
   // Then the aliens' choice: the Leader's, if they're in and chose; otherwise the most picked (then at random); if none chose, a human at random
   let lead = null;
