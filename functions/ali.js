@@ -155,7 +155,7 @@ const MEDIC_FROM = 6, ENGINEER_FROM = 7, SCAN_FROM = 2, LEADER_FROM = 10;   // (
 const aliensFor = n => n <= 5 ? 1 : n <= 9 ? 2 : 3;
 // 🌍 Mission mode (a lobby setting): nobody is taken at night; the ship reaches Earth after this many days, and if any alien is
 // still aboard, the aliens win
-const daysFor = n => aliensFor(n) + 2;
+const daysFor = n => aliensFor(n) + 4;
 const mission = G => G.mode === "mission";
 
 /* ---------- Helpers ---------- */

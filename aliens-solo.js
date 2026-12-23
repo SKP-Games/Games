@@ -21,11 +21,11 @@ const SOLO_MIN = 4, SOLO_MAX = 9;   // (you and 3 to 8 bots; the Medic from 6, t
 // for the humans against bots, who aren't as good as people at reading a room.)
 const soloAliens = n => n <= 6 ? 1 : 2;
 // 🌍 Mission mode: the ship reaches Earth after (aliens + 1) days, one fewer than the party game: bots agree more readily than people
-let DAYS_PLUS = 1; const soloDays = n => soloAliens(n) + DAYS_PLUS;
+let DAYS_PLUS = 3, SNEAK = .45, MSUS = 1.2; const soloDays = n => soloAliens(n) + DAYS_PLUS;
 const BOT_NAMES = ["Nova", "Orion", "Zara", "Kip", "Vega", "Juno", "Rex", "Lyra", "Milo", "Ivy", "Atlas", "Skye", "Cass", "Finn", "Remy", "Tess", "Pax", "Wren"];
 const OPV = { "Strongly agree": 2, "Agree": 1, "Disagree": -1, "Strongly disagree": -2 };
 const ME = "p1";
-let HOLD = 1.0, OWN = .3, MOWN = .6, MNOISE = .7;   // (in Classic: how sure a bot must be to vote; and how much it goes by its own hunch, rather than the crew's mood)
+let HOLD = 1.0, OWN = .3, MOWN = .6, MNOISE = 2.4;   // (in Classic: how sure a bot must be to vote; and how much it goes by its own hunch, rather than the crew's mood)
 
 /* ---------- A new game ---------- */
 function soloNew({ name, bots, mode, secret }) {
@@ -115,7 +115,8 @@ function soloPick(G, mine) {
 }
 // A bot's answer to its own version (an alien bot doesn't know the humans' version: it answers its own, and hopes)
 function botAnswer(G, p) {
-  const t = taskOf(G), row = SOLO_TASKS[t.type][t.i], al = G.sides[p] === "alien";
+  // (in Mission, the game is longer, so an alien bot is sneakier: now and then it guesses well, and its answer fits)
+  const t = taskOf(G), row = SOLO_TASKS[t.type][t.i], al = G.sides[p] === "alien" && !(isMission(G) && R() < SNEAK);
   if (t.type === "number") {
     const [lo, hi] = al ? [row[4], row[5]] : [row[2], row[3]], st = row[6], u = (R() + R()) / 2;
     const v = Math.round((lo + (hi - lo) * u) / st) * st; return String(+v.toFixed(2));
@@ -152,7 +153,7 @@ function soloShow(G) {
   G.phase = "show";
   const odd = Object.fromEntries(G.chosen.map(p => [p, oddness(G, p)]));
   G.odd = odd;
-  for (const b of humanBots(G)) for (const p of G.chosen) if (p !== b) G.sus[b][p] += 2.2 * odd[p] * (.6 + .8 * R());
+  for (const b of humanBots(G)) for (const p of G.chosen) if (p !== b) G.sus[b][p] += (isMission(G) ? MSUS : 2.2) * odd[p] * (.6 + .8 * R());
   botTalk(G);
 }
 // Each bot may say something: an accusation, some trust, a defence, or an Engineer's news. They come in one by one.

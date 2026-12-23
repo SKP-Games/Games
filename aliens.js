@@ -49,7 +49,7 @@ const ENGINEER_FROM = 7, SCAN_FROM = 2, LEADER_FROM = 10;   // (and with 10 or m
 const aliensFor = n => n <= 5 ? 1 : n <= 9 ? 2 : 3;
 // 🌍 Mission mode (a lobby setting): nobody is taken at night, the vote needs every human to agree, and the ship reaches Earth after
 // this many days: if any alien is still aboard, the aliens win
-const daysFor = n => aliensFor(n) + 2;
+const daysFor = n => aliensFor(n) + 4;
 const isMission = G => !!G && G.mode === "mission";
 const aliensLeft = G => G.left != null ? G.left : G.aliens || 1;
 const earthLine = G => { const k = (G.days || 0) - (G.day || 1); return k <= 0 ? "🌍 Today is the last day before Earth!" : `🌍 Earth in ${k} day${k === 1 ? "" : "s"}.`; };
