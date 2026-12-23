@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a10">
+<link rel="icon" type="image/svg+xml" href="img/stn-logo.svg?v=299">
+<title>Deep Station: the screen</title>
+<script>window.APP_V = 299;</script>
+<script src="update.js?v=299"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="station.css?v=299">
+<style>
+/* The TV: the host's screen. It never knows who's infected until they're locked up, or the game ends. */
+html { font-size: clamp(15px, 1.1vw, 28px); }
+body { font-size: 1rem; overflow: hidden; }
+.tv { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(16em, 26vw); grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top" "main side" "ctl ctl"; gap: 1vw; padding: 1vw 1.4vw; }
+.tv.wide { grid-template-areas: "top top" "main main" "ctl ctl"; }
+.tv.wide .side { display: none; }
+.panel { background: linear-gradient(180deg, #131b29, #0e141f); border: 1px solid var(--edge); border-radius: 1vw; box-shadow: inset 0 1px 0 #ffffff0d, 0 10px 30px #0009; position: relative; }
+.plabel { font-family: "Audiowide", sans-serif; font-size: .72rem; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); margin: 0 0 .6em; display: flex; align-items: center; gap: .5em; }
+.plabel::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.top { grid-area: top; display: flex; align-items: center; gap: 1.4vw; padding: .7vw 1.2vw; }
+.top .wordmark { font-size: clamp(16px, 1.6vw, 40px); }
+.readout { flex: 1; display: flex; align-items: center; gap: .8em; padding: .4em 1em; border-radius: .6em; background: #070b12; border: 1px solid #1f2b3d; }
+.readout .ic { font-size: 1.8em; } .readout b { font-family: "Audiowide", sans-serif; font-weight: 400; font-size: 1.3em; color: var(--amber); display: block; }
+.readout small { color: var(--muted); }
+.codebox { text-align: right; } .codebox small { color: var(--muted); display: block; } .codebox b { font-family: "Audiowide", sans-serif; font-size: 1.5em; letter-spacing: .2em; color: var(--crew); font-weight: 400; }
+.main { grid-area: main; overflow: auto; padding: 1.2vw 1.6vw; display: grid; }
+.side { grid-area: side; overflow: auto; padding: 1vw 1.2vw; display: grid; align-content: start; gap: .8em; }
+.ctl { grid-area: ctl; padding: .6vw 1.2vw; display: flex; gap: .8em; flex-wrap: wrap; align-items: center; justify-content: center; }
+.stage { display: grid; gap: 1.1vw; justify-items: center; align-content: center; text-align: center; }
+.big { font-family: "Audiowide", sans-serif; font-size: 2.4em; line-height: 1.15; }
+.lead { font-size: 1.3em; max-width: 38em; }
+.huge { font-family: "Audiowide", sans-serif; font-size: clamp(56px, 8vw, 200px); line-height: 1; color: var(--amber); text-shadow: 0 0 28px #ffb02080; }
+.huge.low { color: var(--inf); text-shadow: 0 0 28px #ff4d6d80; }
+.qr { background: #fff; border-radius: 1vw; padding: 1vw; line-height: 0; box-shadow: 0 0 0 4px #1c2738, 0 0 30px #ffb02040; }
+.qr svg { width: clamp(180px, 19vw, 400px); height: auto; }
+.lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2.4vw; align-items: center; text-align: left; }
+.roles-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: .5em; width: 100%; text-align: left; font-size: .9em; }
+.roles-chips { display: flex; flex-wrap: wrap; gap: .5em; justify-content: center; }
+.roles-list div { display: flex; gap: .7em; align-items: flex-start; padding: .6em .8em; border-radius: .7em; background: #0b111b; border: 1px solid var(--edge); }
+.roles-list div.infected { border-color: #5a2232; background: #170a10; }
+.roles-list p { margin: .1em 0 0; font-size: .85em; color: var(--muted); }
+.roles-list b { font-size: 1.05em; }
+/* The station map (who's where stays secret: it only shows the modules) */
+.map { position: relative; width: min(100%, 36vh); aspect-ratio: 1; font-size: .8em; margin: 2.5em auto; }
+.huge.small { font-size: clamp(40px, 5vw, 120px); }
+.map::before { content: ""; position: absolute; inset: 14%; border-radius: 50%; border: 10px solid #1c2738; box-shadow: 0 0 0 2px #2c3d57 inset, 0 0 40px #4fd1e822; }
+.map .core { position: absolute; inset: 38%; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, #ffb02033, transparent 70%); }
+.map .core svg { width: 100%; height: 100%; }
+.map .mod { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: .2em; padding: .6em .9em; min-width: 7.5em; border-radius: .8em; background: #101826; border: 2px solid #34455f; font-weight: 700; }
+.map .mod .em { font-size: 2em; }
+body.dark .map .mod { animation: glow 3s ease-in-out infinite; } @keyframes glow { 50% { border-color: var(--crew); box-shadow: 0 0 18px #4fd1e833; } }
+.mins { display: flex; gap: 1em; flex-wrap: wrap; justify-content: center; }
+.mins label { display: grid; gap: .2em; font-size: .9em; color: var(--muted); text-align: center; }
+.crewlist { display: grid; gap: .35em; }
+.crewlist div { display: flex; justify-content: space-between; gap: .5em; padding: .3em .6em; border-radius: .5em; background: #0b111b; border: 1px solid #1f2b3d; }
+.crewlist div.brig { opacity: .75; } .crewlist div.brig span:first-child { text-decoration: line-through; }
+.crewlist div.done { border-color: var(--ok); }
+.crewlist small { color: var(--muted); }
+.sides { display: flex; flex-wrap: wrap; gap: .6em; justify-content: center; }
+.timeline { display: grid; gap: .35em; width: min(100%, 46em); text-align: left; }
+.timeline div { padding: .4em .8em; border-radius: .6em; background: #0b111b; border: 1px solid var(--edge); }
+.yg { width: min(100%, 50em); display: grid; gap: .5em; text-align: left; }
+.yg-row { display: flex; gap: .8em; align-items: center; padding: .5em .8em; border-radius: .6em; background: #0b111b; border: 1px solid var(--edge); }
+.yg-row .sp { flex: 1; }
+body.dark { background: radial-gradient(1200px 700px at 50% 120%, #0b1626 0%, transparent 60%), #04060a; }
+.back { position: fixed; top: 10px; left: 10px; z-index: 5; opacity: 0; transition: opacity .3s; }
+body.moving .back { opacity: 1; }
+@media (max-width: 800px) { body { overflow: auto; } .tv { height: auto; grid-template-columns: 1fr; grid-template-areas: "top" "main" "side" "ctl"; } .lobby-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+</style>
+</head>
+<body>
+<a class="btn small back" href="station-home.html">← Back</a>
+<div class="tv" id="app"><p class="hint">Loading…</p></div>
+<script src="vendor/firebase.js?v=299"></script>
+<script src="vendor/qrcode.js?v=299"></script>
+<script src="station.js?v=299"></script>
+<script>
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, err: "", busy: false, home: {}, delAsk: "" };
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const isHost = () => S.G && S.G.host === myUid;
+const myGames = () => { let l = []; try { l = JSON.parse(LS.get("stn-games") || "[]"); } catch (e) {} return (Array.isArray(l) ? l : []).filter(g => g && typeof g.gid === "string").slice(0, 20); };
+const saveGames = l => LS.set("stn-games", JSON.stringify(l.slice(0, 20)));
+const joinUrl = gid => new URL(`station.html?g=${gid}${EMU ? "&emu=1" : ""}`, location.href).href;
+const qrSvg = (url, cell) => { try { const q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({ cellSize: cell, margin: 1, scalable: true }); } catch (e) { return ""; } };
+const upd = patch => FB.updateDoc(sref(S.gid), patch);
+
+/* ---------- Starting ---------- */
+async function start() {
+  try { await fbStart(); } catch (e) { $("app").innerHTML = `<p class="bad">Couldn't connect. Check the internet and reload.</p>`; return; }
+  if (!S.gid) return render();
+  FB.onSnapshot(sref(S.gid), s => { const had = !!S.G; S.G = s.exists() ? s.data() : null;
+    if (S.G && S.G.deleteReq) S.G = null, S.err = "🗑️ This game has been deleted.";
+    else if (!S.G) S.err = had || S.err.startsWith("🗑️") ? "🗑️ This game has been deleted." : "There's no game with that code."; render(); }, () => { S.err = "Couldn't open the game."; render(); });
+}
+async function newGame(from) {
+  for (let i = 0; i < 5; i++) {
+    const gid = newCode();
+    try {
+      await FB.setDoc(sref(gid), { host: myUid, code: gid, status: "lobby", phase: "lobby", seats: [], uids: {}, created: Date.now(), mins: from ? minsOf(from) : DEFAULT_MINS });
+      saveGames([{ gid, at: Date.now() }, ...myGames().filter(g => g.gid !== gid)]);
+      if (from && isHost()) await upd({ next: gid }).catch(() => {});
+      location.href = `station-tv.html?g=${gid}${EMU ? "&emu=1" : ""}`; return;
+    } catch (e) {}
+  }
+  S.err = "Couldn't create a game. Check the internet."; render();
+}
+const d = () => (S.G && S.G.day) || 0;
+const doneNow = k => { const x = S.G[k]; return x && x.d === d() ? (x.ps || []).filter(p => freeIds(S.G).includes(p)) : []; };
+
+/* ---------- Moving the game on ---------- */
+async function go(patch) { if (S.busy) return; S.busy = true; try { await upd(patch); } catch (e) { S.err = e.message; render(); } S.busy = false; }
+const timed = (phase, k, extra = {}) => go({ phase, paused: null, ends: Date.now() + minsOf(S.G)[k] * 60000, ...extra });
+const plain = phase => go({ phase, paused: null, ends: null });
+const NEXT = { move: () => timed("act", "act"), act: () => plain("resolve"), day: () => timed("vote", "vote"), vote: () => plain("verdict") };
+async function pause() { const G = S.G; if (G.paused != null) await upd({ paused: null, ends: Date.now() + G.paused }); else await upd({ paused: Math.max(0, G.ends - Date.now()), ends: null }); }
+const addMin = () => S.G.paused != null ? upd({ paused: S.G.paused + 60000 }) : upd({ ends: Math.max(Date.now(), S.G.ends) + 60000 });
+
+/* ---------- The screen ---------- */
+function render() {
+  const app = $("app"), G = S.G;
+  document.body.classList.toggle("dark", !!(G && G.status === "running" && ["move", "act", "resolve"].includes(G.phase)));
+  if (!S.gid) { app.className = "tv wide"; app.innerHTML = topBar(["🛰️", "Standing by", "Ready to launch"]) + `<main class="main panel"><h3 class="plabel">Main screen</h3>${startScreen()}</main><footer class="ctl panel"></footer>`; return; }
+  if (!G) { app.className = "tv wide"; app.innerHTML = topBar(["📡", "Standing by", "Connecting"]) + `<main class="main panel"><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="station-tv.html">Start a new game</a></div></main><footer class="ctl panel"></footer>`; return; }
+  const key = G.status === "over" ? "over" : G.status === "running" ? G.phase : "lobby", p = PHASES[key] || PHASES.lobby;
+  const night = ["move", "act", "resolve"].includes(G.phase), wide = G.status !== "running" || ["verdict", "dawn"].includes(G.phase);
+  const sub = G.status === "running" ? `${night ? "Night" : "Day"} ${G.day} · rescue after day ${G.rescue}` : G.status === "over" ? "The end" : "Boarding";
+  app.className = "tv" + (wide ? " wide" : "");
+  app.innerHTML = topBar([p[0], p[1], sub], G) + `<main class="main panel"><h3 class="plabel">Main screen</h3>${stage()}</main>`
+    + `<aside class="side panel"><h3 class="plabel">Station status</h3>${status()}</aside>`
+    + `<footer class="ctl panel">${isHost() ? controls() : `<span class="hint">Viewing only: the host's screen runs the game.</span>`}</footer>`;
+  tick();
+}
+function topBar([ic, name, sub], G) {
+  return `<header class="top panel">${wordmark()}<div class="readout"><span class="ic">${ic}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></div>
+    ${G && G.code ? `<div class="codebox"><small>Game code</small><b>${esc(G.code)}</b></div>` : ""}</header>`;
+}
+function startScreen() {
+  loadHome();
+  const list = myGames().filter(g => S.home[g.gid] !== null);
+  return `<div class="stage">${wordmark("big")}<p class="lead">A space station. A crew. And an infection hidden among them.</p>
+    <p class="lead">Put this screen where everyone can see it. Players join on their phones (6 to 12 players).</p>
+    <div class="row" style="justify-content:center"><button class="btn primary" data-act="new">🛰️ Start a new game</button><a class="btn" href="station-home.html">📖 How to play</a></div>
+    ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
+    ${list.length ? `<div class="yg"><h3 class="plabel">Your games</h3>${list.map(g => `<div class="yg-row"><b class="am">${esc(g.gid)}</b><span>${gameLine(g.gid)}</span><span class="sp"></span>
+      ${S.home[g.gid] ? `<a class="btn small" href="station-tv.html?g=${esc(g.gid)}${EMU ? "&emu=1" : ""}">Open</a>` : ""}
+      ${S.delAsk === g.gid ? `<button class="btn small danger" data-act="del-yes" data-gid="${esc(g.gid)}">🗑️ Yes, delete it</button><button class="btn small" data-act="del-no">Keep it</button>`
+        : `<button class="btn small" data-act="del" data-gid="${esc(g.gid)}">🗑️ Delete</button>`}</div>`).join("")}
+      <p class="hint">Deleting a game removes it and everything in it for good. (Games are also deleted by themselves after a week.)</p></div>` : ""}</div>`;
+}
+function loadHome() {
+  for (const g of myGames()) { if (g.gid in S.home) continue; S.home[g.gid] = undefined;
+    FB.getDoc(sref(g.gid)).then(s => { const G = s.exists() ? s.data() : null; S.home[g.gid] = G && !G.deleteReq ? G : null; if (!S.home[g.gid]) saveGames(myGames().filter(x => x.gid !== g.gid)); render(); }).catch(() => { S.home[g.gid] = false; render(); }); }
+}
+function gameLine(gid) {
+  const G = S.home[gid]; if (G === undefined) return `<span class="hint">Checking…</span>`; if (!G) return `<span class="hint">Couldn't check it</span>`;
+  const n = (G.seats || []).length, st = G.status === "over" ? `🏁 ${G.winner === "crew" ? "The crew won" : "The infection won"}` : G.status === "running" ? `▶️ Day ${G.day || 1}` : "👥 Boarding";
+  return `${st} · ${n} player${n === 1 ? "" : "s"}${G.created ? ` · <span class="hint">${esc(new Date(G.created).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}`;
+}
+async function delGame(gid) { S.delAsk = ""; try { await FB.updateDoc(sref(gid), { deleteReq: Date.now() }); S.home[gid] = null; saveGames(myGames().filter(g => g.gid !== gid)); } catch (e) { S.err = `Couldn't delete ${gid}.`; } render(); }
+// Which roles are in play, for this many players
+function rolesInPlay(n) {
+  const en = n >= MIMIC_FROM ? ["host", "saboteur", "mimic"] : ["host", "saboteur"], crew = ["captain", "doctor", "biologist", "engineer", "security"].slice(0, Math.max(0, n - en.length));
+  const plain = Math.max(0, n - en.length - crew.length);
+  return [...crew, ...(plain ? ["crew"] : []), ...en].map(r => ({ r, k: r === "crew" ? plain : 1 }));
+}
+const rolesHtml = n => `<div class="roles-list">${rolesInPlay(n).map(({ r, k }) => `<div class="${ROLES[r][1]}">${roleIcon(r)}<span><b>${esc(ROLES[r][0])}${k > 1 ? ` ×${k}` : ""}</b> <small class="${ROLES[r][1] === "infected" ? "rd" : "cy"}">${ROLES[r][1] === "infected" ? "🦠 infection" : "crew"}</small><p>${esc(ROLES[r][2])}</p></span></div>`).join("")}</div>`;
+const mapHtml = () => { const ks = Object.keys(MODULES);
+  return `<div class="map"><div class="core">${LOGO}</div>${ks.map((k, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / ks.length, x = 50 + 40 * Math.cos(a), y = 50 + 40 * Math.sin(a);
+    return `<div class="mod" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%"><span class="em">${MODULES[k][0]}</span>${MODULES[k][1]}</div>`; }).join("")}</div>`; };
+const sysHtml = G => `<div class="sys">${Object.entries(SYSTEMS).map(([k, [ic, n]]) => `<span class="${(G.systems || {})[k] ? "down" : ""}">${ic} ${n}: ${(G.systems || {})[k] ? "DAMAGED" : "OK"}</span>`).join("")}</div>`;
+function stage() {
+  const G = S.G, ph = G.phase, n = freeIds(G).length, k = (G.seats || []).length;
+  if (G.status === "lobby" || G.status === "deal") return `<div class="stage"><div class="lobby-grid"><div class="qr">${qrSvg(joinUrl(G.code), 8)}</div>
+    <div style="display:grid;gap:.6em"><div class="big">Scan to board</div><p class="lead">or open <b>${esc(joinUrl(G.code).replace(/^https?:\/\//, "").replace(/\?.*$/, ""))}</b> and type <b class="am">${esc(G.code)}</b></p>
+      <p class="lead">${k} aboard${k ? `: ${esc(names(G, seatIds(G)))}` : ""}.${k < MIN_P ? ` ${MIN_P - k} more to start.` : ""}</p>${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>
+    ${k >= MIN_P ? `<p class="lead">In play with ${k} players:</p><div class="roles-chips">${rolesInPlay(k).map(({ r, k: c }) => `<span class="chip ${ROLES[r][1] === "infected" ? "inf" : "crew"}">${roleIcon(r)} ${esc(ROLES[r][0])}${c > 1 ? ` ×${c}` : ""}</span>`).join("")}</div>` : ""}</div>`;
+  if (G.status === "over") return overStage();
+  if (ph === "role") return `<div class="stage"><div class="big">👁️ Check your role</div><p class="lead">Look at your phone, then hide it. Hidden among you: <b class="rd">${G.enemies} infected</b>, led by <b class="rd">the Host</b>.</p>
+    <p class="lead">⭐ Your Captain is <b class="am">${esc(nameOf(G, G.captain))}</b>.</p>${rolesHtml(seatIds(G).length)}</div>`;
+  if (ph === "move") return `<div class="stage"><div class="big">🌙 Night ${G.day}: choose a module</div><div class="huge small" id="timer"></div>
+    <p class="lead">On your phone, choose where to go tonight. You'll only see who ends up in the same module as you.</p>${mapHtml()}<p class="lead"><b>${doneNow("moved").length}</b> of ${n} have chosen.</p></div>`;
+  if (ph === "act") return `<div class="stage"><div class="big">🔦 Night ${G.day}: in the modules</div><div class="huge small" id="timer"></div>
+    <p class="lead">Your phone shows who's with you. Use your power, or just tap someone: <b>everyone taps something</b>, so nobody can tell who's busy.</p>${mapHtml()}<p class="lead"><b>${doneNow("acted").length}</b> of ${n} are done.</p></div>`;
+  if (ph === "resolve") return `<div class="stage"><div class="big">⏳ The station sleeps…</div>${mapHtml()}</div>`;
+  if (ph === "dawn") return dawnStage();
+  if (ph === "day") return `<div class="stage"><div class="big">💬 Day ${G.day}: talk it over</div><div class="huge" id="timer"></div>
+    <p class="lead">Who was where last night? Who's telling the truth? Then vote someone into the brig.</p>${sysHtml(G)}${G.o2 ? `<p class="lead">${o2Line(G)}</p>` : ""}<p class="lead">${rescueLine(G)}</p></div>`;
+  if (ph === "vote") return `<div class="stage"><div class="big">🗳️ Who goes in the brig?</div><div class="huge" id="timer"></div>
+    <p class="lead">Vote on your phone. The most votes goes in the brig; a tie at the top, and nobody does. ⭐ The Captain's vote counts twice.</p><p class="lead"><b>${doneNow("voted").length}</b> of ${n} have voted.</p></div>`;
+  if (ph === "verdict") return verdictStage();
+  return `<div class="stage"></div>`;
+}
+function dawnStage() {
+  const G = S.G, x = ((G.log || {})[G.day] || {}).night || {}, prev = ((G.log || {})[G.day - 1] || {}).night, was = prev ? prev.systems : { sensors: false, comms: false, oxygen: false };
+  const broke = Object.keys(SYSTEMS).filter(k => (G.systems || {})[k] && !(was || {})[k]), fixed = Object.keys(SYSTEMS).filter(k => !(G.systems || {})[k] && (was || {})[k]);
+  return `<div class="stage"><div class="big">🌅 Morning report: day ${G.day}</div>
+    ${broke.length ? `<div class="big pop rd" style="font-size:1.8em">⚡ Sabotage in the night: ${broke.map(sysName).join(" and ")} damaged!</div>` : `<p class="lead pop">No new damage to report.</p>`}
+    ${fixed.length ? `<p class="lead pop good">🔧 Repaired in the night: ${fixed.map(sysName).join(" and ")}.</p>` : ""}
+    ${sysHtml(G)}${G.o2 ? `<p class="lead pop">${o2Line(G)}</p>` : ""}
+    <p class="lead pop" style="animation-delay:1s">Did the infection spread in the night? <b>Nobody knows</b>… except the infected.</p><p class="lead">${rescueLine(G)}</p></div>`;
+}
+function verdictStage() {
+  const G = S.G, x = ((G.log || {})[G.day] || {}).vote;
+  if (!x) return `<div class="stage"><div class="big">🥁 Counting the votes…</div></div>`;
+  const t = x.tally || {}, tl = Object.keys(t).sort((a, b) => t[b] - t[a]), tally = tl.length ? `<p class="hint">Votes: ${tl.map(p => `${esc(nameOf(G, p))} ${t[p]}`).join(" · ")}</p>` : "";
+  if (!x.out) return `<div class="stage"><div class="big">${x.tie ? "⚖️ A tie!" : "⚖️ No votes"}</div><p class="lead">Nobody goes in the brig today.</p>${tally}</div>`;
+  return `<div class="stage"><div class="lead">Locked in the brig:</div><div class="big pop">${esc(nameOf(G, x.out))}</div>
+    <div class="pop" style="animation-delay:1.2s">${x.side === "infected" ? `<span class="ricon big infected">${ICON.host}</span><div class="big rd">🦠 Infected!</div>${x.host ? `<div class="big rd">It was the Host!</div>` : ""}`
+      : `<span class="ricon big">${ICON.crew}</span><div class="big cy">They were crew.</div>`}</div>
+    ${x.captain ? `<p class="lead pop" style="animation-delay:2s">⭐ The new Captain is <b class="am">${esc(nameOf(G, x.captain))}</b>.</p>` : ""}${tally}</div>`;
+}
+function overStage() {
+  const G = S.G, roles = G.roles || {}, sides = G.sides || {}, cw = G.winner === "crew";
+  const why = { host: "The Host has been locked in the brig. The infection is contained.", rescue: "🚀 The crew held out: the rescue ship has docked, and the infection is contained.", outnumbered: "The infected now outnumber the crew. The station is theirs.", oxygen: "🫧 The Oxygen failed. The station is lost." }[G.why] || "";
+  const ev = [...(G.infections || []).map(x => ({ d: x.d, t: `🦠 Night ${x.d}: <b>${esc(nameOf(G, x.of))}</b> was infected.` })), ...(G.sabotage || []).map(x => ({ d: x.d, t: `⚡ Night ${x.d}: the Saboteur ${x.blocked ? "tried to damage" : "damaged"} ${sysName(x.system)}${x.blocked ? ", but the Engineer was guarding it" : ""}.` }))].sort((a, b) => a.d - b.d);
+  return `<div class="stage"><div class="big ${cw ? "cy" : "rd"}">${cw ? "🧑‍🚀 The crew wins!" : "🦠 The infection wins!"}</div><p class="lead">${why}</p>
+    <div class="sides">${seatIds(G).map(p => `<span class="chip ${sides[p] === "infected" ? "inf" : "crew"}">${roleIcon(roles[p])} ${esc(nameOf(G, p))}: ${esc(roleName(roles[p]))}${sides[p] === "infected" && ROLES[roles[p]] && ROLES[roles[p]][1] === "crew" ? " (infected)" : ""}</span>`).join("")}</div>
+    ${ev.length ? `<div class="timeline">${ev.map(e => `<div>${e.t}</div>`).join("")}</div>` : ""}</div>`;
+}
+function status() {
+  const G = S.G; if (G.status !== "running") return `<p class="hint">${(G.seats || []).length} aboard.</p>`;
+  const ph = G.phase, done = new Set(ph === "move" ? doneNow("moved") : ph === "act" ? doneNow("acted") : ph === "vote" ? doneNow("voted") : []);
+  return `${sysHtml(G)}${G.o2 ? `<p>${o2Line(G)}</p>` : ""}<p>${rescueLine(G)}</p><p>⭐ Captain: <b class="am">${esc(nameOf(G, G.captain))}</b></p>
+    <div class="crewlist">${seatIds(G).map(p => { const b = (G.brig || {})[p];
+      return `<div class="${b ? "brig" : ""} ${done.has(p) ? "done" : ""}"><span>${G.captain === p ? "⭐ " : ""}${esc(nameOf(G, p))}</span><small>${b ? `🔒 ${b.side === "infected" ? "🦠 infected" : "crew"}` : done.has(p) ? "✔" : ""}</small></div>`; }).join("")}</div>`;
+}
+function controls() {
+  const G = S.G, ph = G.phase, n = (G.seats || []).length, m = minsOf(G);
+  if (G.status === "lobby" || G.status === "deal") {
+    const opt = (k, xs, label) => `<label>${label}<span class="row">${xs.map(x => `<button class="btn small" data-act="mins" data-k="${k}" data-v="${x}" aria-pressed="${m[k] === x}">${x}</button>`).join("")}</span></label>`;
+    return `<div class="mins">${opt("move", [1, 2], "🚪 Moving")}${opt("act", [1, 2], "🔦 In the modules")}${opt("talk", [3, 4, 6, 8], "💬 Talking")}${opt("vote", [1, 2], "🗳️ Vote")}</div><span class="hint">minutes</span>
+      ${n ? `<details><summary class="hint">Remove a player</summary><div class="row">${G.seats.map(s => `<button class="btn small" data-act="kick" data-pid="${s.id}">✕ ${esc(s.name)}</button>`).join("")}</div></details>` : ""}
+      <button class="btn primary" data-act="deal" ${n < MIN_P || n > MAX_P || G.status === "deal" ? "disabled" : ""}>🛰️ Start the game (${n} players)</button>`;
+  }
+  if (G.status === "over") return `<button class="btn primary" data-act="again">🔁 New game${G.next ? " (players have been invited)" : ""}</button><a class="btn" href="station-home.html">Done</a>`;
+  const clock = ["move", "act", "day", "vote"].includes(ph), v = ((G.log || {})[G.day] || {}).vote;
+  return `${clock ? `<button class="btn" data-act="pause">${G.paused != null ? "▶️ Resume" : "⏸ Pause"}</button><button class="btn" data-act="plus">+1 min</button>` : ""}
+    ${ph === "role" ? `<button class="btn primary" data-act="night">🌙 Night 1</button>` : ""}
+    ${ph === "move" ? `<button class="btn primary" data-act="next">🔦 Into the modules</button>` : ""}
+    ${ph === "act" ? `<button class="btn primary" data-act="next">🌅 Morning</button>` : ""}
+    ${ph === "dawn" ? `<button class="btn primary" data-act="day">💬 Start the day</button>` : ""}
+    ${ph === "day" ? `<button class="btn primary" data-act="next">🗳️ Go to the vote</button>` : ""}
+    ${ph === "vote" ? `<button class="btn primary" data-act="next">🔒 Count the votes</button>` : ""}
+    ${ph === "verdict" && v ? `<button class="btn primary" data-act="night">🌙 Night ${G.day + 1}</button>` : ""}
+    ${clock ? `<span class="hint">${{ move: "It moves on when everyone's chosen, or the time's up.", act: "Morning comes when everyone's done, or the time's up.", day: "When the time's up, it's the vote.", vote: "It counts when everyone's voted, or the time's up." }[ph]}</span>` : ""}`;
+}
+
+/* ---------- The clock: the timer, and moving on when it runs out (or everyone's done) ---------- */
+function tick() {
+  const G = S.G; if (!G) return;
+  const t = $("timer"); if (t) { const ms = leftMs(G); t.textContent = (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", ms < 15000); }
+  if (!isHost() || G.status !== "running" || G.paused != null || S.busy || !NEXT[G.phase]) return;
+  const n = freeIds(G).length, ph = G.phase;
+  const all = ph === "move" ? doneNow("moved").length >= n : ph === "act" ? doneNow("acted").length >= n : ph === "vote" ? doneNow("voted").length >= n : false;
+  if (all && G.ends && G.ends - Date.now() > 4000) { upd({ ends: Date.now() + 3000 }); return; }
+  if (G.ends && Date.now() >= G.ends) NEXT[ph]();
+}
+setInterval(tick, 250);
+
+/* ---------- Taps ---------- */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, G = S.G;
+  if (a === "new") return newGame(null);
+  if (a === "del") { S.delAsk = b.dataset.gid; return render(); }
+  if (a === "del-no") { S.delAsk = ""; return render(); }
+  if (a === "del-yes") return delGame(b.dataset.gid);
+  if (!isHost()) return;
+  if (a === "mins") return upd({ mins: { ...minsOf(G), [b.dataset.k]: +b.dataset.v } });
+  if (a === "kick") { if (!confirm(`Remove ${nameOf(G, b.dataset.pid)}?`)) return; const uids = { ...G.uids }; delete uids[b.dataset.pid]; return upd({ seats: G.seats.filter(s => s.id !== b.dataset.pid), uids }); }
+  if (a === "deal") return upd({ status: "deal", err: null });
+  if (a === "night") return G.phase === "verdict" ? timed("move", "move", { day: G.day + 1 }) : timed("move", "move");
+  if (a === "day") return timed("day", "talk");
+  if (a === "next" && NEXT[G.phase]) return NEXT[G.phase]();
+  if (a === "pause") return pause();
+  if (a === "plus") return addMin();
+  if (a === "again") return newGame(G);
+});
+let still; document.addEventListener("mousemove", () => { document.body.classList.add("moving"); clearTimeout(still); still = setTimeout(() => document.body.classList.remove("moving"), 2500); });
+start();
+</script>
+</body>
+</html>

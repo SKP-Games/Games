@@ -451,5 +451,65 @@ service cloud.firestore {
           && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of != pid;
       }
     }
+    // Deep Station: the TV (the host) moves the game on; the server deals the roles and carries out the night. Players only
+    // write their own taps, in the right step: where they go at night, what they do there, and their vote.
+    match /stn/{gid} {
+      function S() { return get(/databases/$(db)/documents/stn/$(gid)).data; }
+      function mine(pid) { return signedIn() && S().uids.get(pid, '') == request.auth.uid; }
+      function isFree(pid) { return !(pid in S().get('brig', {})); }
+      function now(ph) { return S().status == 'running' && S().phase == ph; }
+      function D() { return request.resource.data; }
+      function changed() { return D().diff(resource.data).affectedKeys(); }
+      allow get: if signedIn();
+      allow create: if signedIn() && D().host == request.auth.uid && D().code == gid && D().status == 'lobby' && D().seats.size() == 0 && D().uids.size() == 0;
+      allow update: if signedIn() && resource.data.host == request.auth.uid && D().host == resource.data.host
+        && changed().hasOnly(['phase', 'day', 'ends', 'paused', 'mins', 'deleteReq', 'status', 'seats', 'uids', 'err', 'next'])
+        // In the lobby the host may only take people out, or reorder the seats
+        && (!changed().hasAny(['seats', 'uids']) || (resource.data.status == 'lobby' && D().seats.size() <= resource.data.seats.size() && D().uids.size() <= resource.data.uids.size()))
+        && (!changed().hasAny(['status']) || (resource.data.status == 'lobby' && D().status == 'deal'))
+        && (!changed().hasAny(['mins']) || D().mins is map)
+        // The steps go in order (the server itself moves the night on to dawn, once it has carried it out)
+        && (!changed().hasAny(['phase']) || (resource.data.status == 'running'
+          && (resource.data.phase + '>' + D().phase) in ['role>move', 'move>act', 'act>resolve', 'dawn>day', 'day>vote', 'vote>verdict', 'verdict>move']))
+        // A new night is a new day number, and only then
+        && (!changed().hasAny(['day']) || (resource.data.phase == 'verdict' && D().phase == 'move' && D().day == resource.data.day + 1))
+        && (!(changed().hasAny(['phase']) && resource.data.phase == 'verdict') || D().day == resource.data.day + 1);
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+      match /joins/{uid} {
+        allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['name', 'at']) && str(request.resource.data.name, 20);
+        allow get: if signedIn() && (request.auth.uid == uid || S().host == request.auth.uid);
+      }
+      // A player's role, side, who shared their module, and their reports: only them
+      match /secret/{pid} {
+        allow get: if mine(pid);
+      }
+      // The night, step 1: which module (only the server sees it)
+      match /moves/{pid} {
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && isFree(pid) && now('move') && request.resource.data.keys().hasOnly(['m', 'd', 'at']) && request.resource.data.d == S().day
+          && request.resource.data.m in ['bridge', 'lab', 'engine', 'medbay', 'hydro'];
+      }
+      // Step 2: everyone taps something, so nobody can tell who has a power; only the server knows what each tap means
+      match /acts/{pid} {
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && isFree(pid) && now('act') && request.resource.data.keys().hasOnly(['of', 'd', 'at']) && request.resource.data.d == S().day
+          && request.resource.data.of is string && request.resource.data.of.size() <= 12;
+      }
+      // The vote: who goes in the brig ('' for nobody). Only the server sees it; the TV just counts who has voted.
+      match /votes/{pid} {
+        allow get: if mine(pid);
+        allow create, update: if mine(pid) && isFree(pid) && now('vote') && request.resource.data.keys().hasOnly(['of', 'd', 'at']) && request.resource.data.d == S().day
+          && request.resource.data.of is string && request.resource.data.of != pid && request.resource.data.of.size() <= 8;
+      }
+      // 🦠 The infected's channel: only they can read it (the server keeps the list, as the infection spreads). From the brig, read only.
+      match /hive/{mid} {
+        function hiveUid() { return request.auth.uid in get(/databases/$(db)/documents/stn/$(gid)/srv/grim).data.get('hiveUids', []); }
+        allow read: if signedIn() && hiveUid();
+        allow create: if signedIn() && S().status == 'running' && hiveUid()
+          && D().keys().hasAll(['from', 'fromUid', 'text', 'd', 'ph', 'at']) && D().keys().hasOnly(['from', 'fromUid', 'text', 'd', 'ph', 'at'])
+          && D().from is string && mine(D().from) && D().fromUid == request.auth.uid && isFree(D().from)
+          && str(D().text, 140) && D().d == S().day && D().ph == S().phase && D().at is int;
+      }
+    }
   }
 }

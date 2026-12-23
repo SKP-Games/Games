@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a10">
+<link rel="icon" type="image/svg+xml" href="img/stn-logo.svg?v=299">
+<title>Deep Station</title>
+<script>window.APP_V = 299;</script>
+<script src="update.js?v=299"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="station.css?v=299">
+<style>
+.hero { text-align: center; padding: 20px 0 6px; }
+.hero .wordmark { font-size: clamp(30px, 9vw, 58px); }
+.hero p { color: var(--muted); }
+a.choice { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: center; text-decoration: none; color: inherit; }
+a.choice .ico { grid-row: span 2; font-size: 2rem; }
+a.choice:hover { border-color: var(--amber); }
+a.choice h2 { margin: 0; } a.choice p { color: var(--muted); margin: 0; }
+.roles { display: grid; gap: 8px; }
+.roles div { display: flex; gap: 10px; align-items: flex-start; }
+.roles p { margin: 0; font-size: .95rem; }
+ul { padding-left: 1.2em; margin: .3em 0; } li { margin: .25em 0; }
+.back { color: var(--muted); text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="index.html">← Game Night</a>
+  <div class="hero">${LOGO}</div>
+  <a class="card choice" href="station-tv.html"><span class="ico" aria-hidden="true">📺</span><h2>Host on the TV</h2><p>Open this on a TV or laptop everyone can see. It runs the game, and everyone plays.</p></a>
+  <a class="card choice" href="station.html"><span class="ico" aria-hidden="true">📱</span><h2>Join on your phone</h2><p>Scan the code on the screen, or type it in.</p></a>
+  <section class="card"><h2>How to play</h2>
+    <p>6 to 12 players, in the same room. You're the crew of a deep-space station, but an <b class="rd">infection</b> is hidden among you: <b class="rd">the Host</b>, and their helpers. Nobody knows who's who, not even the TV.</p>
+    <p><b>🌙 Each night, in two steps:</b></p>
+    <ul><li><b>🚪 Choose a module</b>: 🧭 Bridge, 🔬 Lab, ⚙️ Engine Room, 🩺 Medbay or 🌱 Hydroponics. Nobody sees where you go.</li>
+      <li><b>🔦 In the module</b>: your phone shows who else is there. Most powers only work on them. <b>Everyone taps something</b>, so nobody can tell who has a power.</li></ul>
+    <p><b>☀️ Each day:</b> the TV gives the morning report on the station's systems. Talk it over (who was where? who's lying?), then vote someone into <b>🔒 the brig</b>. The most votes goes in; a tie, and nobody does. Their side is shown. The ⭐ Captain's vote counts twice.</p>
+    <p><b>🧑‍🚀 The crew wins</b> by locking <b>the Host</b> in the brig, or by holding out until the 🚀 rescue ship docks (after day 5, or day 6 with 9 or more players).</p>
+    <p><b>🦠 The infection wins</b> if there are ever more infected free than crew, or if the 🫧 Oxygen fails.</p></section>
+  <section class="card"><h2>The station's systems</h2>
+    <p>The Saboteur can damage one each night, and the Engineer can repair one. The TV shows which are damaged each morning.</p>
+    <ul><li><b>📡 Sensors</b>: while damaged, the Biologist's scans and the Security Chief's cameras can be wrong.</li>
+      <li><b>📻 Comms</b>: while damaged, the Biologist's and the Security Chief's reports are lost.</li>
+      <li><b>🫧 Oxygen</b> (from night 2): once damaged, it must be repaired within 2 nights, or the station is lost.</li></ul></section>
+  <section class="card"><h2>The roles</h2><div class="roles" id="roles"></div>
+    <p class="hint">With 6 players: the Captain, Doctor, Biologist and Engineer, against the Host and the Saboteur. With 7, the Security Chief joins; then plain crew members. With 10 or more, the Mimic joins the infection.</p>
+    <p class="hint">Anyone infected keeps their role's power, but now they're on the infection's side, and can read its secret channel.</p></section>
+  <footer class="small">An original, unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>
+</main>
+<script src="station.js?v=299"></script>
+<script>
+document.querySelector(".hero").innerHTML = wordmark() + `<p>A space station. A crew. And an infection hidden among them.</p>`;
+document.getElementById("roles").innerHTML = ["captain", "doctor", "biologist", "engineer", "security", "crew", "host", "saboteur", "mimic"].map(r =>
+  `<div>${roleIcon(r)}<span><b>${esc(ROLES[r][0])}</b> <small class="${ROLES[r][1] === "infected" ? "rd" : "cy"}">${ROLES[r][1] === "infected" ? "🦠 infection" : "crew"}</small><p>${esc(ROLES[r][2])}</p></span></div>`).join("");
+</script>
+</body>
+</html>

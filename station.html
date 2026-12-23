@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a10">
+<link rel="icon" type="image/svg+xml" href="img/stn-logo.svg?v=299">
+<title>Deep Station</title>
+<script>window.APP_V = 299;</script>
+<script src="update.js?v=299"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="station.css?v=299">
+<style>
+/* The phone: one card at a time, the top bar always there */
+.top { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.top .wordmark { font-size: 15px; }
+.readout { text-align: right; font-family: "Audiowide", sans-serif; font-size: .85rem; color: var(--amber); line-height: 1.2; }
+.readout small { display: block; color: var(--muted); font-family: "Chakra Petch", sans-serif; }
+.role-head { display: flex; gap: 14px; align-items: center; }
+.where { font-size: 1.15rem; }
+.cover-btn { font-size: .8rem; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="hint">Loading…</p></div>
+<script src="vendor/firebase.js?v=299"></script>
+<script src="station.js?v=299"></script>
+<script>
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, join: null, sec: null, pid: null, move: null, act: null, vote: null, hive: [], hiveOn: false, showRole: false, err: "", subs: [] };
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const day = () => (S.G && S.G.day) || 0;
+
+/* ---------- Joining ---------- */
+async function start() {
+  try { await fbStart(); } catch (e) { $("app").innerHTML = `<section class="card"><p class="bad">Couldn't connect. Check your internet and reload.</p></section>`; return; }
+  if (!S.gid) { const last = LS.get("stn-game"); if (last && !Q.has("new")) { S.gid = last; history.replaceState(null, "", `?g=${last}${EMU ? "&emu=1" : ""}`); } }
+  if (!S.gid) return render();
+  watchGame();
+}
+function watchGame() {
+  S.subs.forEach(f => f()); S.subs = [];
+  S.subs.push(FB.onSnapshot(sref(S.gid), s => { const had = !!S.G; S.G = s.exists() ? s.data() : null; if (S.G && S.G.deleteReq) S.G = null, S.err = "🗑️ The host has deleted this game.";
+    else if (!S.G) S.err = had || S.err.startsWith("🗑️") ? "🗑️ The host has deleted this game." : "There's no game with that code."; seated(); render(); }, () => { S.err = "Couldn't open the game."; render(); }));
+  S.subs.push(FB.onSnapshot(sref(S.gid, "joins", myUid), s => { S.join = s.exists() ? s.data() : null; render(); }, () => {}));
+}
+let mySubs = [];
+function seated() {
+  const G = S.G; if (!G) return;
+  const pid = Object.keys(G.uids || {}).find(p => G.uids[p] === myUid) || null;
+  if (pid === S.pid) return;
+  S.pid = pid; mySubs.forEach(f => f()); mySubs = [];
+  if (!pid) return;
+  LS.set("stn-game", S.gid);
+  const on = (k, f) => mySubs.push(FB.onSnapshot(sref(S.gid, k, pid), s => { f(s.exists() ? s.data() : null); render(); }, () => {}));
+  on("secret", x => { const first = !S.sec && x && x.role; S.sec = x; if (first && !LS.get(`stn-seen-${S.gid}`)) S.showRole = true; if (x && x.side === "infected") watchHive(); });
+  on("moves", x => S.move = x); on("acts", x => S.act = x); on("votes", x => S.vote = x);
+}
+// 🦠 The infected's channel (once you're infected, the server lets you read it: it can take a moment, so try again)
+function watchHive() {
+  if (S.hiveOn) return; S.hiveOn = true;
+  mySubs.push(FB.onSnapshot(scol(S.gid, "hive"), q => { S.hive = q.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.at || 0) - (b.at || 0)); render(); },
+    () => { S.hiveOn = false; setTimeout(() => S.sec && S.sec.side === "infected" && watchHive(), 2000); }));
+}
+async function join(name) {
+  name = String(name || "").trim().slice(0, 20);
+  if (!name) { S.err = "Type your name."; return render(); }
+  LS.set("stn-name", name); S.err = "";
+  try { await FB.setDoc(sref(S.gid, "joins", myUid), { name, at: Date.now() }); } catch (e) { S.err = "Couldn't join. Is the code right?"; }
+  render();
+}
+const put = (k, data) => FB.setDoc(sref(S.gid, k, S.pid), { ...data, d: day(), at: Date.now() }).catch(e => { S.err = "That didn't go through: " + e.message; render(); });
+
+/* ---------- The screens ---------- */
+function render() {
+  const keep = document.activeElement && document.activeElement.id;
+  const val = keep && $(keep) ? $(keep).value : null;
+  $("app").innerHTML = screen();
+  if (keep && $(keep) && val != null) { $(keep).value = val; $(keep).focus(); }
+  const th = $("thread"); if (th) th.scrollTop = th.scrollHeight;
+}
+function screen() {
+  const G = S.G;
+  if (!S.gid) return bar() + `<section class="card"><h2>Join a game</h2><p>Type the code on the TV.</p>
+    <div class="row"><input id="code" maxlength="6" autocomplete="off" placeholder="CODE" style="text-transform:uppercase;flex:1"><button class="btn primary" data-act="code">Go</button></div></section>`;
+  if (!G) return bar() + `<section class="card"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="station.html?new=1${EMU ? "&emu=1" : ""}">Join another game</a></section>`;
+  if (!S.pid) {
+    if (S.join && S.join.refused) return bar() + `<section class="card"><p class="bad">${S.join.refused === "full" ? "This game is full." : "This game has already started."}</p></section>`;
+    if (G.status !== "lobby") return bar() + `<section class="card"><p class="bad">This game has already started.</p></section>`;
+    return bar() + `<section class="card"><h2>Board the station</h2><p>Game <b class="am">${esc(S.gid)}</b>.</p><label><span class="label">Your name</span><input id="name" maxlength="20" autocomplete="name" value="${esc(LS.get("stn-name"))}"></label>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="join" ${S.join && !S.join.refused ? "disabled" : ""}>${S.join && !S.join.refused ? "Boarding…" : "🚀 Board"}</button></div>${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>`;
+  }
+  if (G.status === "lobby" || G.status === "deal") return bar() + `<section class="card"><h2>You're aboard, ${esc(nameOf(G, S.pid))}</h2><p>Waiting for everyone to board. Keep this screen open: your role will appear here.</p>
+    <p class="hint">${(G.seats || []).length} aboard: ${esc(names(G, seatIds(G)))}</p>
+    <div class="row"><input id="rename" maxlength="20" value="${esc(nameOf(G, S.pid))}" style="flex:1"><button class="btn small" data-act="rename">Change name</button></div></section>${rules()}`;
+  if (G.status === "over") return bar() + overCard();
+  if (!S.sec) return bar() + `<section class="card"><p class="hint">Getting your role…</p></section>`;
+  if (S.showRole || G.phase === "role") return bar() + roleCard() + `<div class="row"><button class="btn primary full" data-act="seen">${G.phase === "role" ? "✔ Got it: hide my role" : "Back to the game"}</button></div>`;
+  return bar() + (inBrig(G, S.pid) ? brigCard() : "") + phaseCard() + hiveCard() + reportsCard();
+}
+function bar() {
+  const G = S.G, run = G && G.status === "running", p = run ? PHASES[G.phase] || PHASES.lobby : null, night = run && ["move", "act", "resolve"].includes(G.phase);
+  return `<header class="top">${wordmark()}<div class="readout">${run ? `${p[0]} ${esc(p[1])}<small>${night ? "Night" : "Day"} ${G.day}</small>` : G ? `Game ${esc(S.gid)}` : ""}</div>
+    ${run && S.sec ? `<button class="btn small cover-btn" data-act="role" aria-label="My role">👁️</button>` : ""}</header>`;
+}
+const isInf = () => S.sec && S.sec.side === "infected";
+function roleCard() {
+  const s = S.sec, G = S.G, r = ROLES[s.role] || ROLES.crew, inf = s.side === "infected", turned = inf && r[1] === "crew";
+  const hive = (s.hive || []).map(p => `<span class="chip inf">${esc(nameOf(G, p))} · ${esc(roleName((s.hiveRoles || {})[p]))}</span>`).join("");
+  return `<section class="card ${inf ? "inf" : "alert"}"><div class="role-head">${roleIcon(s.role, "big")}<div><p class="hint">Your role</p><h2 style="font-size:1.6rem;color:${inf ? "var(--inf)" : "var(--crew)"}">${esc(r[0])}</h2>
+    <p><b style="color:${inf ? "var(--inf)" : "var(--crew)"}">${inf ? "🦠 Infected" : "🧑‍🚀 Crew"}</b></p></div></div>
+    <p>${esc(r[2])}</p>
+    ${turned ? `<p class="bad">🦠 You've been infected${s.infectedOn ? ` (night ${s.infectedOn})` : ""}. Your power still works, but now you're on the infection's side: help it take over the station.</p>` : ""}
+    ${inf ? `<p>${hive ? `The infection: ${hive}` : "You're on your own, for now."}</p><p class="hint">The infection wins if there are ever more of you free than crew, or if the 🫧 Oxygen fails. The crew wins if they lock up <b>the Host</b>, or hold out until the rescue ship docks after day ${G.rescue}.</p>`
+      : `<p class="hint">The crew wins by locking <b>the Host</b> in the brig, or by holding out until the rescue ship docks after day ${G.rescue}. The infection wins if there are ever more infected free than crew, or if the 🫧 Oxygen fails.</p>`}
+    ${G.captain ? `<p>⭐ The Captain is <b>${G.captain === S.pid ? "you" : esc(nameOf(G, G.captain))}</b>.</p>` : ""}</section>`;
+}
+function brigCard() { const b = S.G.brig[S.pid];
+  return `<section class="card"><h2>🔒 You're in the brig</h2><p>Since day ${b.d}. You can't go anywhere at night, or vote. You can still talk${isInf() ? ", and read the infection's channel" : ""}.</p></section>`; }
+function phaseCard() {
+  const G = S.G, ph = G.phase, me = S.pid, locked = inBrig(G, me);
+  if (ph === "move") {
+    if (locked) return `<section class="card"><p>🌙 Night ${G.day}. Everyone else is moving around the station.</p></section>`;
+    const m = S.move && S.move.d === day() ? S.move.m : null;
+    return `<section class="card alert"><h2>🚪 Where do you go tonight?</h2><p>Choose a module. Only the players in the same module can see each other tonight, and most powers only work on them.</p>
+      <div class="grid-btns">${Object.entries(MODULES).map(([k, [ic, n]]) => `<button class="btn" data-act="move" data-v="${k}" aria-pressed="${m === k}"><span class="em">${ic}</span>${n}</button>`).join("")}</div>
+      <p class="hint">${m ? `✔ You're going to the ${modName(m)}. You can change your mind until the step ends.` : "If you don't choose, you'll drift into one at random."}</p></section>`;
+  }
+  if (ph === "act") {
+    if (locked) return `<section class="card"><p>🌙 Night ${G.day}. The station is dark…</p></section>`;
+    const mt = S.sec.mates && S.sec.mates.d === day() ? S.sec.mates : null;
+    if (!mt) return `<section class="card"><p class="hint">Finding your way in the dark…</p></section>`;
+    return `<section class="card alert"><p class="where">📍 You're in the <b class="am">${modName(mt.module)}</b>${mt.drifted ? " (you drifted here)" : ""} with ${mt.with.length ? `<b>${esc(names(G, mt.with))}</b>` : "<b>nobody else</b>"}.</p></section>` + actCard(mt);
+  }
+  if (ph === "resolve") return `<section class="card"><h2>⏳ The station sleeps</h2><p>Lights out. The morning report is coming…</p></section>`;
+  if (ph === "dawn" || ph === "day") return morningCard() + (ph === "day" ? `<section class="card"><h2>💬 Talk it over</h2><p>Share what you saw (or what you want them to think you saw). Who was where? Who's lying?</p><p class="hint">The vote for the brig is next.</p></section>` : "");
+  if (ph === "vote") {
+    if (locked) return `<section class="card"><p>🗳️ The crew is voting.</p></section>`;
+    const v = S.vote && S.vote.d === day() ? S.vote.of : null, cands = freeIds(G).filter(p => p !== me);
+    return `<section class="card alert"><h2>🗳️ Who goes in the brig?</h2>${G.captain === me ? `<p class="am">⭐ You're the Captain: your vote counts twice.</p>` : ""}
+      <div class="grid-btns">${cands.map(p => `<button class="btn" data-act="vote" data-v="${p}" aria-pressed="${v === p}">${G.captain === p ? "⭐ " : ""}${esc(nameOf(G, p))}</button>`).join("")}
+      <button class="btn" data-act="vote" data-v="" aria-pressed="${v === ""}">🙅 Nobody</button></div>
+      <p class="hint">${v != null ? `✔ Voted${v ? ` for ${esc(nameOf(G, v))}` : " for nobody"}. You can change it until the vote closes.` : "The most votes goes in the brig; a tie at the top, and nobody does."}</p></section>`;
+  }
+  if (ph === "verdict") return verdictCard();
+  return "";
+}
+// What each role does in step 2 (everyone taps something, so nobody can tell who has a power)
+function actCard(mt) {
+  const G = S.G, s = S.sec, r = s.role, cur = S.act && S.act.d === day() ? S.act.of : null, d = day();
+  const opt = (v, label) => `<button class="btn" data-act="act" data-v="${esc(v)}" aria-pressed="${cur === v}">${label}</button>`;
+  const people = (incl) => [...(incl ? [S.pid] : []), ...mt.with].map(p => opt(p, p === S.pid ? "🙋 Myself" : esc(nameOf(G, p)))).join("");
+  const done = cur != null ? `<p class="good">✔ Done. You can change it until the step ends.</p>` : "";
+  const alone = `<p>There's nobody else here.</p>${opt("-", "✔ Done")}`;
+  let h = "", t = "";
+  if (r === "host") {
+    const resting = s.joined && s.joined.d === d - 1 || s.lastInfect === d - 1;
+    t = "🦠 Infect someone?";
+    h = resting ? `<p>You infected someone last night: you need tonight to recover.</p>${opt("-", "✔ Rest")}` : mt.with.length ? `<p>Choose who to infect. They'll join the infection in the morning (unless the Doctor protected them).</p><div class="grid-btns">${people(false)}${opt("-", "🙅 Nobody tonight")}</div>` : alone;
+  } else if (r === "doctor") { t = "🩺 Protect someone"; h = `<p>Nobody you protect can be infected tonight.</p><div class="grid-btns">${people(true)}</div>`; }
+  else if (r === "biologist") { t = "🔬 Scan someone"; h = mt.with.length ? `<p>You'll learn if they're infected and, if not, their role.${G.systems && G.systems.sensors ? ` <span class="bad">📡 Sensors are damaged: the reading may be wrong.</span>` : ""}</p><div class="grid-btns">${people(false)}</div>` : alone; }
+  else if (r === "security") { t = "📹 Watch a module"; h = `<p>You'll learn everyone who was in it tonight.</p><div class="grid-btns">${Object.entries(MODULES).map(([k, [ic, n]]) => opt(k, `<span class="em">${ic}</span>${n}`)).join("")}</div>`; }
+  else if (r === "engineer") { t = "🔧 Repair a system"; h = `<p>Fix a damaged system, or guard a working one against sabotage tonight.</p><div class="grid-btns">${Object.entries(SYSTEMS).map(([k, [ic, n]]) => opt(k, `<span class="em">${ic}</span>${n}${G.systems && G.systems[k] ? " ⚠️" : ""}`)).join("")}</div>`; }
+  else if (r === "saboteur") { t = "⚡ Damage a system"; h = `<div class="grid-btns">${Object.entries(SYSTEMS).filter(([k]) => k !== "oxygen" || d >= OXYGEN_FROM).map(([k, [ic, n]]) => opt(k, `<span class="em">${ic}</span>${n}`)).join("")}${opt("-", "🙅 Nothing tonight")}</div>
+      <p class="hint">📡 Sensors: scans and cameras can be wrong. 📻 Comms: the Biologist's and the cameras' reports are lost. 🫧 Oxygen${d < OXYGEN_FROM ? ` (from night ${OXYGEN_FROM})` : ""}: if it isn't repaired in 2 nights, the station is lost.</p>`; }
+  else if (r === "mimic") { t = "🎭 Who do you show as?"; h = `<p>If the Biologist scans you, they'll see you as clean, with this role.</p><div class="grid-btns">${["crew", "doctor", "biologist", "engineer", "security"].map(k => opt(k, esc(roleName(k)))).join("")}</div>`; }
+  else { t = "👀 Keep an eye on someone"; h = mt.with.length ? `<p>You have no power at night, but tap someone anyway, so nobody can tell.</p><div class="grid-btns">${people(false)}</div>` : alone; }
+  return `<section class="card alert"><h2>${t}</h2>${h}${done}</section>`;   // (the same look for everyone, so a glance gives nothing away)
+}
+function myReport() { const r = S.sec && S.sec.report; return r && r.d === day() ? r : null; }
+function reportHtml(r) {
+  const G = S.G, n = p => `<b>${esc(nameOf(G, p))}</b>`, unsure = r.unsure ? ` <span class="bad">(📡 Sensors were damaged: this may be wrong.)</span>` : "";
+  if (r.kind === "doctor") return r.of ? `🩺 You protected ${r.of === S.pid ? "yourself" : n(r.of)}. ${r.stopped ? `<b class="good">You stopped an infection!</b> Someone tried to infect ${r.of === S.pid ? "you" : "them"}.` : "Nothing happened."}` : "🩺 You didn't protect anyone.";
+  if (r.kind === "scan") return `🔬 Your scan: ${n(r.of)} is ${r.seen === "infected" ? `<b class="rd">🦠 infected!</b>` : `<b class="cy">clean</b>: the ${esc(roleName(r.role))}.`}${unsure}`;
+  if (r.kind === "cams") return `📹 In the ${modName(r.module)} last night: ${r.seen.length ? r.seen.map(p => p === S.pid ? "<b>you</b>" : n(p)).join(", ") : "<b>nobody</b>"}.${unsure}`;
+  if (r.kind === "lost") return "📻 Comms were down: your report was lost.";
+  if (r.kind === "nothing") return "🔬 There was nobody to scan.";
+  if (r.kind === "eng") return r.what === "blocked" ? `🔧 You guarded the ${sysName(r.system)} and <b class="good">stopped sabotage!</b> The Saboteur was in the <b>${modName(r.module)}</b>.`
+    : r.what === "fixed" ? `🔧 You repaired the ${sysName(r.system)}. Traces show the Saboteur was in the <b>${modName(r.module)}</b> when they broke it.`
+    : r.what === "quiet" ? `🔧 You checked the ${sysName(r.system)}: it's fine.` : "🔧 You didn't repair anything.";
+  return "";
+}
+function morningCard() {
+  const G = S.G, r = myReport(), sys = G.systems || {};
+  return `<section class="card"><h2>🌅 Morning, day ${G.day}</h2>
+    ${S.sec && S.sec.infectedOn === day() ? `<div class="report inf"><b class="rd">🦠 You've been infected in the night!</b> You're on the infection's side now. Tap 👁️ to see who's with you.</div>` : ""}
+    ${r ? `<div class="report">${reportHtml(r)}</div>` : S.sec && S.sec.infectedOn === day() ? "" : `<p class="hint">Nothing to report for you.</p>`}
+    ${S.sec && S.sec.joined && S.sec.joined.d === day() && isInf() ? `<div class="report inf">🦠 <b>${esc(nameOf(G, S.sec.joined.of))}</b> has joined the infection.</div>` : ""}
+    <p style="margin-top:8px">Station systems:</p><div class="sys">${Object.entries(SYSTEMS).map(([k, [ic, n]]) => `<span class="${sys[k] ? "down" : ""}">${ic} ${n}: ${sys[k] ? "DAMAGED" : "OK"}</span>`).join("")}</div>
+    ${G.o2 ? `<p>${o2Line(G)}</p>` : ""}<p class="hint">${rescueLine(G)}</p></section>`;
+}
+function verdictCard() {
+  const G = S.G, x = ((G.log || {})[G.day] || {}).vote;
+  if (!x) return `<section class="card"><p>🥁 Counting the votes…</p></section>`;
+  if (!x.out) return `<section class="card"><h2>🔒 The verdict</h2><p>${x.tie ? "A tie at the top: nobody goes in the brig." : "No votes: nobody goes in the brig."}</p></section>`;
+  return `<section class="card ${x.side === "infected" ? "inf" : ""}"><h2>🔒 The verdict</h2><p>${x.out === S.pid ? "<b>You've</b>" : `<b>${esc(nameOf(G, x.out))}</b> has`} been locked in the brig. ${x.side === "infected" ? `<b class="rd">🦠 Infected!</b>${x.host ? " <b>It was the Host!</b>" : ""}` : `<b class="cy">They were crew.</b>`}</p>
+    ${x.captain ? `<p>⭐ The new Captain is <b>${x.captain === S.pid ? "you" : esc(nameOf(G, x.captain))}</b>.</p>` : ""}</section>`;
+}
+function hiveCard() {
+  if (!isInf()) return "";
+  const G = S.G, can = !inBrig(G, S.pid);
+  const unread = S.hive.filter(m => m.from !== S.pid && (m.at || 0) > (+LS.get(`stn-read-${S.gid}`) || 0)).length;
+  // (closed until you open it, so a glance at your phone gives nothing away)
+  return `<details class="card" id="hiveBox" ${S.hiveOpen ? "open" : ""}><summary><b>🔒 Private channel</b>${unread && !S.hiveOpen ? ` <span class="chip inf">${unread} new</span>` : ""}</summary><p class="hint" style="margin-top:6px">🦠 Only the infected can read this.</p><div class="thread" id="thread">${S.hive.length ? S.hive.map(m => `<div class="msg ${m.from === S.pid ? "mine" : ""}"><small>${m.from === S.pid ? "You" : esc(nameOf(G, m.from))} · ${["move", "act", "resolve"].includes(m.ph) ? "Night" : "Day"} ${m.d}</small>${esc(m.text)}</div>`).join("") : `<p class="hint">Only the infected can read this. Plan together: who to infect, what to say.</p>`}</div>
+    ${can ? `<div class="send-row" style="margin-top:6px"><input id="hiveIn" maxlength="140" placeholder="A message to the infection" autocomplete="off"><button class="btn small" data-act="hive">Send</button></div>` : `<p class="hint">From the brig, you can read but not send.</p>`}</details>`;
+}
+function reportsCard() {
+  const rs = ((S.sec && S.sec.reports) || []).filter(r => r.d !== day() || !["dawn", "day"].includes(S.G.phase));
+  return rs.length ? `<details class="card"><summary><b>📋 My reports</b></summary>${rs.slice().reverse().map(r => `<p class="report">Night ${r.d}: ${reportHtml(r)}</p>`).join("")}</details>` : "";
+}
+function overCard() {
+  const G = S.G, roles = G.roles || {}, sides = G.sides || {}, cw = G.winner === "crew", mine = sides[S.pid], won = (mine === "infected") === !cw;
+  const why = { host: "The Host was locked in the brig.", rescue: "🚀 The crew held out: the rescue ship has docked.", outnumbered: "The infected outnumber the crew. The station is theirs.", oxygen: "🫧 The Oxygen failed. The station is lost." }[G.why] || "";
+  return `<section class="card ${cw ? "" : "inf"}" style="text-align:center"><h2 style="font-size:1.6rem;color:${cw ? "var(--crew)" : "var(--inf)"}">${cw ? "🧑‍🚀 The crew wins!" : "🦠 The infection wins!"}</h2><p>${why}</p><p style="font-size:1.3rem"><b>${won ? "🎉 You won!" : "You lost this time."}</b></p>
+    <div class="chips" style="justify-content:center">${seatIds(G).map(p => `<span class="chip ${sides[p] === "infected" ? "inf" : "crew"}">${esc(nameOf(G, p))}: ${esc(roleName(roles[p]))}${sides[p] === "infected" && ROLES[roles[p]] && ROLES[roles[p]][1] === "crew" ? " 🦠" : ""}</span>`).join("")}</div>
+    ${(G.infections || []).length ? `<p class="hint" style="margin-top:8px">Infected: ${G.infections.map(x => `${esc(nameOf(G, x.of))} (night ${x.d})`).join(", ")}</p>` : ""}
+    <div class="row" style="justify-content:center;margin-top:10px">${G.next ? `<a class="btn primary" href="station.html?g=${esc(G.next)}${EMU ? "&emu=1" : ""}">🔁 Join the next game</a>` : `<span class="hint">If the host starts a new game, it'll show here.</span>`}</div></section>`;
+}
+function rules() {
+  return `<details class="card"><summary><b>📖 How to play</b></summary><p>Hidden among the crew is an infection: <b class="rd">the Host</b> and their helpers. Each night everyone goes to a module of the station; most powers only work on whoever is there with you.</p>
+    <p>Each day, talk it over and vote someone into the brig. The crew wins by locking up the Host, or holding out until the rescue ship docks. The infection wins if they ever outnumber the free crew, or the Oxygen fails.</p></details>`;
+}
+
+/* ---------- Taps ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a === "code") { const c = ($("code").value || "").trim().toUpperCase(); if (c) location.href = `station.html?g=${c}${EMU ? "&emu=1" : ""}`; return; }
+  if (a === "join") return join($("name").value);
+  if (a === "rename") return join($("rename").value);
+  if (a === "seen") { S.showRole = false; LS.set(`stn-seen-${S.gid}`, "1"); return render(); }
+  if (a === "role") { S.showRole = true; return render(); }
+  if (a === "move") return put("moves", { m: v });
+  if (a === "act") return put("acts", { of: v });
+  if (a === "vote") return put("votes", { of: v });
+  if (a === "hive") { const t = ($("hiveIn").value || "").trim().slice(0, 140); if (!t) return; $("hiveIn").value = "";
+    return FB.addDoc(scol(S.gid, "hive"), { from: S.pid, fromUid: myUid, text: t, d: day(), ph: S.G.phase, at: Date.now() }).catch(err => { S.err = err.message; render(); }); }
+});
+document.addEventListener("toggle", e => { if (e.target.id === "hiveBox") { S.hiveOpen = e.target.open; if (S.hiveOpen) LS.set(`stn-read-${S.gid}`, String(Date.now())); } }, true);
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "hiveIn") document.querySelector('[data-act="hive"]').click(); if (e.key === "Enter" && e.target.id === "name") join(e.target.value); });
+start();
+</script>
+</body>
+</html>
