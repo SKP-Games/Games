@@ -47,6 +47,12 @@ const MIN_P = 4, MAX_P = 14, CHOSEN = 3;
 const MEDIC_FROM = 6;   // with this many players, one human is the Medic
 const ENGINEER_FROM = 7, SCAN_FROM = 2, LEADER_FROM = 10;   // (and with 10 or more, one alien is the Leader)   // with this many, another is the Engineer, whose scanner is ready on night 2
 const aliensFor = n => n <= 5 ? 1 : n <= 9 ? 2 : 3;
+// 🌍 Mission mode (a lobby setting): nobody is taken at night, the vote needs every human to agree, and the ship reaches Earth after
+// this many days: if any alien is still aboard, the aliens win
+const daysFor = n => aliensFor(n) + 2;
+const isMission = G => !!G && G.mode === "mission";
+const aliensLeft = G => G.left != null ? G.left : G.aliens || 1;
+const earthLine = G => { const k = (G.days || 0) - (G.day || 1); return k <= 0 ? "🌍 Today is the last day before Earth!" : `🌍 Earth in ${k} day${k === 1 ? "" : "s"}.`; };
 const DEFAULT_MINS = { pick: 2, task: 2, talk: 4, vote: 1, night: 1 };
 const minsOf = G => ({ ...DEFAULT_MINS, ...(G.mins || {}) });
 const PHASES = {
