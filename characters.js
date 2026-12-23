@@ -170,6 +170,13 @@ const SCRIPTS = {
       ["Lleech", "🪱", "Each night*, choose a player: they die. You start by choosing a player: they are poisoned. You die if & only if they are dead."]
     ]
   },
+  // Loric: rules for the whole game, not characters anyone has. Tor: nobody learns their character or side,
+  // and (torReveal false) this script's rules say they don't learn it when they die either.
+  loric: [
+    ["Tor", "❔", "Players don't know their character or alignment. They learn them when they die."],
+    ["Bootlegger", "🏴‍☠️", "This script has homebrew characters or rules."]
+  ],
+  torReveal: false,
   // The script's own special rules, as its author wrote them
   rules: [
     "All players are good.",
@@ -269,7 +276,7 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   "Clockmaker", "Grandmother", "Gambler", "Artist", "Fool", "Innkeeper", "Moonchild", "Klutz", "Evil Twin", "Witch", "Cerenovus", "Pit-Hag", "Marionette",
   "Assassin", "Devil's Advocate", "Godfather", "Fang Gu", "Vigormortis", "No Dashii", "Vortox", "Bone Collector", "Apprentice", "Judge"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=283" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=284" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
