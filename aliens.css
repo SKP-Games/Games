@@ -108,3 +108,15 @@ body.night { --lamp: #ff4d5e; }
   background: radial-gradient(circle, transparent 0 24%, color-mix(in srgb, var(--lamp) 30%, transparent) 25%, transparent 26% 49%, color-mix(in srgb, var(--lamp) 30%, transparent) 50%, transparent 51% 74%, color-mix(in srgb, var(--lamp) 30%, transparent) 75%, transparent 76%), #02040c; }
 .radar i { position: absolute; inset: 0; background: conic-gradient(from 0deg, color-mix(in srgb, var(--lamp) 55%, transparent), transparent 25%); animation: sweep 3s linear infinite; }
 @keyframes sweep { to { transform: rotate(360deg); } }
+/* The TV's start screen: "Your games", each with a delete button */
+.your-games { width: min(100%, 980px); display: grid; gap: .5em; text-align: left; margin-top: .4em; }
+.yg-row { display: flex; align-items: center; gap: .7em; flex-wrap: nowrap; padding: .5em .8em; border: 1px solid rgba(120, 255, 200, .18); border-radius: 12px; background: rgba(0, 20, 30, .45); }
+.yg-row .spacer { display: none; }
+.yg-row > span:not(.spacer) { flex: 1; min-width: 0; }
+.yg-row .btn { flex: none; }
+.yg-code { font-family: monospace; letter-spacing: .12em; font-size: 1.15em; }
+.btn.danger { background: #b3261e; border-color: #ff8a80; color: #fff; }
+.start-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 2.5vw; align-items: center; width: 100%; height: 100%; min-height: 0; }
+.start-intro { display: grid; justify-items: center; gap: .8em; text-align: center; }
+.start-grid .your-games { max-height: 100%; overflow-y: auto; align-content: start; margin: 0; }
+@media (max-width: 900px) { .start-grid { grid-template-columns: 1fr; height: auto; } }
