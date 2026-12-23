@@ -1,0 +1,96 @@
+/* Alien Infiltrators: the phone's console (aliens.html), also used by the solo game (aliens-solo.html) */
+/* The phone: your secret side, your picks, your task, your vote, and your tap in the night */
+/* 🛸 The console: gunmetal panels with rivets, glowing glass screens with scan lines, keys you can press */
+.wrap { width: 100%; max-width: none; padding: 0; display: block; }
+.cons { display: grid; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
+  grid-template-areas: "top" "main" "right" "left" "foot"; width: min(620px, 100%); margin: 0 auto; }
+.cons-right .card, .cons-left .card { background: rgba(3, 5, 16, .7); }
+.cons-top .wordmark { width: min(150px, 34vw); }
+.cons-top .timer { font-size: 1.25rem; padding: 4px 10px; border-radius: 8px; background: #03050f; border: 1px solid #22305a; color: var(--lamp); text-shadow: 0 0 10px var(--lamp); min-width: 4.2em; text-align: center; }
+.cons-top .timer.low { color: var(--red); text-shadow: 0 0 10px var(--red); }
+.btn.key { min-height: 40px; padding: 6px 12px; font-size: 1.1rem; }
+.turn { width: 100%; text-align: center; font-size: .78rem; }
+/* the crew */
+.crew { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.crew li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: rgba(3, 5, 16, .55); font-weight: 600; font-size: .95rem; }
+.crew li i { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #3ff27a; box-shadow: 0 0 6px #3ff27a; }
+.crew li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crew li small { color: var(--muted); font-size: .75rem; }
+.crew li.out { opacity: .55; } .crew li.out i { background: #ff4d5e; box-shadow: 0 0 6px #ff4d5e; } .crew li.out span { text-decoration: line-through; }
+.crew li.me { outline: 1px dashed var(--blue); } .crew li.ally small { color: var(--green); }
+/* 📡 Comms: tap a crew member to message them; the 📡 key and a count when there's something new */
+.crew li:has(> .crew-btn) { padding: 0; }
+.crew-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.crew-btn:hover, .crew-btn:focus-visible { background: rgba(63, 242, 200, .10); outline: 1px solid color-mix(in srgb, var(--lamp) 50%, transparent); }
+.new-n { font: 700 .72rem "Orbitron", sans-serif; color: #04121a; background: var(--lamp); border-radius: 99px; padding: 1px 6px; box-shadow: 0 0 8px var(--lamp); }
+.comms-key { position: relative; }
+.comms-key b { position: absolute; top: -6px; right: -6px; min-width: 18px; padding: 1px 5px; border-radius: 99px; font: 700 .7rem "Orbitron", sans-serif; color: #04121a; background: var(--lamp); box-shadow: 0 0 10px var(--lamp); }
+.comms-key.new { animation: lamp 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .comms-key.new { animation: none; } }
+.comms-card .chips { gap: 6px; }
+.comms-card .chip.gone { opacity: .55; text-decoration: line-through; }
+.thread { display: grid; gap: 6px; max-height: 42vh; overflow-y: auto; padding: 8px; border-radius: 8px; background: #02040c; border: 1px solid #22305a; }
+.msg { justify-self: start; max-width: 85%; padding: 6px 10px; border-radius: 10px 10px 10px 2px; background: #141a3a; border: 1px solid #2b3566; overflow-wrap: anywhere; }
+.msg.mine { justify-self: end; border-radius: 10px 10px 2px 10px; background: color-mix(in srgb, var(--lamp) 18%, #061018); border-color: color-mix(in srgb, var(--lamp) 45%, transparent); }
+.msg small { display: block; font-size: .7rem; color: var(--muted); }
+.send-row { gap: 8px; flex-wrap: nowrap; } .send-row input { min-width: 0; flex: 1 1 auto; width: auto; } .send-row .btn { flex: none; }
+.comms-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .comms-head h2 { margin: 0; }
+.cons-foot { text-align: center; }
+/* 📱 Sideways: the full console, filling the screen; each panel scrolls on its own */
+@media (orientation: landscape) and (min-width: 600px) {
+  .cons { width: 100%; height: 100dvh; grid-template-areas: "top top top" "left main right" "foot foot foot"; grid-template-columns: minmax(140px, 19%) minmax(0, 1fr) minmax(190px, 27%);
+    grid-template-rows: auto minmax(0, 1fr) auto; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .cons-main, .cons-left, .cons-right { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .cons-top { flex-wrap: nowrap; padding: 6px 12px; }
+  .turn { display: none; }
+  .cons-foot { font-size: .7rem; }
+  /* a card with a big picture (the table, the drawing pad, your badge): the picture on the right, sized to the screen's height; the words beside it */
+  .cons-main .card:has(> .table), .cons-main .card:has(> .pad), .cons-main .side-card { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; text-align: left; }
+  .cons-main .card > * { grid-column: 1; }
+  .cons-main .card > .table, .cons-main .card > .pad, .cons-main .side-card > .emblem { grid-column: 2; grid-row: 1 / span 12; align-self: start; }
+  .cons-main { container-type: inline-size; }
+  .cons-main .table { width: min(420px, calc(100dvh - 165px), 58cqw); margin: 0; }
+  /* Comms fills the viewer: the conversation scrolls, the message box stays at the bottom */
+  .cons-main:has(.comms-card) { grid-template-rows: auto minmax(0, 1fr); }
+  .cons-main .comms-card { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .comms-card .thread { flex: 1 1 auto; min-height: 50px; max-height: none; }
+  .comms-card > .hint { margin: 0; font-size: .8rem; }
+  .cons-main .pad { width: min(520px, calc(100dvh - 165px), 62cqw); margin: 0; }
+  .cons-main .emblem, .cons-main .emblem.small { width: min(240px, calc(100dvh - 175px), 42cqw); margin: 0; }
+  .cons-main > img { display: none !important; }   /* (the big logo on the join screen: the form comes first) */
+  .cons-main .over-card .emblem.small { width: min(150px, 24dvh); margin: 0 auto; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body { font-size: 16px; }
+  .cons { gap: 6px; } .bezel { padding: 10px 9px 9px; gap: 7px; }
+  .cons-top .wordmark { width: 110px; } .btn { min-height: 40px; padding: 8px 12px; } .opts .btn { min-height: 44px; }
+  .cons { grid-template-columns: 118px minmax(0, 1fr) 168px; }
+  .cons .card h2 { font-size: .95rem; } .prompt { font-size: 1.1rem; }
+  .crew li { padding: 4px 6px; font-size: .85rem; } .crew li small { display: none; } .crew li.me small, .crew li.ally small { display: inline; }
+  .radar { width: min(110px, 70%); }
+  .cons-main .table, .cons-main .pad { width: min(calc(100dvh - 150px), 60cqw); } .cons-main .emblem, .cons-main .emblem.small { width: min(calc(100dvh - 165px), 42cqw); }
+  .tools .ink { width: 34px; height: 34px; }
+}
+/* 📱 Upright: two rows along the top (the name and the keys, then what's happening and the clock); no empty radar */
+@media (orientation: portrait), (max-width: 599px) {
+  .cons-top .wordmark { flex: 1 1 auto; width: auto; max-width: 160px; margin-right: auto; }
+  .readout { order: 5; flex: 1 1 60%; } .cons-top .timer { order: 6; } .turn { order: 7; }
+  .cons-right.idle { display: none; }
+}
+@media (orientation: landscape), (min-width: 760px) { .turn { display: none; } }
+.side-card { text-align: center; }
+.side-card h2 { font-size: 1.4rem; }
+.opts { display: grid; gap: 8px; }
+.opts .btn { min-height: 56px; font-size: 1.15rem; }
+/* The drawing pad */
+.pad { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #fff; touch-action: none; }
+.pad canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tools .ink { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #343a7a; cursor: pointer; }
+.tools .ink[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 10px rgba(63, 242, 200, .6); }
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.swatch { min-height: 64px; border-radius: 12px; border: 3px solid #343a7a; cursor: pointer; display: grid; place-items: end center; padding: 4px; }
+.swatch span { font: 700 .8rem "Exo 2", sans-serif; background: rgba(0, 0, 0, .55); color: #fff; padding: 1px 6px; border-radius: 99px; }
+.swatch[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 0 3px var(--green); }
+#cover { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; place-items: center; text-align: center; padding: 24px; }
+#cover[hidden] { display: none; }
