@@ -120,3 +120,9 @@ body.night { --lamp: #ff4d5e; }
 .start-intro { display: grid; justify-items: center; gap: .8em; text-align: center; }
 .start-grid .your-games { max-height: 100%; overflow-y: auto; align-content: start; margin: 0; }
 @media (max-width: 900px) { .start-grid { grid-template-columns: 1fr; height: auto; } }
+/* The intro video, full-screen on the TV when the game starts */
+.intro { position: fixed; inset: 0; z-index: 1000; background: #000; display: grid; place-items: center; transition: opacity .6s; }
+.intro video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.intro.out { opacity: 0; pointer-events: none; }
+.intro-skip { position: absolute; right: 2vw; bottom: 2vw; opacity: .7; }
+.intro-skip:hover, .intro-skip:focus { opacity: 1; }
