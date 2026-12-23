@@ -50,6 +50,24 @@ const aliensFor = n => n <= 5 ? 1 : n <= 9 ? 2 : 3;
 // 🌍 Mission mode (a lobby setting): nobody is taken at night, the vote needs every human to agree, and the ship reaches Earth after
 // this many days: if any alien is still aboard, the aliens win
 const daysFor = n => aliensFor(n) + 4;
+// Play the intro video (the TV and solo): with sound if the browser allows it, otherwise silently.
+// Some browsers (Safari) can leave it stuck on its first picture: if it hasn't moved for 2 seconds, start it again silently; if it's still stuck, carry on without it.
+function runIntro(v, end, sound) {
+  const live = () => v.isConnected && !v.closest(".out");
+  const go = () => v.play().catch(() => { if (!v.muted) { v.muted = true; return v.play(); } throw 0; }).catch(() => live() && end());
+  v.muted = !sound; go();
+  v.addEventListener("pause", () => { if (live() && !v.ended && !v.muted) { v.muted = true; go(); } });   // (Safari can pause it when it won't allow the sound)
+  let last = -1, still = 0, tries = 0;
+  const t = setInterval(() => {
+    if (!live() || v.ended) return clearInterval(t);
+    if (v.readyState < 3) return;   // (still loading)
+    if (v.currentTime !== last) { last = v.currentTime; still = 0; return; }
+    if ((still += 500) < 2000) return;
+    still = 0; if (++tries > 2) { clearInterval(t); return end(); }
+    v.muted = true; if (tries === 2) { try { v.load(); } catch (e) {} } go();
+  }, 500);
+  setTimeout(() => live() && end(), 30000);
+}
 const isMission = G => !!G && G.mode === "mission";
 const aliensLeft = G => G.left != null ? G.left : G.aliens || 1;
 const earthLine = G => { const k = (G.days || 0) - (G.day || 1); return k <= 0 ? "🌍 Today is the last day before Earth!" : `🌍 Earth in ${k} day${k === 1 ? "" : "s"}.`; };
