@@ -70,7 +70,7 @@ const COLOURS = { red: ["Red", "#e53935"], orange: ["Orange", "#fb8c00"], yellow
   black: ["Black", "#212121"], white: ["White", "#fafafa"] };
 const OPINIONS = ["Strongly agree", "Agree", "Disagree", "Strongly disagree"];
 // The special humans' badges
-const ROLE_IMG = { medic: "img/ali-medic.webp", engineer: "img/ali-engineer.webp" };
+const ROLE_IMG = { medic: "img/ali-medic.webp", engineer: "img/ali-engineer.webp", leader: "img/ali-leader.webp" };
 const SIDE = { human: { ic: "🧑", one: "Human", img: "img/ali-human.webp" }, alien: { ic: "👽", one: "Alien", img: "img/ali-alien.webp" } };
 // Seats round a circle, clockwise from the top (as percentages)
 const seatXY = (i, n, r = 40) => { const a = -Math.PI / 2 + i * 2 * Math.PI / Math.max(n, 1); return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; };

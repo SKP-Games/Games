@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/ali-icon-64.png">
 <link rel="apple-touch-icon" href="img/ali-icon-180.png">
 <title>Alien Infiltrators</title>
-<script>window.APP_V = 286;</script>
-<script src="update.js?v=286"></script>
+<script>window.APP_V = 287;</script>
+<script src="update.js?v=287"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="aliens.css?v=286">
+<link rel="stylesheet" href="aliens.css?v=287">
 <style>
 /* The phone: your secret side, your picks, your task, your vote, and your tap in the night */
 .brand { display: flex; align-items: center; gap: 10px; }
@@ -40,8 +40,8 @@
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
-<script src="vendor/firebase.js?v=286"></script>
-<script src="aliens.js?v=286"></script>
+<script src="vendor/firebase.js?v=287"></script>
+<script src="aliens.js?v=287"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -91,7 +91,7 @@ function render() {
   if (keep && $(keep[0])) { $(keep[0]).value = keep[1]; $(keep[0]).focus(); try { $(keep[0]).setSelectionRange(keep[2], keep[2]); } catch (e) {} }
   document.body.classList.toggle("night", !!(S.G && S.G.phase === "night"));
 }
-const head = () => `<div class="brand"><h1><img class="wordmark" src="img/ali-title.webp?v=286" alt="Alien Infiltrators" width="537" height="150" style="width:min(220px,58vw)"></h1>
+const head = () => `<div class="brand"><h1><img class="wordmark" src="img/ali-title.webp?v=287" alt="Alien Infiltrators" width="537" height="150" style="width:min(220px,58vw)"></h1>
   ${S.pid && S.G && S.G.status === "running" ? `<button class="btn small" data-act="side" aria-label="My side">👁️</button><button class="btn small" data-act="cover" aria-label="Cover the screen">🙈</button>` : ""}</div>`;
 function draw() {
   const app = $("app"), G = S.G;
@@ -111,7 +111,7 @@ function draw() {
   if ($("pad")) padStart();
 }
 function joinForm(withCode) {
-  return `<img src="img/ali-logo.webp?v=286" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
+  return `<img src="img/ali-logo.webp?v=287" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
     <section class="card"><h2>Join a game</h2>
     ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b>${esc(S.gid)}</b></p>`}
     <input id="name" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${esc(LS.get("ali-name"))}">
@@ -134,7 +134,7 @@ function sideCard(full) {
   const s = S.sec, G = S.G;
   if (!s || !s.side) return `<section class="card"><p class="hint">Dealing your side…</p></section>`;
   const al = s.side === "alien", allies = s.allies || [];
-  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${!al && s.medic ? ROLE_IMG.medic : !al && s.engineer ? ROLE_IMG.engineer : SIDE[s.side].img}?v=286" alt="${!al && s.medic ? "Medic" : !al && s.engineer ? "Engineer" : SIDE[s.side].one}" width="700" height="700">
+  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${al && s.leader === S.pid ? ROLE_IMG.leader : !al && s.medic ? ROLE_IMG.medic : !al && s.engineer ? ROLE_IMG.engineer : SIDE[s.side].img}?v=287" alt="${al && s.leader === S.pid ? "Alien Leader" : !al && s.medic ? "Medic" : !al && s.engineer ? "Engineer" : SIDE[s.side].one}" width="700" height="700">
     <h2>${al ? (s.leader === S.pid ? "👑 You're the Alien Leader" : "👽 You're an alien") : s.medic ? "💉 You're the Medic" : s.engineer ? "🔧 You're the Engineer" : "🧑 You're a human"}</h2>
     <p>${al ? `You're disguised as a human. Blend in: your tasks will be a little different from the humans', so answer as a human would.${allies.length ? ` The other alien${allies.length > 1 ? "s" : ""}: <b class="g">${esc(names(G, allies))}</b>.` : " You're the only one."} Each night, you choose who to take. And once a game, you can <b>sabotage</b> a task.${s.leader === S.pid ? " <b>You're the Leader: the Engineer's scanner sees you as human, and at night your choice is final.</b>" : s.leader ? ` Your Leader is <b class="g">${esc(nameOf(G, s.leader))}</b>: at night, their choice is final.` : ""}`
       : `You're on the humans' side.${s.medic ? " <b>Once a game, at night, you can bring back a human who's out.</b> Keep it secret: if the aliens work out you're the Medic, they'll take you." : ""}${s.engineer ? ` <b>You're building a scanner: from night ${SCAN_FROM}, you can scan a player each night and find out their side.</b> Only you see the results, so you'll have to convince the others. If the aliens take you, the scans stop.` : ""} Some of the others are aliens in disguise. Watch the tasks: an alien's answer might not quite fit. Vote them out!`}</p>
@@ -271,8 +271,8 @@ function medicCard() {
 }
 function over() {
   const G = S.G, hw = G.winner === "humans", mine = (G.sides || {})[S.pid], won = (mine === "alien") === !hw;
-  const badge = mine !== "alien" && G.medic === S.pid ? ROLE_IMG.medic : mine !== "alien" && G.engineer === S.pid ? ROLE_IMG.engineer : "";
-  return `<section class="card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=286" alt="" width="700" height="700">${badge ? `<img class="emblem small" src="${badge}?v=286" alt="" width="700" height="700" style="width:min(90px,24vw);margin-top:6px">` : ""}
+  const badge = mine === "alien" ? (G.leader === S.pid ? ROLE_IMG.leader : "") : G.medic === S.pid ? ROLE_IMG.medic : G.engineer === S.pid ? ROLE_IMG.engineer : "";
+  return `<section class="card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=287" alt="" width="700" height="700">${badge ? `<img class="emblem small" src="${badge}?v=287" alt="" width="700" height="700" style="width:min(90px,24vw);margin-top:6px">` : ""}
       <h1>${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</h1><p class="${won ? "good" : "hint"}">You were ${mine === "alien" ? (G.leader === S.pid ? "the Alien Leader" : "an alien") : G.medic === S.pid ? "the Medic" : G.engineer === S.pid ? "the Engineer" : "a human"}. ${won ? "Well done!" : "Better luck next time."}</p>
       <p class="hint">📺 Everyone's side is on the screen.</p>
       ${G.next ? `<a class="btn primary" href="aliens.html?g=${esc(G.next)}&auto=1${EMU ? "&emu=1" : ""}">🔁 Join the next game</a>` : ""}</section>`;
