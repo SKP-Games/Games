@@ -8,10 +8,10 @@ with no conditions. It all comes from OpenGameArt.org. Thank you to the composer
 | lobby.mp3 | Observing The Star | yd | https://opengameart.org/content/another-space-background-track |
 | role.mp3 | Orbital Graveyard | vitalezzz | https://opengameart.org/content/orbital-graveyard |
 | day.mp3 | Hunter-class Lifeform | vitalezzz | https://opengameart.org/content/hunter-class-lifeform |
-| talk.mp3 | I swear I saw it | yd | https://opengameart.org/content/i-swear-i-saw-it-background-track |
+| talk.mp3 | Insistent | yd | https://opengameart.org/content/insistent-background-loop |
 | vote.mp3 | Net Infiltration (loop) | vitalezzz | https://opengameart.org/content/net-infiltration |
 | night.mp3 | Derelict Spaceship | vitalezzz | https://opengameart.org/content/derelict-spaceship |
 | humans-win.mp3 | The Call For Unity | vitalezzz | https://opengameart.org/content/the-call-for-unity |
 | aliens-win.mp3 | Corrupted Minds | vitalezzz | https://opengameart.org/content/corrupted-minds |
 
-The files were re-encoded (MP3, 112 kbps) and evened out in loudness.
+The files were re-encoded (MP3, 112 kbps) and evened out in loudness. The talk track is kept quieter, so you can hear each other over it.
