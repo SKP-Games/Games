@@ -344,7 +344,9 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.host == request.auth.uid && request.resource.data.code == gid
         && request.resource.data.status == 'lobby' && request.resource.data.seats.size() == 0 && request.resource.data.uids.size() == 0;
       allow update: if signedIn() && resource.data.host == request.auth.uid && request.resource.data.host == resource.data.host
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase', 'ends', 'paused', 'mins', 'deleteReq', 'status', 'seats', 'uids', 'err', 'next'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase', 'ends', 'paused', 'mins', 'secret', 'deleteReq', 'status', 'seats', 'uids', 'err', 'next'])
+        // Secret sides: set in the lobby only
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['secret']) || (resource.data.status == 'lobby' && request.resource.data.secret is bool))
         // In the lobby the host may only take people out, or reorder the seats
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['seats', 'uids'])
           || (resource.data.status == 'lobby' && request.resource.data.seats.size() <= resource.data.seats.size() && request.resource.data.uids.size() <= resource.data.uids.size()))
