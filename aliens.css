@@ -67,3 +67,44 @@ footer a { color: var(--muted); }
 .answers .a img { width: 100%; height: auto; border-radius: 10px; background: #fff; }
 .answers .a .none { color: var(--muted); font-style: italic; }
 .prompt { font-family: "Orbitron", sans-serif; font-weight: 700; font-size: 1.3rem; text-align: center; line-height: 1.3; }
+
+/* 🛸 The console (the phones and the TV): gunmetal panels with rivets, glowing glass screens with scan lines, keys you can press */
+:root { --metal-1: #2b3049; --metal-2: #151829; --edge: #4b5274; --lamp: var(--green); }
+body.night { --lamp: #ff4d5e; }
+.cons-top { grid-area: top; } .cons-main { grid-area: main; } .cons-right { grid-area: right; } .cons-left { grid-area: left; } .cons-foot { grid-area: foot; }
+.bezel { position: relative; display: grid; gap: 10px; align-content: start; padding: 14px 12px 12px; border-radius: 14px; border: 1px solid var(--edge);
+  background: linear-gradient(180deg, var(--metal-1), var(--metal-2)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -2px 0 rgba(0, 0, 0, .5), 0 6px 18px rgba(0, 0, 0, .55); }
+/* rivets in the corners */
+.bezel::before { content: ""; position: absolute; inset: 5px; pointer-events: none; border-radius: 10px;
+  background: radial-gradient(circle at 3px 3px, #8a91b3 1.6px, transparent 2.2px) top left / 7px 7px no-repeat, radial-gradient(circle at 3px 3px, #8a91b3 1.6px, transparent 2.2px) top right / 7px 7px no-repeat,
+    radial-gradient(circle at 3px 3px, #8a91b3 1.6px, transparent 2.2px) bottom left / 7px 7px no-repeat, radial-gradient(circle at 3px 3px, #8a91b3 1.6px, transparent 2.2px) bottom right / 7px 7px no-repeat; }
+/* the main viewer: dark glass, a glow round the edge, and scan lines */
+.screen { background: radial-gradient(ellipse at 50% 0%, rgba(63, 242, 200, .10), transparent 60%), linear-gradient(180deg, #070a1f, #03040f); border-color: color-mix(in srgb, var(--lamp) 55%, #000);
+  box-shadow: 0 0 0 3px var(--metal-2), 0 0 0 4px var(--edge), 0 0 22px color-mix(in srgb, var(--lamp) 25%, transparent), inset 0 0 30px rgba(0, 0, 0, .8); }
+.screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(63, 242, 200, .035) 2px 3px); }
+.plabel { font: 700 .68rem "Orbitron", sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.plabel::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 8px var(--lamp); animation: lamp 2.4s ease-in-out infinite; }
+.plabel::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--edge), transparent); }
+@keyframes lamp { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .plabel::before, .radar i { animation: none !important; } }
+/* the cards become display modules */
+.console .card { border-radius: 10px; background: rgba(4, 7, 22, .82); border-color: #22305a; padding: 12px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .03); }
+.console .card.alert { border-color: var(--lamp); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lamp) 35%, transparent), 0 0 16px color-mix(in srgb, var(--lamp) 22%, transparent); }
+/* keys */
+.console .btn { background: linear-gradient(180deg, #343a5c, #1b1f38); border: 1px solid #535b85; border-bottom: 3px solid #0b0d1c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15); transition: transform .06s; }
+.console .btn:active { transform: translateY(2px); border-bottom-width: 1px; }
+.console .btn.primary { background: linear-gradient(180deg, #8dffe6, #14b894); border-color: #9dffe9; border-bottom-color: #0b5c4a; color: #032019; box-shadow: 0 0 14px rgba(63, 242, 200, .45), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.console .btn[aria-pressed="true"] { background: linear-gradient(180deg, #145a4c, #0b3a32); border-color: var(--green); box-shadow: 0 0 12px rgba(63, 242, 200, .45); }
+/* the status strip */
+.cons-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; }
+.cons-top::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 3px; border-radius: 2px; opacity: .55;
+  background: repeating-linear-gradient(135deg, #f5c542 0 8px, #1b1b1b 8px 16px); }
+.readout { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: #03050f; border: 1px solid #22305a; box-shadow: inset 0 0 12px rgba(0, 0, 0, .9); }
+.ph-ic { font-size: 1.3rem; }
+.ph-name { font: 700 .95rem "Orbitron", sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--lamp); text-shadow: 0 0 8px color-mix(in srgb, var(--lamp) 60%, transparent); display: grid; line-height: 1.15; }
+.ph-name small { font: 600 .72rem "Exo 2", sans-serif; color: var(--muted); letter-spacing: .12em; text-shadow: none; }
+/* the radar, when there's nothing to work */
+.radar { position: relative; width: min(150px, 60%); aspect-ratio: 1; margin: 4px auto; border-radius: 50%; overflow: hidden; border: 1px solid color-mix(in srgb, var(--lamp) 50%, #000);
+  background: radial-gradient(circle, transparent 0 24%, color-mix(in srgb, var(--lamp) 30%, transparent) 25%, transparent 26% 49%, color-mix(in srgb, var(--lamp) 30%, transparent) 50%, transparent 51% 74%, color-mix(in srgb, var(--lamp) 30%, transparent) 75%, transparent 76%), #02040c; }
+.radar i { position: absolute; inset: 0; background: conic-gradient(from 0deg, color-mix(in srgb, var(--lamp) 55%, transparent), transparent 25%); animation: sweep 3s linear infinite; }
+@keyframes sweep { to { transform: rotate(360deg); } }
