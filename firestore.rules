@@ -407,6 +407,17 @@ service cloud.firestore {
         allow create, update: if mine(pid) && living(pid) && now('night') && request.resource.data.keys().hasOnly(['of', 'd', 'at'])
           && request.resource.data.d == A().day && request.resource.data.of is string && request.resource.data.of != pid && request.resource.data.of.size() <= 8;
       }
+      // 📡 Comms: a private message from one player to another, during the game (by day or night). Only the two of them can
+      // read it: not the TV, not anyone else. A player who's out can't send one, or be sent one.
+      match /msgs/{mid} {
+        function M() { return request.resource.data; }
+        allow read: if signedIn() && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+        allow create: if signedIn() && A().status == 'running'
+          && M().keys().hasAll(['from', 'to', 'fromUid', 'toUid', 'text', 'd', 'ph', 'at']) && M().keys().hasOnly(['from', 'to', 'fromUid', 'toUid', 'text', 'd', 'ph', 'at'])
+          && M().from is string && mine(M().from) && M().fromUid == request.auth.uid && living(M().from)
+          && M().to is string && M().to != M().from && M().toUid is string && M().toUid != '' && A().uids.get(M().to, '') == M().toUid && living(M().to)
+          && str(M().text, 140) && M().d == A().day && M().ph == A().phase && M().at is int;
+      }
       // The night: everyone taps someone, so nobody can tell who the aliens are. Only the server sees them (and counts the aliens').
       match /night/{pid} {
         allow get: if mine(pid);

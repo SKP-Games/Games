@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/ali-icon-64.png">
 <link rel="apple-touch-icon" href="img/ali-icon-180.png">
 <title>Alien Infiltrators</title>
-<script>window.APP_V = 291;</script>
-<script src="update.js?v=291"></script>
+<script>window.APP_V = 292;</script>
+<script src="update.js?v=292"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="aliens.css?v=291">
+<link rel="stylesheet" href="aliens.css?v=292">
 <style>
 /* The phone: your secret side, your picks, your task, your vote, and your tap in the night */
 /* 🛸 The console: gunmetal panels with rivets, glowing glass screens with scan lines, keys you can press */
@@ -33,6 +33,23 @@
 .crew li small { color: var(--muted); font-size: .75rem; }
 .crew li.out { opacity: .55; } .crew li.out i { background: #ff4d5e; box-shadow: 0 0 6px #ff4d5e; } .crew li.out span { text-decoration: line-through; }
 .crew li.me { outline: 1px dashed var(--blue); } .crew li.ally small { color: var(--green); }
+/* 📡 Comms: tap a crew member to message them; the 📡 key and a count when there's something new */
+.crew li:has(> .crew-btn) { padding: 0; }
+.crew-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.crew-btn:hover, .crew-btn:focus-visible { background: rgba(63, 242, 200, .10); outline: 1px solid color-mix(in srgb, var(--lamp) 50%, transparent); }
+.new-n { font: 700 .72rem "Orbitron", sans-serif; color: #04121a; background: var(--lamp); border-radius: 99px; padding: 1px 6px; box-shadow: 0 0 8px var(--lamp); }
+.comms-key { position: relative; }
+.comms-key b { position: absolute; top: -6px; right: -6px; min-width: 18px; padding: 1px 5px; border-radius: 99px; font: 700 .7rem "Orbitron", sans-serif; color: #04121a; background: var(--lamp); box-shadow: 0 0 10px var(--lamp); }
+.comms-key.new { animation: lamp 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .comms-key.new { animation: none; } }
+.comms-card .chips { gap: 6px; }
+.comms-card .chip.gone { opacity: .55; text-decoration: line-through; }
+.thread { display: grid; gap: 6px; max-height: 42vh; overflow-y: auto; padding: 8px; border-radius: 8px; background: #02040c; border: 1px solid #22305a; }
+.msg { justify-self: start; max-width: 85%; padding: 6px 10px; border-radius: 10px 10px 10px 2px; background: #141a3a; border: 1px solid #2b3566; overflow-wrap: anywhere; }
+.msg.mine { justify-self: end; border-radius: 10px 10px 2px 10px; background: color-mix(in srgb, var(--lamp) 18%, #061018); border-color: color-mix(in srgb, var(--lamp) 45%, transparent); }
+.msg small { display: block; font-size: .7rem; color: var(--muted); }
+.send-row { gap: 8px; flex-wrap: nowrap; } .send-row input { min-width: 0; flex: 1 1 auto; width: auto; } .send-row .btn { flex: none; }
+.comms-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .comms-head h2 { margin: 0; }
 .cons-foot { text-align: center; }
 /* 📱 Sideways: the full console, filling the screen; each panel scrolls on its own */
 @media (orientation: landscape) and (min-width: 600px) {
@@ -48,6 +65,11 @@
   .cons-main .card > .table, .cons-main .card > .pad, .cons-main .side-card > .emblem { grid-column: 2; grid-row: 1 / span 12; align-self: start; }
   .cons-main { container-type: inline-size; }
   .cons-main .table { width: min(420px, calc(100dvh - 165px), 58cqw); margin: 0; }
+  /* Comms fills the viewer: the conversation scrolls, the message box stays at the bottom */
+  .cons-main:has(.comms-card) { grid-template-rows: auto minmax(0, 1fr); }
+  .cons-main .comms-card { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .comms-card .thread { flex: 1 1 auto; min-height: 50px; max-height: none; }
+  .comms-card > .hint { margin: 0; font-size: .8rem; }
   .cons-main .pad { width: min(520px, calc(100dvh - 165px), 62cqw); margin: 0; }
   .cons-main .emblem, .cons-main .emblem.small { width: min(240px, calc(100dvh - 175px), 42cqw); margin: 0; }
   .cons-main > img { display: none !important; }   /* (the big logo on the join screen: the form comes first) */
@@ -92,8 +114,8 @@
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
-<script src="vendor/firebase.js?v=291"></script>
-<script src="aliens.js?v=291"></script>
+<script src="vendor/firebase.js?v=292"></script>
+<script src="aliens.js?v=292"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -125,6 +147,13 @@ function seated() {
   LS.set("ali-game", S.gid);
   const on = (k, f) => mySubs.push(FB.onSnapshot(aref(S.gid, k, pid), s => { f(s.exists() ? s.data() : null); render(); }, () => {}));
   on("secret", x => { const first = !S.sec && x && x.side; S.sec = x; if (first && !LS.get(`ali-seen-${S.gid}`)) S.showSide = true; });
+  // 📡 Comms: the messages sent to me, and the ones I sent
+  S.msgs = { in: [], out: [] }; S.msgTo = S.msgTo || "";
+  const box = (k, field) => mySubs.push(FB.onSnapshot(FB.query(acol(S.gid, "msgs"), FB.where(field, "==", myUid)), q => {
+    const was = S.msgs[k].length; S.msgs[k] = q.docs.map(x => ({ id: x.id, ...x.data() }));
+    if (k === "in" && S.msgs.in.length > was && S.msgsReady) { try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} }
+    if (k === "in") S.msgsReady = true; render(); }, () => {}));
+  box("in", "toUid"); box("out", "fromUid");
   on("picks", x => S.pick = x); on("answers", x => S.ans = x); on("votes", x => S.vote = x); on("night", x => S.night = x); on("sabo", x => S.sabo = x); on("revive", x => S.revive = x); on("scan", x => S.scan = x);
 }
 async function join(name) {
@@ -155,9 +184,12 @@ function draw() {
     : S.join ? `<section class="card"><p>Joining as <b>${esc(S.join.name)}</b>…</p></section>` : joinForm(false);
   else if (G.status === "lobby" || G.status === "deal") main = lobby();
   else if (G.status === "over") main = over();
-  else main = S.showSide ? sideCard(true) : game();
+  else { if (S.comms && S.commsAt !== `${G.status}${G.day}${G.phase}`) S.comms = false;   // (a new phase: back to the game, so nobody misses it)
+    main = S.showSide ? sideCard(true) : S.comms ? commsHtml() : game(); }
+  if (G && G.status === "over" && S.comms) main = commsHtml();
   app.innerHTML = consoleHtml(main);
   if ($("pad")) padStart();
+  const th = $("thread"); if (th) th.scrollTop = th.scrollHeight;
 }
 function consoleHtml(main) {
   const t = document.createElement("template"); t.innerHTML = main;
@@ -172,9 +204,10 @@ function consoleHtml(main) {
 function topBar() {
   const G = S.G, run = S.pid && G && G.status === "running", p = run ? PHASES[G.phase] || PHASES.lobby : null;
   const timed = run && ["pick", "task", "show", "vote", "night"].includes(G.phase) && (G.ends || G.paused != null);
-  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=291" alt="Alien Infiltrators" width="537" height="150">
+  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=292" alt="Alien Infiltrators" width="537" height="150">
     <div class="readout">${run ? `<span class="ph-ic">${p[0]}</span><span class="ph-name">${esc(p[1])}<small>Day ${G.day}</small></span>` : `<span class="ph-name">${S.gid ? `Game ${esc(S.gid)}` : "Standing by"}<small>${G && G.status === "over" ? "Mission over" : "Docking"}</small></span>`}</div>
     ${timed ? `<span class="timer${leftMs(G) < 30000 ? " low" : ""}" id="timer">${G.paused != null ? "⏸ " : ""}${mmss(leftMs(G))}</span>` : ""}
+    ${S.pid && G && (run || G.status === "over") ? (() => { const n = unread(); return `<button class="btn key comms-key ${n ? "new" : ""}" data-act="comms" aria-pressed="${!!S.comms}" aria-label="Comms${n ? `: ${n} new` : ""}">📡${n ? `<b>${n}</b>` : ""}</button>`; })() : ""}
     ${run ? `<button class="btn key" data-act="side" aria-label="My side">👁️</button><button class="btn key" data-act="cover" aria-label="Cover the screen">🙈</button>` : ""}
     <span class="turn hint">↻ Turn sideways for the full console</span></header>`;
 }
@@ -184,7 +217,40 @@ function crewHtml() {
   const sec = S.sec || {}, allies = sec.side === "alien" ? (sec.allies || []) : [];
   return `<ul class="crew">${seatIds(G).map(p => { const o = (G.dead || {})[p], me = p === S.pid;
     const tag = me ? "you" : o ? (o.how === "taken" ? "taken" : o.side === "alien" ? "👽 out" : o.side ? "out" : "❓ out") : allies.includes(p) ? (p === sec.leader ? "👑 ally" : "👽 ally") : "";
-    return `<li class="${o ? "out" : "in"} ${me ? "me" : ""} ${allies.includes(p) ? "ally" : ""}"><i></i><span>${esc(nameOf(G, p))}</span>${tag ? `<small>${tag}</small>` : ""}</li>`; }).join("")}</ul>`;
+    const n = me ? 0 : unread(p), canMsg = !me && !o && canSend();
+    const inner = `<i></i><span>${esc(nameOf(G, p))}</span>${n ? `<b class="new-n" aria-label="${n} new">📡${n}</b>` : ""}${tag ? `<small>${tag}</small>` : ""}`;
+    return `<li class="${o ? "out" : "in"} ${me ? "me" : ""} ${allies.includes(p) ? "ally" : ""}">${canMsg || n ? `<button class="crew-btn" data-act="msg-to" data-pid="${p}" aria-label="Message ${esc(nameOf(G, p))}">${inner}</button>` : inner}</li>`; }).join("")}</ul>`;
+}
+/* ---------- 📡 Comms: private messages between players ---------- */
+const canSend = () => { const G = S.G; return !!(G && S.pid && G.status === "running" && !(G.dead || {})[S.pid]); };
+const allMsgs = () => [...((S.msgs || {}).in || []), ...((S.msgs || {}).out || [])].sort((a, b) => (a.at || 0) - (b.at || 0));
+const readAt = p => +LS.get(`ali-read-${S.gid}-${p}`) || 0;
+const unread = p => ((S.msgs || {}).in || []).filter(m => (!p || m.from === p) && (m.at || 0) > readAt(m.from)).length;
+const markRead = p => { const last = Math.max(0, ...((S.msgs || {}).in || []).filter(m => m.from === p).map(m => m.at || 0)); if (last) LS.set(`ali-read-${S.gid}-${p}`, String(last)); };
+function commsHtml() {
+  const G = S.G, others = seatIds(G).filter(p => p !== S.pid), to = S.msgTo, ms = allMsgs(), send = canSend();
+  if (to) markRead(to);
+  const ph = m => `Day ${m.d}${m.ph === "night" ? " · 🌙" : ""}`;
+  const chips = others.map(p => { const o = (G.dead || {})[p], n = unread(p), has = ms.some(m => m.from === p || m.to === p);
+    if (o && !has) return "";
+    return `<button class="btn small chip ${o ? "gone" : ""}" data-act="msg-to" data-pid="${p}" aria-pressed="${to === p}">${esc(nameOf(G, p))}${n ? ` <b class="new-n">${n}</b>` : ""}</button>`; }).join("");
+  const thread = to ? ms.filter(m => (m.from === to && m.to === S.pid) || (m.from === S.pid && m.to === to)) : [];
+  const toOut = to && (G.dead || {})[to];
+  return `<section class="card comms-card"><div class="comms-head"><h2>📡 Comms</h2><button class="btn small" data-act="comms-close">◀ Back to the game</button></div>
+    <p class="hint">Private: only you and the other player can read your messages.${send ? "" : G.status === "over" ? " The game's over: messages are closed." : " You're out, so you can't send messages."}</p>
+    <div class="row chips">${chips || `<span class="hint">No messages yet.</span>`}</div>
+    ${to ? `<div class="thread" id="thread">${thread.length ? thread.map(m => `<div class="msg ${m.from === S.pid ? "mine" : ""}"><small>${m.from === S.pid ? "You" : esc(nameOf(G, m.from))} · ${ph(m)}</small>${esc(m.text)}</div>`).join("") : `<p class="hint">No messages with ${esc(nameOf(G, to))} yet.</p>`}</div>
+      ${send && !toOut ? `<div class="row send-row"><input id="msgTxt" class="grow" maxlength="140" autocomplete="off" placeholder="Message ${esc(nameOf(G, to))}" aria-label="Your message" value="${esc(S.msgText || "")}"><button class="btn primary" data-act="msg-send">Send</button></div>`
+        : toOut ? `<p class="hint">${esc(nameOf(G, to))} is out: they can't get messages.</p>` : ""}`
+      : `<p class="hint">${send ? "Pick who to message (or tap someone in the crew list)." : "Pick someone to read your messages with them."}</p>`}</section>`;
+}
+async function sendMsg() {
+  const G = S.G, to = S.msgTo, v = (($("msgTxt") || {}).value || "").trim().slice(0, 140);
+  if (!v || !to || S.sending) return;
+  S.sending = true;
+  try { await FB.addDoc(acol(S.gid, "msgs"), { from: S.pid, to, fromUid: myUid, toUid: G.uids[to], text: v, d: G.day, ph: G.phase, at: Date.now() }); S.msgText = ""; if ($("msgTxt")) $("msgTxt").value = ""; }
+  catch (e) { alert("Couldn't send that. Are they still in?"); }
+  S.sending = false; render();
 }
 // Nothing for you to work: the radar sweeps
 function idleHtml() {
@@ -192,7 +258,7 @@ function idleHtml() {
   return `<div class="radar" aria-hidden="true"><i></i></div><p class="hint" style="text-align:center">${G && G.status === "running" ? `All systems normal.<br>${n} aboard · ${aliensFor(n)} alien${aliensFor(n) === 1 ? "" : "s"} at launch` : "Scanning for signals…"}</p>`;
 }
 function joinForm(withCode) {
-  return `<img src="img/ali-logo.webp?v=291" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
+  return `<img src="img/ali-logo.webp?v=292" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
     <section class="card"><h2>Join a game</h2>
     ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b>${esc(S.gid)}</b></p>`}
     <input id="name" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${esc(LS.get("ali-name"))}">
@@ -210,7 +276,7 @@ function sideCard(full) {
   const s = S.sec, G = S.G;
   if (!s || !s.side) return `<section class="card"><p class="hint">Dealing your side…</p></section>`;
   const al = s.side === "alien", allies = s.allies || [];
-  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${al && s.leader === S.pid ? ROLE_IMG.leader : !al && s.medic ? ROLE_IMG.medic : !al && s.engineer ? ROLE_IMG.engineer : SIDE[s.side].img}?v=291" alt="${al && s.leader === S.pid ? "Alien Leader" : !al && s.medic ? "Medic" : !al && s.engineer ? "Engineer" : SIDE[s.side].one}" width="700" height="700">
+  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${al && s.leader === S.pid ? ROLE_IMG.leader : !al && s.medic ? ROLE_IMG.medic : !al && s.engineer ? ROLE_IMG.engineer : SIDE[s.side].img}?v=292" alt="${al && s.leader === S.pid ? "Alien Leader" : !al && s.medic ? "Medic" : !al && s.engineer ? "Engineer" : SIDE[s.side].one}" width="700" height="700">
     <h2>${al ? (s.leader === S.pid ? "👑 You're the Alien Leader" : "👽 You're an alien") : s.medic ? "💉 You're the Medic" : s.engineer ? "🔧 You're the Engineer" : "🧑 You're a human"}</h2>
     <p>${al ? `You're disguised as a human. Blend in: your tasks will be a little different from the humans', so answer as a human would.${allies.length ? ` The other alien${allies.length > 1 ? "s" : ""}: <b class="g">${esc(names(G, allies))}</b>.` : " You're the only one."} Each night, you choose who to take. And once a game, you can <b>sabotage</b> a task.${s.leader === S.pid ? " <b>You're the Leader: the Engineer's scanner sees you as human, and at night your choice is final.</b>" : s.leader ? ` Your Leader is <b class="g">${esc(nameOf(G, s.leader))}</b>: at night, their choice is final.` : ""}`
       : `You're on the humans' side.${s.medic ? " <b>Once a game, at night, you can bring back a human who's out.</b> Keep it secret: if the aliens work out you're the Medic, they'll take you." : ""}${s.engineer ? ` <b>You're building a scanner: from night ${SCAN_FROM}, you can scan a player each night and find out their side.</b> Only you see the results, so you'll have to convince the others. If the aliens take you, the scans stop.` : ""} Some of the others are aliens in disguise. Watch the tasks: an alien's answer might not quite fit. Vote them out!`}</p>
@@ -349,7 +415,7 @@ function medicCard() {
 function over() {
   const G = S.G, hw = G.winner === "humans", mine = (G.sides || {})[S.pid], won = (mine === "alien") === !hw;
   const badge = mine === "alien" ? (G.leader === S.pid ? ROLE_IMG.leader : "") : G.medic === S.pid ? ROLE_IMG.medic : G.engineer === S.pid ? ROLE_IMG.engineer : "";
-  return `<section class="card over-card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=291" alt="" width="700" height="700">${badge ? `<img class="emblem small" src="${badge}?v=291" alt="" width="700" height="700" style="width:min(90px,24vw);margin-top:6px">` : ""}
+  return `<section class="card over-card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=292" alt="" width="700" height="700">${badge ? `<img class="emblem small" src="${badge}?v=292" alt="" width="700" height="700" style="width:min(90px,24vw);margin-top:6px">` : ""}
       <h1>${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</h1><p class="${won ? "good" : "hint"}">You were ${mine === "alien" ? (G.leader === S.pid ? "the Alien Leader" : "an alien") : G.medic === S.pid ? "the Medic" : G.engineer === S.pid ? "the Engineer" : "a human"}. ${won ? "Well done!" : "Better luck next time."}</p>
       <p class="hint">📺 Everyone's side is on the screen.</p>
       ${G.next ? `<a class="btn primary" href="aliens.html?g=${esc(G.next)}&auto=1${EMU ? "&emu=1" : ""}">🔁 Join the next game</a>` : ""}</section>`;
@@ -382,6 +448,10 @@ document.addEventListener("click", async e => {
   if (a === "rename") return join($("name").value);
   if (a === "side") { S.showSide = true; return render(); }
   if (a === "side-ok") { S.showSide = false; LS.set(`ali-seen-${S.gid}`, "1"); return render(); }
+  if (a === "comms") { S.comms = !S.comms; S.showSide = false; S.commsAt = G ? `${G.status}${G.day}${G.phase}` : ""; return render(); }
+  if (a === "comms-close") { S.comms = false; return render(); }
+  if (a === "msg-to") { S.msgTo = b.dataset.pid; S.comms = true; S.showSide = false; S.commsAt = `${G.status}${G.day}${G.phase}`; markRead(S.msgTo); render(); const t = $("thread"); if (t) t.scrollTop = t.scrollHeight; if ($("msgTxt") && matchMedia("(hover: hover)").matches) $("msgTxt").focus(); return; }
+  if (a === "msg-send") return sendMsg();
   if (a === "cover") { $("cover").hidden = false; S.showSide = false; return render(); }
   if (a === "pick") {
     const k = Math.min(CHOSEN, aliveIds(G).length), cur = (S.pick && S.pick.d === day() && S.pick.picks) || [], p = b.dataset.pid;
@@ -404,8 +474,8 @@ document.addEventListener("click", async e => {
   if (a === "send-draw") { if (!pen.strokes.length) return alert("Draw something first!");
     const url = $("pad").toDataURL("image/jpeg", .75); return save("answers", { a: url }); }
 });
-document.addEventListener("input", e => { if (e.target.id === "txt" || e.target.id === "num") S.text = e.target.value; });
-document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "name" || e.target.id === "code")) { const j = document.querySelector('[data-act="join"],[data-act="rename"]'); if (j) j.click(); } });
+document.addEventListener("input", e => { if (e.target.id === "txt" || e.target.id === "num") S.text = e.target.value; if (e.target.id === "msgTxt") S.msgText = e.target.value; });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "msgTxt") { e.preventDefault(); return sendMsg(); } if (e.key === "Enter" && (e.target.id === "name" || e.target.id === "code")) { const j = document.querySelector('[data-act="join"],[data-act="rename"]'); if (j) j.click(); } });
 $("cover").addEventListener("click", () => { $("cover").hidden = true; });
 setInterval(() => { const G = S.G, t = $("timer"); if (G && t) { const ms = leftMs(G); t.textContent = (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", ms < 30000); } }, 500);
 start();
