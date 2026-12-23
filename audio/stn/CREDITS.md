@@ -5,12 +5,12 @@ with no conditions. It all comes from OpenGameArt.org. Thank you to the composer
 
 | File | Track | Composer | Source |
 |---|---|---|---|
-| lobby.mp3 | Crimston Station Bgm 10 | tozan | https://opengameart.org/content/crimston-station-bgm-10 |
-| role.mp3 | Deep Space Array | tozan | https://opengameart.org/content/deep-space-array |
-| night.mp3 | Crimson Station Dark BGM2 | tozan | https://opengameart.org/content/crimson-station-dark-bgm2 |
-| dawn.mp3 | Crimson Space Station Bgm Music 3 | tozan | https://opengameart.org/content/crimson-space-station-bgm-music-3 |
+| lobby.mp3 | Infiltration | adiutorium | https://opengameart.org/content/infiltration |
+| role.mp3 | Singularity (calm version) | vitalezzz | https://opengameart.org/content/singularity-0 |
+| night.mp3 | Nebula Passage | vitalezzz | https://opengameart.org/content/nebula-passage |
+| dawn.mp3 | Arrival (loop version) | vitalezzz | https://opengameart.org/content/arrival-1 |
 | talk.mp3 | Space Graveyard - Ambient Track | tinyworlds | https://opengameart.org/content/space-graveyard-ambient-track |
-| vote.mp3 | Infiltration | adiutorium | https://opengameart.org/content/infiltration |
+| vote.mp3 | Trace Agent (loop version) | vitalezzz | https://opengameart.org/content/trace-agent |
 | crew-win.mp3 | Victory Road | bobjt | https://opengameart.org/content/victory-road |
 | infected-win.mp3 | Claimed by the Void | vitalezzz | https://opengameart.org/content/claimed-by-the-void |
 

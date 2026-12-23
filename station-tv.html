@@ -125,8 +125,8 @@ async function pause() { const G = S.G; if (G.paused != null) await upd({ paused
 const addMin = () => S.G.paused != null ? upd({ paused: S.G.paused + 60000 }) : upd({ ends: Math.max(Date.now(), S.G.ends) + 60000 });
 
 /* ---------- The music (public domain, CC0: see audio/stn/CREDITS.md) ---------- */
-const TRACKS = { lobby: ["lobby", "Crimson Station BGM 10"], role: ["role", "Deep Space Array"], night: ["night", "Crimson Station Dark BGM2"],
-  dawn: ["dawn", "Crimson Station BGM 3"], talk: ["talk", "Space Graveyard"], vote: ["vote", "Infiltration"],
+const TRACKS = { lobby: ["lobby", "Infiltration"], role: ["role", "Singularity (calm)"], night: ["night", "Nebula Passage"],
+  dawn: ["dawn", "Arrival"], talk: ["talk", "Space Graveyard"], vote: ["vote", "Trace Agent"],
   "crew-win": ["crew-win", "Victory Road"], "infected-win": ["infected-win", "Claimed by the Void"] };
 let music = null;
 function musicNow() {
