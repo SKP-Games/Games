@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070a10">
-<link rel="icon" type="image/svg+xml" href="img/stn-logo.svg?v=299">
+<link rel="icon" type="image/svg+xml" href="img/stn-logo.svg?v=300">
 <title>Deep Station: the screen</title>
-<script>window.APP_V = 299;</script>
-<script src="update.js?v=299"></script>
+<script>window.APP_V = 300;</script>
+<script src="update.js?v=300"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="station.css?v=299">
+<link rel="stylesheet" href="station.css?v=300">
 <style>
 /* The TV: the host's screen. It never knows who's infected until they're locked up, or the game ends. */
 html { font-size: clamp(15px, 1.1vw, 28px); }
@@ -31,7 +31,7 @@ body { font-size: 1rem; overflow: hidden; }
 .codebox { text-align: right; } .codebox small { color: var(--muted); display: block; } .codebox b { font-family: "Audiowide", sans-serif; font-size: 1.5em; letter-spacing: .2em; color: var(--crew); font-weight: 400; }
 .main { grid-area: main; overflow: auto; padding: 1.2vw 1.6vw; display: grid; }
 .side { grid-area: side; overflow: auto; padding: 1vw 1.2vw; display: grid; align-content: start; gap: .8em; }
-.ctl { grid-area: ctl; padding: .6vw 1.2vw; display: flex; gap: .8em; flex-wrap: wrap; align-items: center; justify-content: center; }
+.ctl { grid-area: ctl; padding: .6vw 330px .6vw 1.2vw; display: flex; gap: .8em; flex-wrap: wrap; align-items: center; justify-content: center; }
 .stage { display: grid; gap: 1.1vw; justify-items: center; align-content: center; text-align: center; }
 .big { font-family: "Audiowide", sans-serif; font-size: 2.4em; line-height: 1.15; }
 .lead { font-size: 1.3em; max-width: 38em; }
@@ -77,9 +77,10 @@ body.moving .back { opacity: 1; }
 <body>
 <a class="btn small back" href="station-home.html">← Back</a>
 <div class="tv" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=299"></script>
-<script src="vendor/qrcode.js?v=299"></script>
-<script src="station.js?v=299"></script>
+<script src="vendor/firebase.js?v=300"></script>
+<script src="vendor/qrcode.js?v=300"></script>
+<script src="station.js?v=300"></script>
+<script src="music.js?v=300"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -123,9 +124,23 @@ const NEXT = { move: () => timed("act", "act"), act: () => plain("resolve"), day
 async function pause() { const G = S.G; if (G.paused != null) await upd({ paused: null, ends: Date.now() + G.paused }); else await upd({ paused: Math.max(0, G.ends - Date.now()), ends: null }); }
 const addMin = () => S.G.paused != null ? upd({ paused: S.G.paused + 60000 }) : upd({ ends: Math.max(Date.now(), S.G.ends) + 60000 });
 
+/* ---------- The music (public domain, CC0: see audio/stn/CREDITS.md) ---------- */
+const TRACKS = { lobby: ["lobby", "Crimson Station BGM 10"], role: ["role", "Deep Space Array"], night: ["night", "Crimson Station Dark BGM2"],
+  dawn: ["dawn", "Crimson Station BGM 3"], talk: ["talk", "Space Graveyard"], vote: ["vote", "Infiltration"],
+  "crew-win": ["crew-win", "Victory Road"], "infected-win": ["infected-win", "Claimed by the Void"] };
+let music = null;
+function musicNow() {
+  music = music || gameMusic({ dir: "audio/stn/", tracks: TRACKS, store: "stn", side: "right", accent: "#ffb020", once: ["crew-win", "infected-win"], v: 300 });
+  const G = S.G;
+  const key = !G || G.status === "lobby" || G.status === "deal" ? "lobby" : G.status === "over" ? (G.winner === "crew" ? "crew-win" : "infected-win")
+    : { role: "role", move: "night", act: "night", resolve: "night", dawn: "dawn", day: "talk", vote: "vote", verdict: "vote" }[G.phase] || "lobby";
+  music.set(key, !!(G && G.paused != null));
+}
+
 /* ---------- The screen ---------- */
 function render() {
   const app = $("app"), G = S.G;
+  musicNow();
   document.body.classList.toggle("dark", !!(G && G.status === "running" && ["move", "act", "resolve"].includes(G.phase)));
   if (!S.gid) { app.className = "tv wide"; app.innerHTML = topBar(["🛰️", "Standing by", "Ready to launch"]) + `<main class="main panel"><h3 class="plabel">Main screen</h3>${startScreen()}</main><footer class="ctl panel"></footer>`; return; }
   if (!G) { app.className = "tv wide"; app.innerHTML = topBar(["📡", "Standing by", "Connecting"]) + `<main class="main panel"><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="station-tv.html">Start a new game</a></div></main><footer class="ctl panel"></footer>`; return; }
