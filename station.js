@@ -77,21 +77,8 @@ const rescueLine = G => { const k = (G.rescue || 5) - (G.day || 1); return k <= 
 
 /* ---------- Pictures: our own icons, drawn here ---------- */
 const svg = (inner, c = "currentColor") => `<svg viewBox="0 0 64 64" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-const ICON = {
-  captain: svg(`<path d="M32 8l6 12 13 2-9.5 9 2.3 13L32 38l-11.8 6 2.3-13L13 22l13-2z"/><path d="M18 52h28M22 58h20"/>`),
-  doctor: svg(`<rect x="10" y="10" width="44" height="44" rx="10"/><path d="M32 20v24M20 32h24"/>`),
-  biologist: svg(`<path d="M26 8h12M28 8v16L14 50a4 4 0 0 0 3.5 6h29a4 4 0 0 0 3.5-6L36 24V8"/><path d="M20 42h24"/><circle cx="28" cy="48" r="2"/><circle cx="37" cy="46" r="1.5"/>`),
-  engineer: svg(`<path d="M40 8a12 12 0 0 0-11 16L10 43a5 5 0 0 0 7 7l19-19a12 12 0 0 0 16-11l-7 4-6-4v-7z"/>`),
-  security: svg(`<path d="M8 20h34l10-6v24l-10-6H8z"/><circle cx="25" cy="26" r="5"/><path d="M20 32l-6 20M30 32l6 20M12 52h28"/>`),
-  crew: svg(`<circle cx="32" cy="28" r="18"/><path d="M20 26h24a6 6 0 0 1 0 6H20a6 6 0 0 1 0-6z"/><path d="M16 56c2-7 8-10 16-10s14 3 16 10"/>`),
-  host: svg(`<circle cx="32" cy="32" r="11"/><path d="M32 6v10M32 48v10M6 32h10M48 32h10M14 14l7 7M43 43l7 7M50 14l-7 7M21 43l-7 7"/><circle cx="32" cy="6" r="2.5"/><circle cx="32" cy="58" r="2.5"/><circle cx="6" cy="32" r="2.5"/><circle cx="58" cy="32" r="2.5"/>`),
-  saboteur: svg(`<path d="M36 6L14 36h16l-4 22 24-32H34z"/>`),
-  mimic: svg(`<path d="M10 16c8-4 36-4 44 0 0 20-8 36-22 40C18 52 10 36 10 16z"/><path d="M20 28c3-3 7-3 10 0M34 28c3-3 7-3 10 0M24 42c5 4 11 4 16 0"/>`)
-};
-const roleIcon = (r, cls = "") => `<span class="ricon ${cls} ${(ROLES[r] || ROLES.crew)[1]}">${ICON[r] || ICON.crew}</span>`;
+const roleIcon = (r, cls = "") => `<img class="ricon ${cls} ${(ROLES[r] || ROLES.crew)[1]}" src="img/stn-roles/${ROLES[r] ? r : "crew"}.webp?v=301" alt="" width="192" height="192">`;   // (the role badges)
 // The logo: a ring station, and the name
-const LOGO = `<svg class="logo-ring" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="lg-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb020" stop-opacity=".55"/><stop offset="1" stop-color="#ffb020" stop-opacity="0"/></radialGradient></defs>
-  <circle cx="60" cy="60" r="58" fill="url(#lg-glow)"/><ellipse cx="60" cy="60" rx="50" ry="18" fill="none" stroke="#4fd1e8" stroke-width="5"/><ellipse cx="60" cy="60" rx="50" ry="18" fill="none" stroke="#0a0e14" stroke-width="1.5" stroke-dasharray="4 7"/>
-  <rect x="52" y="22" width="16" height="76" rx="5" fill="#1b2433" stroke="#ffb020" stroke-width="3"/><circle cx="60" cy="60" r="10" fill="#ffb020"/><circle cx="60" cy="60" r="4" fill="#0a0e14"/>
-  <path d="M60 22V8M60 98v14" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="7" r="3" fill="#ff4d6d"/></svg>`;
-const wordmark = (cls = "") => `<span class="wordmark ${cls}">${LOGO}<span class="wm-txt"><b>DEEP</b><b>STATION</b></span></span>`;
+const LOGO = `<img class="logo-ring" src="img/stn-emblem.webp?v=301" alt="" width="512" height="512">`;   // (the station from the logo)
+const wordmark = (cls = "") => `<span class="wordmark ${cls}">${LOGO}<img class="wm-img" src="img/stn-title.webp?v=301" alt="Deep Station" width="930" height="100"></span>`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/stn-logo.webp?v=301" alt="Deep Station" width="760" height="760">`;

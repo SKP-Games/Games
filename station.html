@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070a10">
-<link rel="icon" type="image/svg+xml" href="img/stn-logo.svg?v=300">
+<link rel="icon" type="image/png" href="img/stn-icon-64.png">
+<link rel="apple-touch-icon" href="img/stn-icon-180.png">
 <title>Deep Station</title>
-<script>window.APP_V = 300;</script>
-<script src="update.js?v=300"></script>
+<script>window.APP_V = 301;</script>
+<script src="update.js?v=301"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="station.css?v=300">
+<link rel="stylesheet" href="station.css?v=301">
 <style>
 /* The phone: one card at a time, the top bar always there */
 .top { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .top .wordmark { font-size: 15px; }
+.big-logo.ph { width: min(240px, 62vw); margin: 4px auto 10px; }
 .readout { text-align: right; font-family: "Audiowide", sans-serif; font-size: .85rem; color: var(--amber); line-height: 1.2; }
 .readout small { display: block; color: var(--muted); font-family: "Chakra Petch", sans-serif; }
 .role-head { display: flex; gap: 14px; align-items: center; }
@@ -25,8 +27,8 @@
 </head>
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=300"></script>
-<script src="station.js?v=300"></script>
+<script src="vendor/firebase.js?v=301"></script>
+<script src="station.js?v=301"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -84,13 +86,13 @@ function render() {
 }
 function screen() {
   const G = S.G;
-  if (!S.gid) return bar() + `<section class="card"><h2>Join a game</h2><p>Type the code on the TV.</p>
+  if (!S.gid) return bar() + `${bigLogo("ph")}<section class="card"><h2>Join a game</h2><p>Type the code on the TV.</p>
     <div class="row"><input id="code" maxlength="6" autocomplete="off" placeholder="CODE" style="text-transform:uppercase;flex:1"><button class="btn primary" data-act="code">Go</button></div></section>`;
   if (!G) return bar() + `<section class="card"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="station.html?new=1${EMU ? "&emu=1" : ""}">Join another game</a></section>`;
   if (!S.pid) {
     if (S.join && S.join.refused) return bar() + `<section class="card"><p class="bad">${S.join.refused === "full" ? "This game is full." : "This game has already started."}</p></section>`;
     if (G.status !== "lobby") return bar() + `<section class="card"><p class="bad">This game has already started.</p></section>`;
-    return bar() + `<section class="card"><h2>Board the station</h2><p>Game <b class="am">${esc(S.gid)}</b>.</p><label><span class="label">Your name</span><input id="name" maxlength="20" autocomplete="name" value="${esc(LS.get("stn-name"))}"></label>
+    return bar() + `${bigLogo("ph")}<section class="card"><h2>Board the station</h2><p>Game <b class="am">${esc(S.gid)}</b>.</p><label><span class="label">Your name</span><input id="name" maxlength="20" autocomplete="name" value="${esc(LS.get("stn-name"))}"></label>
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="join" ${S.join && !S.join.refused ? "disabled" : ""}>${S.join && !S.join.refused ? "Boarding…" : "🚀 Board"}</button></div>${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>`;
   }
   if (G.status === "lobby" || G.status === "deal") return bar() + `<section class="card"><h2>You're aboard, ${esc(nameOf(G, S.pid))}</h2><p>Waiting for everyone to board. Keep this screen open: your role will appear here.</p>
