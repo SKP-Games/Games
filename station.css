@@ -35,16 +35,15 @@ input { font: inherit; color: var(--fg); background: #0b111b; border: 1px solid 
 input:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
 .label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
 /* The logo */
-.wordmark { display: inline-flex; align-items: center; gap: .5em; }
-.wordmark .logo-ring { width: 2.6em; height: 2.6em; flex: none; }
-.wm-txt { display: grid; font-family: "Audiowide", sans-serif; line-height: .95; letter-spacing: .14em; }
-.wm-txt b { font-weight: 400; } .wm-txt b:first-child { color: var(--amber); font-size: .7em; letter-spacing: .5em; } .wm-txt b:last-child { font-size: 1.15em; }
-.wordmark.big { font-size: clamp(26px, 6vw, 64px); }
+.wordmark { display: inline-flex; align-items: center; gap: .45em; }
+.wordmark .logo-ring { width: 2.6em; height: 2.6em; flex: none; border-radius: 50%; }
+.wordmark img { }   /* (the logo's black background melts into the page) */
+.wm-img { height: 1.05em; width: auto; max-width: 9em; }
+.big-logo { display: block; flex: none; align-self: center; margin: 0 auto; width: min(420px, 80vw); height: auto; aspect-ratio: 1; }
 /* The role icons */
-.ricon { display: inline-grid; place-items: center; width: 2.4em; height: 2.4em; border-radius: 50%; border: 2px solid var(--crew); color: var(--crew); background: #0b1622; flex: none; }
-.ricon svg { width: 62%; height: 62%; }
-.ricon.infected { border-color: var(--inf); color: var(--inf); background: #220c14; }
-.ricon.big { width: 6.5em; height: 6.5em; border-width: 3px; box-shadow: 0 0 30px color-mix(in srgb, currentColor 35%, transparent); }
+.ricon { display: inline-block; width: 2.6em; height: 2.6em; flex: none; vertical-align: middle; }
+.ricon.infected { }
+.ricon.big { width: 7.5em; height: 7.5em; filter: drop-shadow(0 0 18px #4fd1e855); } .ricon.big.infected { filter: drop-shadow(0 0 18px #ff4d6d66); }
 /* Choices: modules, players, systems */
 .grid-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .grid-btns .btn { min-height: 56px; justify-content: flex-start; text-align: left; }
@@ -68,5 +67,5 @@ input:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
 .pop { animation: pop .5s ease-out both; }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
 footer.small { text-align: center; font-size: .8rem; color: var(--muted); padding: 10px; }
-.chip .ricon { width: 1.7em; height: 1.7em; border-width: 1px; }
+.chip .ricon { width: 1.9em; height: 1.9em; margin: -.3em 0; }
 details > summary { cursor: pointer; }

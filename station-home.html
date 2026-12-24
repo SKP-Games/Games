@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070a10">
-<link rel="icon" type="image/svg+xml" href="img/stn-logo.svg?v=300">
+<link rel="icon" type="image/png" href="img/stn-icon-64.png">
+<link rel="apple-touch-icon" href="img/stn-icon-180.png">
 <title>Deep Station</title>
-<script>window.APP_V = 300;</script>
-<script src="update.js?v=300"></script>
+<script>window.APP_V = 301;</script>
+<script src="update.js?v=301"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="station.css?v=300">
+<link rel="stylesheet" href="station.css?v=301">
 <style>
 .hero { text-align: center; padding: 20px 0 6px; }
 .hero .wordmark { font-size: clamp(30px, 9vw, 58px); }
@@ -51,9 +52,9 @@ ul { padding-left: 1.2em; margin: .3em 0; } li { margin: .25em 0; }
     <p class="hint">Anyone infected keeps their role's power, but now they're on the infection's side, and can read its secret channel.</p></section>
   <footer class="small">An original, unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>
 </main>
-<script src="station.js?v=300"></script>
+<script src="station.js?v=301"></script>
 <script>
-document.querySelector(".hero").innerHTML = wordmark() + `<p>A space station. A crew. And an infection hidden among them.</p>`;
+document.querySelector(".hero").innerHTML = bigLogo() + `<p>A space station. A crew. And an infection hidden among them.</p>`;
 document.getElementById("roles").innerHTML = ["captain", "doctor", "biologist", "engineer", "security", "crew", "host", "saboteur", "mimic"].map(r =>
   `<div>${roleIcon(r)}<span><b>${esc(ROLES[r][0])}</b> <small class="${ROLES[r][1] === "infected" ? "rd" : "cy"}">${ROLES[r][1] === "infected" ? "🦠 infection" : "crew"}</small><p>${esc(ROLES[r][2])}</p></span></div>`).join("");
 </script>
