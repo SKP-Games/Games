@@ -31,7 +31,7 @@ body { font-size: 1rem; overflow: hidden; }
 .codebox { text-align: right; } .codebox small { color: var(--muted); display: block; } .codebox b { font-family: "IBM Plex Mono", monospace; font-size: 1.6em; letter-spacing: .2em; color: var(--teal); }
 .main { grid-area: main; overflow: auto; padding: .6vw 1vw; display: grid; }
 .side { grid-area: side; overflow: auto; padding: 1vw 1.2vw; display: grid; align-content: start; gap: .8em; }
-.ctl { grid-area: ctl; padding: .6vw 1.2vw; display: flex; gap: .8em; flex-wrap: wrap; align-items: center; justify-content: center; }
+.ctl { grid-area: ctl; padding: .6vw 330px .6vw 1.2vw; display: flex; gap: .8em; flex-wrap: wrap; align-items: center; justify-content: center; }
 .stage { display: grid; gap: 1.1vw; justify-items: center; align-content: center; text-align: center; }
 .big { font-family: "Russo One", sans-serif; font-size: 2.3em; line-height: 1.15; }
 .lead { font-size: 1.25em; max-width: 40em; }
@@ -85,6 +85,7 @@ body { font-size: 1rem; overflow: hidden; }
 <script src="vendor/qrcode.js?v=304"></script>
 <script src="killswitch-engine.js?v=304"></script>
 <script src="killswitch.js?v=304"></script>
+<script src="music.js?v=304"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -219,9 +220,21 @@ const NEXT = { talk: toVote, vote: countVotes };
 const pause = () => S.G.paused != null ? go({ paused: null, ends: Date.now() + S.G.paused }) : go({ paused: Math.max(0, S.G.ends - Date.now()) });
 const addMin = () => S.G.paused != null ? go({ paused: S.G.paused + 60000 }) : go({ ends: Math.max(Date.now(), S.G.ends || 0) + 60000 });
 
+/* ---------- The music (public domain, CC0: see audio/ks/CREDITS.md) ---------- */
+const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"], vote: ["vote", "Brute Force"],
+  win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
+let music = null;
+function musicNow() {
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 304 });
+  const G = S.G;
+  const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
+  music.set(key, !!(G && G.paused != null));
+}
+
 /* ---------- The screen ---------- */
 function render() {
   const app = $("app"), G = S.G;
+  musicNow();
   if (!S.gid) { app.className = "tv wide"; app.innerHTML = topBar(["⚡", "Standing by", "Ready"]) + `<main class="main panel"><h3 class="plabel">Main screen</h3>${startScreen()}</main><footer class="ctl panel"></footer>`; return; }
   if (!G) { app.className = "tv wide"; app.innerHTML = topBar(["📡", "Standing by", "Connecting"]) + `<main class="main panel"><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="killswitch-tv.html${EMU ? "?emu=1" : ""}">Back</a></div></main><footer class="ctl panel"></footer>`; return; }
   const key = G.status === "over" ? "over" : G.status === "running" ? G.phase : "lobby", p = PHASES[key] || PHASES.lobby;
