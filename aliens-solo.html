@@ -7,13 +7,13 @@
 <link rel="icon" type="image/png" href="img/ali-icon-64.png">
 <link rel="apple-touch-icon" href="img/ali-icon-180.png">
 <title>Alien Infiltrators: Solo</title>
-<script>window.APP_V = 304;</script>
-<script src="update.js?v=304"></script>
+<script>window.APP_V = 305;</script>
+<script src="update.js?v=305"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="aliens.css?v=304">
-<link rel="stylesheet" href="aliens-phone.css?v=304">
+<link rel="stylesheet" href="aliens.css?v=305">
+<link rel="stylesheet" href="aliens-phone.css?v=305">
 <style>
 /* Solo: the same console as the phone; the answers as the TV shows them; 📡 Comms in the Systems panel */
 .numline { position: relative; width: 100%; height: 10em; margin: .6em 0; }
@@ -64,10 +64,10 @@
 </head>
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
-<script src="aliens.js?v=304"></script>
-<script src="aliens-solo-data.js?v=304"></script>
-<script src="aliens-solo.js?v=304"></script>
-<script src="music.js?v=304"></script>
+<script src="aliens.js?v=305"></script>
+<script src="aliens-solo-data.js?v=305"></script>
+<script src="aliens-solo.js?v=305"></script>
+<script src="music.js?v=305"></script>
 <script>
 // Alien Infiltrators, solo: you against bots, on this device. The game itself is in aliens-solo.js; this is the screen.
 const $ = id => document.getElementById(id);
@@ -102,7 +102,7 @@ function consoleHtml(main) {
 }
 function topBar() {
   const run = G && G.status === "running", p = run ? PHASES[G.phase] || PHASES.lobby : null;
-  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=304" alt="Alien Infiltrators" width="537" height="150">
+  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=305" alt="Alien Infiltrators" width="537" height="150">
     <div class="readout">${run ? `<span class="ph-ic">${p[0]}</span><span class="ph-name">${esc(isMission(G) && G.phase === "vote" ? "Pick the aliens" : p[1])}<small>Day ${G.day}${isMission(G) ? ` of ${G.days} · 🌍` : ""} · Solo</small></span>`
       : `<span class="ph-name">${G ? "Mission over" : "Solo mission"}<small>${G ? "Game over" : "You against the bots"}</small></span>`}</div>
     ${run ? `<button class="btn key" data-act="side" aria-pressed="${U.showSide}" aria-label="My side">👁️</button>` : ""}
@@ -131,7 +131,7 @@ function tableHtml(mode, chosen, can = p => true) {
 
 /* ---------- Setting up ---------- */
 function setupHtml() {
-  if (!U.introLoaded) { U.introLoaded = true; fetch("audio/aliens/intro.mp4?v=304").catch(() => {}); }   // (ready for when you launch)
+  if (!U.introLoaded) { U.introLoaded = true; fetch("audio/aliens/intro.mp4?v=305").catch(() => {}); }   // (ready for when you launch)
   const st = U.setup, n = 1 + st.bots, a = soloAliens(n);
   const chip = (act, v, label, on) => `<button class="btn small" data-act="${act}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   return `<section class="card"><h2>🤖 Solo mission</h2><p>Play Alien Infiltrators on your own, against bots. Some of the crew are aliens in disguise: you might be one of them.</p>
@@ -164,7 +164,7 @@ function game() {
 function sideCard() {
   const s = mine(), al = s === "alien", allies = Object.keys(G.sides).filter(p => p !== ME && G.sides[p] === "alien"), M = isMission(G);
   const role = G.medic === ME ? "medic" : G.engineer === ME ? "engineer" : null;
-  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem" src="${role ? ROLE_IMG[role] : SIDE[al ? "alien" : "human"].img}?v=304" alt="" width="700" height="700">
+  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem" src="${role ? ROLE_IMG[role] : SIDE[al ? "alien" : "human"].img}?v=305" alt="" width="700" height="700">
     <h2>${al ? "👽 You're an alien" : role === "medic" ? "💉 You're the Medic" : role === "engineer" ? "🔧 You're the Engineer" : "🧑 You're a human"}</h2>
     <p>${al ? `You're disguised as a human. Your task will be a little different from the humans', so answer as a human would.${allies.length ? ` The other alien: <b class="g">${esc(names(G, allies))}</b>.` : ""} ${M ? `Nobody is taken at night: stay hidden until the ship reaches Earth (after day ${G.days}).` : "Each night, you choose who to take."}`
       : `You're on the humans' side.${role === "medic" ? (M ? " <b>Each night, protect one player from being thrown out the next day</b> (not the same player two nights running)." : " <b>Once a game, at night, you can bring back a human who's out.</b>") : ""}${role === "engineer" ? ` <b>From night ${SCAN_FROM}, scan a player each night to learn their side.</b> Only you see it: tell the crew in 📡 Comms (they might not believe you).` : ""} ${G.aliens > 1 ? `${G.aliens} of the crew are aliens` : "One of the crew is an alien"}: spot the answer that doesn't fit, and ${M ? `get every human to agree on them before the ship reaches Earth (after day ${G.days})` : "vote them out"}.`}</p></section>`;
@@ -230,11 +230,11 @@ function verdictHtml() {
   let h = "";
   if (x.mission) {
     if (x.saved) h += `<p>🛡️ Every human picked <b>${who(x.saved)}</b>, but <b>the Medic protected them</b>! They stay.</p>`;
-    if (x.outs.length) h += `<p>Every human agreed. Thrown out:</p><div class="row" style="justify-content:center">${x.outs.map(p => `<div style="text-align:center"><div class="big">${who(p)}</div>${x.sides ? `<img class="verdict-img" src="${SIDE[x.sides[p]].img}?v=304" alt="">${x.sides[p] === "alien" ? `<b class="g">An alien!</b>` : "A human."}` : `<div class="big">❓</div><p class="hint">Their side stays secret.</p>`}</div>`).join("")}</div>`;
+    if (x.outs.length) h += `<p>Every human agreed. Thrown out:</p><div class="row" style="justify-content:center">${x.outs.map(p => `<div style="text-align:center"><div class="big">${who(p)}</div>${x.sides ? `<img class="verdict-img" src="${SIDE[x.sides[p]].img}?v=305" alt="">${x.sides[p] === "alien" ? `<b class="g">An alien!</b>` : "A human."}` : `<div class="big">❓</div><p class="hint">Their side stays secret.</p>`}</div>`).join("")}</div>`;
     else if (!x.saved) h += `<p>⚖️ The humans didn't all pick the same player. Nobody is thrown out.</p>`;
     if (!x.sides) h += `<p>${leftLine(x.left)}</p>`;
     h += `<p>${earthLine(G)}</p>`;
-  } else if (x.out) h += `<div style="text-align:center"><p>⚖️ Thrown out:</p><div class="big">${who(x.out)}</div>${x.side ? `<img class="verdict-img" src="${SIDE[x.side].img}?v=304" alt=""><p>${x.side === "alien" ? `<b class="g">An alien!</b>` : "A human."}</p>` : `<div class="big">❓</div><p>Their side stays secret. ${leftLine(x.left)}</p>`}</div>`;
+  } else if (x.out) h += `<div style="text-align:center"><p>⚖️ Thrown out:</p><div class="big">${who(x.out)}</div>${x.side ? `<img class="verdict-img" src="${SIDE[x.side].img}?v=305" alt=""><p>${x.side === "alien" ? `<b class="g">An alien!</b>` : "A human."}</p>` : `<div class="big">❓</div><p>Their side stays secret. ${leftLine(x.left)}</p>`}</div>`;
   else h += `<p>⚖️ ${x.tie ? "A tie at the top: nobody is thrown out." : "Nobody voted. Nobody is thrown out."}</p>`;
   const tal = x.tally && Object.keys(x.tally).length ? `<p class="hint">The votes: ${Object.entries(x.tally).sort((a, b) => b[1] - a[1]).map(([p, n]) => `${esc(nameOf(G, p))} ${n}`).join(" · ")}</p>` : "";
   return `<section class="card verdict-card"><h2>⚖️ The verdict</h2>${h}${tal}<button class="btn primary" data-act="to-night">🌙 Night falls</button></section>`;
@@ -257,7 +257,7 @@ function nightHtml() {
 const scanList = () => G.scans.length ? `<div class="hint">${G.scans.map(s => `Night ${s.d}: ${esc(nameOf(G, s.of))}: ${s.side === "alien" ? "👽 alien" : "🧑 human"}`).join("<br>")}</div>` : "";
 function overHtml() {
   const hw = G.winner === "humans", won = (mine() === "alien") === !hw;
-  return `<section class="card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=304" alt="" width="700" height="700" style="width:min(130px,30vw)">
+  return `<section class="card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=305" alt="" width="700" height="700" style="width:min(130px,30vw)">
     <h2>${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</h2><p class="big">${won ? "🎉 You won!" : "You lost this time."}</p>
     <p>${hw ? "Every alien was found out." : G.why === "earth" ? "🌍 The ship reached Earth with aliens aboard." : "There were as many aliens as humans left."}</p>
     <div class="sides-list">${seatIds(G).map(p => `<span class="${G.sides[p] === "alien" ? "alien" : ""}">${G.sides[p] === "alien" ? "👽" : G.medic === p ? "💉" : G.engineer === p ? "🔧" : "🧑"} ${esc(nameOf(G, p))}${p === ME ? " (you)" : ""}</span>`).join("")}</div>
@@ -327,7 +327,7 @@ function playIntro() {
   if ($("intro")) return;
   U.intro = true; musicNow();
   const box = document.createElement("div"); box.id = "intro"; box.className = "intro";
-  box.innerHTML = `<video src="audio/aliens/intro.mp4?v=304" playsinline preload="auto"></video><button class="btn small intro-skip" type="button">Skip ⏭</button>`;
+  box.innerHTML = `<video src="audio/aliens/intro.mp4?v=305" playsinline preload="auto"></video><button class="btn small intro-skip" type="button">Skip ⏭</button>`;
   document.body.appendChild(box);
   const vd = box.querySelector("video"); let done = false;
   const end = () => { if (done) return; done = true; U.intro = false; box.classList.add("out"); setTimeout(() => box.remove(), 600); musicNow(); };
@@ -340,7 +340,7 @@ const TRACKS = { lobby: ["lobby", "Observing The Star"], role: ["role", "Orbital
   vote: ["vote", "Net Infiltration"], night: ["night", "Derelict Spaceship"], "humans-win": ["humans-win", "The Call For Unity"], "aliens-win": ["aliens-win", "Corrupted Minds"] };
 let music = null;
 function musicNow() {
-  try { music = music || gameMusic({ dir: "audio/aliens/", tracks: TRACKS, store: "ali", side: "right", accent: "#3ff2c8", once: ["humans-win", "aliens-win"], v: 304 }); } catch (e) { return; }
+  try { music = music || gameMusic({ dir: "audio/aliens/", tracks: TRACKS, store: "ali", side: "right", accent: "#3ff2c8", once: ["humans-win", "aliens-win"], v: 305 }); } catch (e) { return; }
   const key = !G ? "lobby" : G.status === "over" ? (G.winner === "humans" ? "humans-win" : "aliens-win")
     : { role: "role", dawn: "night", pick: "day", task: "day", show: "talk", vote: "vote", verdict: "vote", night: "night" }[G.phase] || "lobby";
   music.set(key, !!U.intro);
