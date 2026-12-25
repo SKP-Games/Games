@@ -43,9 +43,9 @@ const listJoin = xs => xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(",
 const names = (G, ps) => listJoin((ps || []).map(p => nameOf(G, p)));
 
 /* ---------- The game ---------- */
-const MIN_P = 6, MAX_P = 12, MIMIC_FROM = 10, OXYGEN_FROM = 2;
-const enemiesFor = n => n >= MIMIC_FROM ? 3 : 2;
-const rescueFor = n => n <= 8 ? 5 : 6;
+const MIN_P = 4, MAX_P = 12, SABOTEUR_FROM = 6, MIMIC_FROM = 10, OXYGEN_FROM = 2;
+const enemiesFor = n => n >= MIMIC_FROM ? 3 : n >= SABOTEUR_FROM ? 2 : 1;
+const rescueFor = n => n <= 5 ? 4 : n <= 8 ? 5 : 6;
 const DEFAULT_MINS = { move: 1, act: 1, talk: 4, vote: 1 };
 const minsOf = G => ({ ...DEFAULT_MINS, ...(G.mins || {}) });
 const MODULES = { bridge: ["🧭", "Bridge"], lab: ["🔬", "Lab"], engine: ["⚙️", "Engine Room"], medbay: ["🩺", "Medbay"], hydro: ["🌱", "Hydroponics"] };
@@ -77,8 +77,8 @@ const rescueLine = G => { const k = (G.rescue || 5) - (G.day || 1); return k <= 
 
 /* ---------- Pictures: our own icons, drawn here ---------- */
 const svg = (inner, c = "currentColor") => `<svg viewBox="0 0 64 64" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-const roleIcon = (r, cls = "") => `<img class="ricon ${cls} ${(ROLES[r] || ROLES.crew)[1]}" src="img/stn-roles/${ROLES[r] ? r : "crew"}.webp?v=301" alt="" width="192" height="192">`;   // (the role badges)
+const roleIcon = (r, cls = "") => `<img class="ricon ${cls} ${(ROLES[r] || ROLES.crew)[1]}" src="img/stn-roles/${ROLES[r] ? r : "crew"}.webp?v=302" alt="" width="192" height="192">`;   // (the role badges)
 // The logo: a ring station, and the name
-const LOGO = `<img class="logo-ring" src="img/stn-emblem.webp?v=301" alt="" width="512" height="512">`;   // (the station from the logo)
-const wordmark = (cls = "") => `<span class="wordmark ${cls}">${LOGO}<img class="wm-img" src="img/stn-title.webp?v=301" alt="Deep Station" width="930" height="100"></span>`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/stn-logo.webp?v=301" alt="Deep Station" width="760" height="760">`;
+const LOGO = `<img class="logo-ring" src="img/stn-emblem.webp?v=302" alt="" width="512" height="512">`;   // (the station from the logo)
+const wordmark = (cls = "") => `<span class="wordmark ${cls}">${LOGO}<img class="wm-img" src="img/stn-title.webp?v=302" alt="Deep Station" width="930" height="100"></span>`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/stn-logo.webp?v=302" alt="Deep Station" width="760" height="760">`;

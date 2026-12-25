@@ -10,10 +10,12 @@ const MODULES = ["bridge", "lab", "engine", "medbay", "hydro"];
 const SYSTEMS = ["sensors", "comms", "oxygen"];
 const CREW_ROLES = ["captain", "doctor", "biologist", "engineer", "security"];   // (dealt in this order; the rest are plain crew)
 const SHOW_AS = ["crew", "doctor", "biologist", "engineer", "security"];          // (what the Mimic can show as: not the Captain, who everyone knows)
-const MIN_P = 6, MAX_P = 12, MIMIC_FROM = 10, OXYGEN_FROM = 2, O2_NIGHTS = 2;
-const enemyRoles = n => n >= MIMIC_FROM ? ["host", "saboteur", "mimic"] : ["host", "saboteur"];
+const MIN_P = 4, MAX_P = 12, SABOTEUR_FROM = 6, MIMIC_FROM = 10, OXYGEN_FROM = 2, O2_NIGHTS = 2;
+const enemyRoles = n => n >= MIMIC_FROM ? ["host", "saboteur", "mimic"] : n >= SABOTEUR_FROM ? ["host", "saboteur"] : ["host"];
+// With 4 or 5 players, the Host is alone and nothing is sabotaged, so there's no Engineer: the Security Chief comes in their place
+const crewRoles = n => n >= SABOTEUR_FROM ? CREW_ROLES : CREW_ROLES.filter(r => r !== "engineer");
 // The rescue ship docks at the end of this day: if the Host is still free, but the crew has held on, the crew wins
-const rescueFor = n => n <= 8 ? 5 : 6;
+const rescueFor = n => n <= 5 ? 4 : n <= 8 ? 5 : 6;
 
 /* ---------- Helpers ---------- */
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -59,7 +61,7 @@ async function deal(gid, G) {
   if (n < MIN_P || n > MAX_P) { await ref.update({ status: "lobby", err: `Deep Station needs ${MIN_P} to ${MAX_P} players.` }); return; }
   const gs = await grimRef(gid).get(); if (gs.exists && gs.data().roles) return;   // dealt already
   const en = enemyRoles(n), order = shuffle(seats), roles = {};
-  order.forEach((p, i) => { roles[p] = i < en.length ? en[i] : CREW_ROLES[i - en.length] || "crew"; });
+  order.forEach((p, i) => { roles[p] = i < en.length ? en[i] : crewRoles(n)[i - en.length] || "crew"; });
   const sides = Object.fromEntries(seats.map(p => [p, en.includes(roles[p]) ? "infected" : "crew"]));
   const captain = seats.find(p => roles[p] === "captain"), hive = hiveOf(G, sides);
   const b = db.batch();
@@ -229,4 +231,4 @@ async function cleanup(now = Date.now()) {
   return n;
 }
 
-module.exports = { init, onJoin, onUpdate, onMove, onAct, onVote, deal, settle, dawn, verdict, winner, expired, cleanup, MODULES, SYSTEMS, SHOW_AS, MIN_P, MAX_P, MIMIC_FROM, OXYGEN_FROM, rescueFor, enemyRoles };
+module.exports = { init, onJoin, onUpdate, onMove, onAct, onVote, deal, settle, dawn, verdict, winner, expired, cleanup, MODULES, SYSTEMS, SHOW_AS, MIN_P, MAX_P, SABOTEUR_FROM, MIMIC_FROM, OXYGEN_FROM, rescueFor, enemyRoles };

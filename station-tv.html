@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/stn-icon-64.png">
 <link rel="apple-touch-icon" href="img/stn-icon-180.png">
 <title>Deep Station: the screen</title>
-<script>window.APP_V = 301;</script>
-<script src="update.js?v=301"></script>
+<script>window.APP_V = 302;</script>
+<script src="update.js?v=302"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="station.css?v=301">
+<link rel="stylesheet" href="station.css?v=302">
 <style>
 /* The TV: the host's screen. It never knows who's infected until they're locked up, or the game ends. */
 html { font-size: clamp(15px, 1.1vw, 28px); }
@@ -79,10 +79,10 @@ body.moving .back { opacity: 1; }
 <body>
 <a class="btn small back" href="station-home.html">← Back</a>
 <div class="tv" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=301"></script>
-<script src="vendor/qrcode.js?v=301"></script>
-<script src="station.js?v=301"></script>
-<script src="music.js?v=301"></script>
+<script src="vendor/firebase.js?v=302"></script>
+<script src="vendor/qrcode.js?v=302"></script>
+<script src="station.js?v=302"></script>
+<script src="music.js?v=302"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -132,7 +132,7 @@ const TRACKS = { lobby: ["lobby", "Infiltration"], role: ["role", "Singularity (
   "crew-win": ["crew-win", "Victory Road"], "infected-win": ["infected-win", "Claimed by the Void"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/stn/", tracks: TRACKS, store: "stn", side: "right", accent: "#ffb020", once: ["crew-win", "infected-win"], v: 301 });
+  music = music || gameMusic({ dir: "audio/stn/", tracks: TRACKS, store: "stn", side: "right", accent: "#ffb020", once: ["crew-win", "infected-win"], v: 302 });
   const G = S.G;
   const key = !G || G.status === "lobby" || G.status === "deal" ? "lobby" : G.status === "over" ? (G.winner === "crew" ? "crew-win" : "infected-win")
     : { role: "role", move: "night", act: "night", resolve: "night", dawn: "dawn", day: "talk", vote: "vote", verdict: "vote" }[G.phase] || "lobby";
@@ -163,7 +163,7 @@ function startScreen() {
   loadHome();
   const list = myGames().filter(g => S.home[g.gid] !== null);
   return `<div class="stage">${bigLogo("tv")}<p class="lead">A space station. A crew. And an infection hidden among them.</p>
-    <p class="lead">Put this screen where everyone can see it. Players join on their phones (6 to 12 players).</p>
+    <p class="lead">Put this screen where everyone can see it. Players join on their phones (4 to 12 players).</p>
     <div class="row" style="justify-content:center"><button class="btn primary" data-act="new">🛰️ Start a new game</button><a class="btn" href="station-home.html">📖 How to play</a></div>
     ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
     ${list.length ? `<div class="yg"><h3 class="plabel">Your games</h3>${list.map(g => `<div class="yg-row"><b class="am">${esc(g.gid)}</b><span>${gameLine(g.gid)}</span><span class="sp"></span>
@@ -184,7 +184,7 @@ function gameLine(gid) {
 async function delGame(gid) { S.delAsk = ""; try { await FB.updateDoc(sref(gid), { deleteReq: Date.now() }); S.home[gid] = null; saveGames(myGames().filter(g => g.gid !== gid)); } catch (e) { S.err = `Couldn't delete ${gid}.`; } render(); }
 // Which roles are in play, for this many players
 function rolesInPlay(n) {
-  const en = n >= MIMIC_FROM ? ["host", "saboteur", "mimic"] : ["host", "saboteur"], crew = ["captain", "doctor", "biologist", "engineer", "security"].slice(0, Math.max(0, n - en.length));
+  const en = ["host", "saboteur", "mimic"].slice(0, enemiesFor(n)), crew = ["captain", "doctor", "biologist", ...(n >= SABOTEUR_FROM ? ["engineer"] : []), "security"].slice(0, Math.max(0, n - en.length));
   const plain = Math.max(0, n - en.length - crew.length);
   return [...crew, ...(plain ? ["crew"] : []), ...en].map(r => ({ r, k: r === "crew" ? plain : 1 }));
 }
@@ -200,7 +200,7 @@ function stage() {
       <p class="lead">${k} aboard${k ? `: ${esc(names(G, seatIds(G)))}` : ""}.${k < MIN_P ? ` ${MIN_P - k} more to start.` : ""}</p>${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>
     ${k >= MIN_P ? `<p class="lead">In play with ${k} players:</p><div class="roles-chips">${rolesInPlay(k).map(({ r, k: c }) => `<span class="chip ${ROLES[r][1] === "infected" ? "inf" : "crew"}">${roleIcon(r)} ${esc(ROLES[r][0])}${c > 1 ? ` ×${c}` : ""}</span>`).join("")}</div>` : ""}</div>`;
   if (G.status === "over") return overStage();
-  if (ph === "role") return `<div class="stage"><div class="big">👁️ Check your role</div><p class="lead">Look at your phone, then hide it. Hidden among you: <b class="rd">${G.enemies} infected</b>, led by <b class="rd">the Host</b>.</p>
+  if (ph === "role") return `<div class="stage"><div class="big">👁️ Check your role</div><p class="lead">Look at your phone, then hide it. Hidden among you: ${G.enemies > 1 ? `<b class="rd">${G.enemies} infected</b>, led by <b class="rd">the Host</b>` : `<b class="rd">the Host</b>, on their own for now`}.</p>
     <p class="lead">⭐ Your Captain is <b class="am">${esc(nameOf(G, G.captain))}</b>.</p>${rolesHtml(seatIds(G).length)}</div>`;
   if (ph === "move") return `<div class="stage"><div class="big">🌙 Night ${G.day}: choose a module</div><div class="huge small" id="timer"></div>
     <p class="lead">On your phone, choose where to go tonight. You'll only see who ends up in the same module as you.</p>${mapHtml()}<p class="lead"><b>${doneNow("moved").length}</b> of ${n} have chosen.</p></div>`;
