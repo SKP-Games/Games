@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 310;</script>
-<script src="update.js?v=310"></script>
+<script>window.APP_V = 311;</script>
+<script src="update.js?v=311"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=310">
+<link rel="stylesheet" href="killswitch.css?v=311">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -96,11 +96,11 @@ body { font-size: 1rem; overflow: hidden; }
 </head>
 <body>
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=310"></script>
-<script src="vendor/qrcode.js?v=310"></script>
-<script src="killswitch-engine.js?v=310"></script>
-<script src="killswitch.js?v=310"></script>
-<script src="music.js?v=310"></script>
+<script src="vendor/firebase.js?v=311"></script>
+<script src="vendor/qrcode.js?v=311"></script>
+<script src="killswitch-engine.js?v=311"></script>
+<script src="killswitch.js?v=311"></script>
+<script src="music.js?v=311"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -240,7 +240,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 310 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 311 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -290,7 +290,7 @@ function gameLine(gid) {
 }
 async function delGame(gid) { S.delAsk = ""; try { await FB.updateDoc(kref(gid), { deleteReq: Date.now() }); S.home[gid] = null; saveGames(myGames().filter(g => g.gid !== gid)); } catch (e) { S.err = `Couldn't delete ${gid}.`; } render(); }
 
-// The network map: the programmes on a ring, with their links. Deleted ones show what they were.
+// The network map: the programmes on a ring, with their links. Shut down ones show what they were.
 // The layout for each size of network: an oval, with the badges as big as they can be without touching (worked out in advance)
 const LAYOUT = { 10: { RX: 420, RY: 445, T: 230 }, 12: { RX: 345, RY: 230, T: 119 }, 14: { RX: 515, RY: 405, T: 168 } };
 function netSvg(G, opts = {}) {
@@ -307,9 +307,9 @@ function netSvg(G, opts = {}) {
   const fs = Math.round(T * .1);
   const nodes = KS.PROGS.slice(0, n).map(([k, em, nm], i) => {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
-    const tag = d ? (d.was ? "☠️ INFECTED" : "✔ CLEAN") : hit.has(i) ? "☠️ INFECTED" : "";
+    const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=310" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=311" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
@@ -335,17 +335,17 @@ function stage() {
       <div class="huge ${ph === "vote" ? "" : ""}" id="timer"></div>
       ${ph === "talk" ? `<h3 class="plabel">On the TV this round</h3>${pubNow.length ? `<div class="round-clue${pubNow.length > 1 ? " many" : ""}">${pubNow.map(c => clueHtml(c)).join("")}</div>` : `<p class="hint">No new scan this round: the clues so far should be enough to work it out.</p>`}
         <p class="lead">📱 Everyone has their own clue on their phone. <b>Read yours out loud</b>, then work it out together.</p><p class="hint">${RULES_SHORT}</p>`
-      : `<div class="big">🗳️ Vote on your phones</div><p class="lead">Which system do you delete? Or 🔍 scan for 2 more clues instead.</p><p class="lead"><b>${vc}</b> of ${k} voted.</p>`}
+      : `<div class="big">🗳️ Vote on your phones</div><p class="lead">Which system do you shut down? Or 🔍 scan for 2 more clues instead.</p><p class="lead"><b>${vc}</b> of ${k} voted.</p>`}
       ${G.round % lv.every === 0 ? `<p class="alert-line">⚠️ The malware spreads at the end of this round.</p>` : ""}</div></div>`;
   }
   if (ph === "result") {
     const r = G.result || {}, lv = KS.LEVELS[G.level];
-    const what = r.choice === "none" ? `<div class="big">🤷 No decision</div><p class="lead">${r.tie ? "The vote was tied" : "Nobody voted"}, so nothing was deleted.</p>`
-      : r.choice === "scan" ? `<div class="big">🔍 Deep scan</div><p class="lead">Nothing deleted. ${r.scanned ? `${r.scanned} new scan result${r.scanned > 1 ? "s" : ""}:` : "The scan found nothing new: the clues you already have are enough to work out what's infected."}</p>${(c => `<div class="round-clue${c.length > 1 ? " many" : ""}">${c.map(c => clueHtml(c)).join("")}</div>`)((G.pub || []).filter(c => (r.scanIds || []).includes(c.n0)))}`
-      : `<div class="big pop">${r.was ? `☠️ ${esc(progName(r.del))} was <span class="rd">infected</span>!` : `😬 ${esc(progName(r.del))} was <span class="tl">clean</span>.`}</div>
-         <p class="lead">${r.was ? "Deleted. One less infected system on the base." : `A clean system shut down by mistake: the base's defences are weaker. Now at DEFCON ${defcon(G)}.`}</p>`;
-    const spread = r.spread === true ? `<p class="alert-line pop" style="animation-delay:1.2s">⚠️ The malware has spread to a system linked to an infected one!</p>`
-      : r.spread === false ? `<p class="lead pop" style="animation-delay:1.2s">🛡️ The malware tried to spread, but nothing infected is linked to anything clean.</p>` : "";
+    const what = r.choice === "none" ? `<div class="big">🤷 No decision</div><p class="lead">${r.tie ? "The vote was tied" : "Nobody voted"}, so nothing was shut down.</p>`
+      : r.choice === "scan" ? `<div class="big">🔍 Deep scan</div><p class="lead">Nothing shut down. ${r.scanned ? `${r.scanned} new scan result${r.scanned > 1 ? "s" : ""}:` : "The scan found nothing new: the clues you already have are enough to work out what's rogue."}</p>${(c => `<div class="round-clue${c.length > 1 ? " many" : ""}">${c.map(c => clueHtml(c)).join("")}</div>`)((G.pub || []).filter(c => (r.scanIds || []).includes(c.n0)))}`
+      : `<div class="big pop">${r.was ? `☠️ ${esc(progName(r.del))} was <span class="rd">rogue</span>!` : `😬 ${esc(progName(r.del))} was <span class="tl">clean</span>.`}</div>
+         <p class="lead">${r.was ? "Shut down. One less rogue system on the base." : `A clean system shut down by mistake: the base's defences are weaker. Now at DEFCON ${defcon(G)}.`}</p>`;
+    const spread = r.spread === true ? `<p class="alert-line pop" style="animation-delay:1.2s">⚠️ The malware has spread to a system linked to a rogue one!</p>`
+      : r.spread === false ? `<p class="lead pop" style="animation-delay:1.2s">🛡️ The malware tried to spread, but nothing rogue is linked to anything clean.</p>` : "";
     const t = r.tally || {};
     return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="stage">${what}${spread}
       ${Object.keys(t).length ? `<div class="tally">${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="chip">${o === "scan" ? "🔍 Scan" : esc(progName(+o))}: ${n}</span>`).join("")}</div>` : ""}
@@ -354,15 +354,15 @@ function stage() {
   return "";
 }
 function overStage() {
-  const G = S.G, o = G.over || {}, why = { clean: "Every infected system has been deleted. Launch Control is safe: the base is secure.",
+  const G = S.G, o = G.over || {}, why = { clean: "Every rogue system has been shut down. Launch Control is safe: the base is secure.",
     crash: "Too many of the base's own systems were shut down. With its defences down, the malware seized Launch Control.",
     takeover: "The malware now controls more of the base than you do. It has seized Launch Control." }[o.why] || "";
   const head = o.win ? `<div class="big win-banner pop">🛡️ LAUNCH ABORTED</div>` : `<div class="launch"><div class="launch-count" aria-hidden="true"></div><div class="big launch-banner">🚀 MISSILE LAUNCHED</div></div>`;
   return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G, { reveal: o.left || [] })}</div><div class="stage">${head}<p class="lead">${why}</p>
     <div class="timeline">
-      <div>🦠 Infected at the start: <b>${esc(listJoin((o.start || []).map(progName)))}</b></div>
+      <div>🦠 Rogue at the start: <b>${esc(listJoin((o.start || []).map(progName)))}</b></div>
       ${(o.spreads || []).map(s => `<div>⚠️ End of round ${s.r}: spread from ${esc(progName(s.from))} to <b>${esc(progName(s.to))}</b></div>`).join("")}
-      ${(o.left || []).length ? `<div class="rd">☠️ Still infected: <b>${esc(listJoin(o.left.map(progName)))}</b></div>` : ""}
+      ${(o.left || []).length ? `<div class="rd">☠️ Still rogue: <b>${esc(listJoin(o.left.map(progName)))}</b></div>` : ""}
       <div>Rounds: ${G.round} · Mistakes: ${(G.maxHealth || 3) - (G.health ?? 3)}</div></div></div></div>`;
 }
 function status() {
@@ -370,7 +370,7 @@ function status() {
   return `<div class="defcon-big d${d}"><small>ALERT LEVEL</small><b>DEFCON</b><span class="num">${d}</span></div>
     <div class="statbox"><div><span>Base defences</span>${healthHtml(G)}</div><div><span>Level</span><b>${esc(lv.name)}</b></div>
     <div><span>The malware spreads</span><b>${G.phase === "result" && G.round % lv.every === 0 ? `after round ${G.round + lv.every}` : G.round % lv.every === 0 ? "this round" : `after round ${spreadNext(G)}`}</b></div>
-    <div><span>Systems deleted</span><b>${(G.ev || []).filter(e => e.del != null).length}</b></div></div>
+    <div><span>Systems shut down</span><b>${(G.ev || []).filter(e => e.del != null).length}</b></div></div>
     <p class="hint">📱 Listen to each other's clues, and keep track on the logic grid on your phone.</p>`;
 }
 function controls() {
