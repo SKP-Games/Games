@@ -58,6 +58,6 @@ function clueHtml(c, opts = {}) {
   const s = KS.say(c);
   return `<div class="clue ${s.sys ? "sys" : "rep"}"><div class="who">${esc(s.who)}${opts.r ? ` <small>· round ${c.r}</small>` : ""}${opts.by ? ` <small>· ${esc(opts.by)}'s clue</small>` : ""}</div><div class="what">${esc(s.text)}</div></div>`;
 }
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=303" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=303" alt="Kill Switch" width="600" height="294"></span>`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=303" alt="Kill Switch" width="760" height="764">`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=304" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=304" alt="Kill Switch" width="600" height="294"></span>`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=304" alt="Kill Switch" width="760" height="764">`;
 const RULES_SHORT = `Clean programmes tell the truth. Infected programmes lie. 🛡️ Security scans are always true.`;
