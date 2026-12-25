@@ -100,3 +100,23 @@ async function siren(long = false, vol = .8) {
 }
 // Load them early, so they play straight away when needed
 window.addEventListener("load", () => setTimeout(() => { sirenUnlock(); sirenLoad("siren"); sirenLoad("siren-long"); }, 1500));
+
+// ---------- The story, rolled up the screen like film credits when a game starts ----------
+const STORY_MS = 42000;
+const STORY = [
+  ["t", "02:00 HOURS"],
+  ["p", "A military base, deep underground. The night shift is quiet."],
+  ["p", "Then the screens flicker."],
+  ["p", "Someone has broken into the base's network. Malware has slipped past the firewall, and it is moving from system to system."],
+  ["p", "Some of the base's systems have <b class=\"rd\">gone rogue</b>. They look normal. They still send their reports. But every word they send is a lie."],
+  ["p", "The malware has one target: <b>Launch Control</b>. If it takes over, it will launch the missile."],
+  ["p", "Command can't tell which systems to trust. That is your job."],
+  ["h", "YOUR MISSION"],
+  ["p", "Each of you will get reports from the base's systems. <b class=\"tl\">Clean</b> systems tell the truth. <b class=\"rd\">Rogue</b> systems lie. 🛡️ Security scans are always true."],
+  ["p", "Share what you hear. Work out who is lying. Then find the rogue systems and <b>shut them down</b>, every one of them."],
+  ["p", "Only then can the base <b>reboot</b>, with full control back in our hands."],
+  ["p", "But be careful. Shut down a clean system by mistake, and the base's defences grow weaker. And every few rounds, the malware spreads."],
+  ["t", "STOP THE LAUNCH."],
+  ["p", "Good luck."]
+];
+const storyHtml = () => `<div class="story-roll">${wordmark("story-wm")}${STORY.map(([k, t]) => k === "t" ? `<h2 class="st-t">${t}</h2>` : k === "h" ? `<h3 class="st-h">${t}</h3>` : `<p>${t}</p>`).join("")}</div>`;

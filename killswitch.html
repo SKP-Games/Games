@@ -21,6 +21,19 @@
 .myclue .clue .what { font-size: 1.2rem; }
 .say { font-size: 1.05rem; }
 .timer { font-family: "IBM Plex Mono", monospace; font-size: 1.6rem; color: var(--steel); }
+/* The story at the start: rolling credits */
+.story { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at center, #0c120a, #000 75%); overflow: hidden; cursor: pointer; }
+.story[hidden] { display: none; } .story.out { animation: flout .8s ease-in both; }
+.story::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, transparent 18%, transparent 82%, #000 100%); }
+.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 42s) linear forwards; }
+@keyframes roll { to { transform: translate(-50%, -100%); } }
+.story-roll p { margin: 0 auto 1.1em; line-height: 1.45; }
+.story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
+.story-roll .st-h { font-family: "IBM Plex Mono", monospace; letter-spacing: .3em; color: #ffc24a; margin: 1.6em 0 .7em; }
+.story-roll .story-wm { display: inline-flex; margin-bottom: 1.4em; }
+.story .skip { position: absolute; z-index: 2; bottom: 18px; right: 18px; }
+.story-roll { width: 86vw; font-size: 1.15rem; } .story-roll .st-t { font-size: 1.9rem; } .story-roll .st-h { font-size: .95rem; } .story-roll .story-wm { font-size: 22px; }
+@keyframes flout { to { opacity: 0; } }
 /* Full-screen alerts */
 .flash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; animation: flin .35s ease-out both; cursor: pointer; }
 .flash[hidden] { display: none; } .flash.out { animation: flout .6s ease-in both; }
@@ -46,6 +59,7 @@
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
+<div id="story" class="story" hidden></div>
 <script src="vendor/firebase.js?v=315"></script>
 <script src="killswitch-engine.js?v=315"></script>
 <script src="killswitch.js?v=315"></script>
@@ -98,7 +112,9 @@ const defcon = G => G.status === "over" ? (G.over && G.over.win ? 5 : 1) : Math.
 const AL = { d: null, gid: "", over: "", timer: 0 };
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 function alerts(G) {
-  if (AL.gid !== S.gid) { AL.gid = S.gid; AL.d = null; AL.over = ""; }
+  if (AL.gid !== S.gid) { AL.gid = S.gid; AL.d = null; AL.over = ""; AL.story = false; }
+  // The story, once, as the game starts (the same one that rolls on the TV)
+  if (G.status === "running" && G.round === 1 && G.phase === "talk" && !AL.story && S.pid) { AL.story = true; if (Date.now() - (G.started || 0) < STORY_MS - 3000) showStory(G); }
   if (G.status === "running") {
     const d = defcon(G);
     if (AL.d != null && d !== AL.d) {
@@ -119,6 +135,13 @@ function alerts(G) {
     }
   } else AL.d = null;
 }
+function showStory(G) {
+  const el = $("story"), left = Math.max(5000, STORY_MS - (Date.now() - (G.started || Date.now())));
+  el.innerHTML = storyHtml() + `<button class="btn small skip">Skip ⏭</button>`; el.hidden = false; el.classList.remove("out");
+  const roll = el.querySelector(".story-roll"); roll.style.setProperty("--roll", STORY_MS / 1000 + "s"); roll.style.animationDelay = -(STORY_MS - left) / 1000 + "s";
+  clearTimeout(AL.st); AL.st = setTimeout(storyOff, left);
+}
+function storyOff() { const el = $("story"); clearTimeout(AL.st); if (el.hidden) return; el.classList.add("out"); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 800); }
 function flash(cls, html, ms, delay = 0, sound = null) {
   const f = $("flash"); clearTimeout(AL.timer);
   AL.timer = setTimeout(() => { if (sound) sound();
@@ -233,6 +256,7 @@ function rules() {
 }
 
 document.addEventListener("click", e => {
+  if (e.target.closest("#story")) { storyOff(); return; }
   if (e.target.closest("#flash")) { flashOff(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act;
