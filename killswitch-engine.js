@@ -1,10 +1,10 @@
 // Kill Switch: the puzzle engine, shared by the TV (killswitch-tv.html) and the test simulator.
-// A military base's systems ("programmes": 10, 12 or 14, more for bigger teams) are linked in a network. Some are secretly infected with malware. Clean programmes tell
-// the truth in their reports; infected ones lie. System scans are always true. Every few rounds the malware spreads to a
-// programme linked to an infected one. The team deletes one programme a round (or scans for more clues).
+// A military base's systems ("programmes": 10, 12 or 14, more for bigger teams) are linked in a network. Some are secretly rogue. Clean programmes tell
+// the truth in their reports; rogue ones lie. System scans are always true. Every few rounds the malware spreads to a
+// programme linked to a rogue one. The team shuts down one programme a round (or scans for more clues).
 //
 // How the clues are chosen: the engine keeps every "history" that still fits everything the team has been told (which
-// programmes were infected at the start, and where the malware spread each time). A clue is useful when it rules some of
+// programmes were rogue at the start, and where the malware spread each time). A clue is useful when it rules some of
 // those out. Each round's clues are picked from a large pool to narrow things down steadily, never all at once.
 (function (root) {
   // The base's systems. Small teams get the first 10; 5 to 7 players, 12; 8 or more, all 14.
@@ -16,7 +16,7 @@
   const N = PROGS.length;   // the most there can be
   const sizeFor = players => players >= 8 ? 14 : players >= 5 ? 12 : 10;
   const allOf = n => (1 << n) - 1;
-  const badOf = (lv, n) => lv.bad + (n - 10) / 2;   // one more infected for every 2 more programmes
+  const badOf = (lv, n) => lv.bad + (n - 10) / 2;   // one more rogue for every 2 more programmes
   // clues: how many clues the team gets each round (one on the TV, the rest shared out among the phones)
   const LEVELS = {
     easy: { name: "Easy", bad: 3, every: 3, clues: 4, health: 3 },
@@ -44,23 +44,23 @@
 
   // ---------- Clues ----------
   // A clue is a plain object: { r: round, k: kind, ... }. holds(c, mask) says whether it's consistent with the programmes
-  // infected (mask) in that round. Reports from an infected programme are lies: the statement is false.
+  // rogue (mask) in that round. Reports from a rogue programme are lies: the statement is false.
   function fact(c, m, L) {
     switch (c.k) {
-      case "count": return pop(m & c.set) === c.n;                 // exactly n of these are infected
-      case "some": return (m & c.set) !== 0;                       // at least one of these is infected
-      case "none": return (m & c.set) === 0;                       // none of these is infected
-      case "near": return pop(m & L[c.a]) === c.n;                 // a is linked to exactly n infected programmes
-      case "is": return has(m, c.a) === (c.v ? 1 : 0);             // a is infected (v=1) or clean (v=0)
-      case "same": return has(m, c.a) === has(m, c.b);             // a and b are the same (both clean or both infected)
-      case "diff": return has(m, c.a) !== has(m, c.b);             // exactly one of a and b is infected
+      case "count": return pop(m & c.set) === c.n;                 // exactly n of these are rogue
+      case "some": return (m & c.set) !== 0;                       // at least one of these is rogue
+      case "none": return (m & c.set) === 0;                       // none of these is rogue
+      case "near": return pop(m & L[c.a]) === c.n;                 // a is linked to exactly n rogue programmes
+      case "is": return has(m, c.a) === (c.v ? 1 : 0);             // a is rogue (v=1) or clean (v=0)
+      case "same": return has(m, c.a) === has(m, c.b);             // a and b are the same (both clean or both rogue)
+      case "diff": return has(m, c.a) !== has(m, c.b);             // exactly one of a and b is rogue
       case "both": return !has(m, c.a) && !has(m, c.b);            // a and b are both clean
     }
     return true;
   }
   const holds = (c, m, L) => c.src == null ? fact(c, m, L) : (fact(c, m, L) !== !!has(m, c.src));
 
-  // Every clue that could be said this round, each worded so it fits the truth (reports from infected programmes are lies)
+  // Every clue that could be said this round, each worded so it fits the truth (reports from rogue programmes are lies)
   function pool(st, R) {
     const live = idx(st.live), m = st.mask, L = st.links, r = st.round, out = [];
     const sys = (c) => out.push({ r, ...c });
@@ -93,11 +93,11 @@
   }
 
   // ---------- Histories: everything that could have happened, given what the team knows ----------
-  // A history is an array of masks: who was infected in round 1, 2, ... (before that round's deletion)
+  // A history is an array of masks: who was rogue in round 1, 2, ... (before that round's shutdown)
   function startHistories(bad, n) { const H = []; for (let m = 0; m <= allOf(n); m++) if (pop(m) === bad) H.push([m]); return H; }
   const keyOf = h => h.join(",");
   const fits = (H, c, L) => H.filter(h => holds(c, h[c.r - 1], L));
-  // How the malware could spread from a mask: each (infected, linked clean, still running) pair gives a new mask
+  // How the malware could spread from a mask: each (rogue, linked clean, still running) pair gives a new mask
   function spreads(m, live, L) {
     const o = new Set();
     for (const s of idx(m & live)) for (const t of idx(L[s] & live & ~m)) o.add(m | bit(t));
@@ -129,7 +129,7 @@
     }
     return H;
   }
-  // The chance each programme is infected right now, by counting the histories that still fit (what a perfect detective knows)
+  // The chance each programme is rogue right now, by counting the histories that still fit (what a perfect detective knows)
   function odds(st, H = histories(st)) {
     const p = Array(st.n || 10).fill(0), r = st.round;
     for (const h of H) for (const i of idx(h[r - 1])) p[i]++;
@@ -162,7 +162,7 @@
     got.forEach(c => { c.n0 = st.clues.length; st.clues.push(c); });
     return got;
   }
-  // The team's decision: delete programme i (or null to scan instead). Returns what happened.
+  // The team's decision: shut down programme i (or null to scan instead). Returns what happened.
   function endRound(st, del, R = Math.random) {
     const lv = LEVELS[st.level], r = st.round, ev = { r };
     if (del != null) { ev.del = del; ev.was = !!has(st.mask, del); st.live &= ~bit(del); st.mask &= ~bit(del); if (!ev.was) st.health--; }
@@ -186,13 +186,13 @@
   function say(c) {
     const t = (() => {
       switch (c.k) {
-        case "count": return c.n === 0 ? `none of ${setNames(c.set, "or")} is infected` : `exactly ${c.n} of ${setNames(c.set)} ${c.n === 1 ? "is" : "are"} infected`;
-        case "some": return `at least one of ${setNames(c.set)} is infected`;
+        case "count": return c.n === 0 ? `none of ${setNames(c.set, "or")} is rogue` : `exactly ${c.n} of ${setNames(c.set)} ${c.n === 1 ? "is" : "are"} rogue`;
+        case "some": return `at least one of ${setNames(c.set)} is rogue`;
         case "none": return `${setNames(c.set, "and")} are both clean`;
-        case "near": return `${c.src === c.a ? "I'm" : `${nm(c.a)} is`} linked to ${c.n === 0 ? "no infected systems" : c.n === 1 ? "exactly 1 infected system" : `exactly ${c.n} infected systems`}`;
-        case "is": return `${nm(c.a)} is ${c.v ? "infected" : "clean"}`;
-        case "same": return `${nm(c.a)} and ${nm(c.b)} are the same: both clean, or both infected`;
-        case "diff": return `exactly one of ${nm(c.a)} and ${nm(c.b)} is infected`;
+        case "near": return `${c.src === c.a ? "I'm" : `${nm(c.a)} is`} linked to ${c.n === 0 ? "no rogue systems" : c.n === 1 ? "exactly 1 rogue system" : `exactly ${c.n} rogue systems`}`;
+        case "is": return `${nm(c.a)} is ${c.v ? "rogue" : "clean"}`;
+        case "same": return `${nm(c.a)} and ${nm(c.b)} are the same: both clean, or both rogue`;
+        case "diff": return `exactly one of ${nm(c.a)} and ${nm(c.b)} is rogue`;
         case "both": return `${nm(c.a)} and ${nm(c.b)} are both clean`;
       }
       return "";

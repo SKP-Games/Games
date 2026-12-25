@@ -1,6 +1,6 @@
 // Kill Switch: shared by the TV (killswitch-tv.html, the host) and the phones (killswitch.html).
-// A co-operative game: a company network has been hacked. The team must find and delete the infected programmes before the
-// malware spreads. Clean programmes tell the truth in their reports, infected ones lie; security scans are always true.
+// A co-operative game: a company network has been hacked. The team must find and shut down the rogue programmes before the
+// malware spreads. Clean programmes tell the truth in their reports, rogue ones lie; security scans are always true.
 // Each phone gets its own private clues, so everyone has to share what they know, out loud.
 // The puzzle itself is in killswitch-engine.js. The TV runs the game and keeps the answer in ks/{gid}/host/state.
 
@@ -47,7 +47,7 @@ const MIN_P = 1, MAX_P = 10;
 const DEFAULT_MINS = { talk: 3, vote: 1 };
 const minsOf = G => ({ ...DEFAULT_MINS, ...(G.mins || {}) });
 const PHASES = {
-  lobby: ["👥", "Waiting for the team"], talk: ["🔍", "Clues are in"], vote: ["🗳️", "Which system do we delete?"],
+  lobby: ["👥", "Waiting for the team"], talk: ["🔍", "Clues are in"], vote: ["🗳️", "Which system do we shut down?"],
   result: ["⚡", "The result"], over: ["🏁", "Game over"]
 };
 const progName = i => KS.nm(i);
@@ -62,8 +62,8 @@ function clueHtml(c, opts = {}) {
 }
 // Text for the phone's voice: without the emoji (which it would read out as their names)
 const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=310" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=310" alt="Kill Switch" width="600" height="292"></span>`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=311" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=311" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=310" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=310" alt="Kill Switch" width="760" height="766">`;
-const RULES_SHORT = `Clean systems tell the truth. Infected systems lie. 🛡️ Security scans are always true.`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=311" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=311" alt="Kill Switch" width="760" height="766">`;
+const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
