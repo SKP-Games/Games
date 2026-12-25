@@ -37,12 +37,13 @@ body { font-size: 1rem; overflow: hidden; }
 .lead { font-size: 1.25em; max-width: 40em; }
 .huge { font-family: "IBM Plex Mono", monospace; font-size: clamp(40px, 4.6vw, 110px); line-height: 1; color: var(--steel); text-shadow: 0 0 24px #ffffff30; }
 .huge.low { color: var(--red); text-shadow: 0 0 28px #e3262f80; }
-.qr { background: #fff; border-radius: 1vw; padding: 1vw; line-height: 0; box-shadow: 0 0 0 4px #20262c, 0 0 30px #16b8a640; }
+.qr { background: #fff; border-radius: 1vw; padding: 1vw; line-height: 0; box-shadow: 0 0 0 4px #20262c, 0 0 30px #9cb65a40; }
 .qr svg { width: clamp(180px, 18vw, 400px); height: auto; }
 .lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2.4vw; align-items: center; text-align: left; }
 .big-logo.tv { width: min(40vh, 32vw); height: auto; }
 /* The network */
 .play { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1.4vw; align-items: center; height: 100%; min-height: 0; }
+.play.bignet { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); }
 .play > div:first-child { height: 100%; min-height: 0; display: grid; place-items: center; }
 .net { width: 100%; height: 100%; max-height: calc(100vh - 13vw); }
 .net line { stroke: #6b7782; stroke-width: 5; } .net line.dead { stroke: #24292e; stroke-dasharray: 6 6; }
@@ -67,6 +68,16 @@ body { font-size: 1rem; overflow: hidden; }
 .tally { display: flex; gap: .5em; flex-wrap: wrap; justify-content: center; }
 .timeline { display: grid; gap: .4em; text-align: left; width: min(100%, 44em); }
 .timeline div { padding: .4em .8em; border-radius: .5em; background: #0c0f12; border: 1px solid #22282e; }
+/* DEFCON and the ending */
+.defcon { font-family: "IBM Plex Mono", monospace; padding: .1em .5em; border-radius: .3em; border: 1px solid; }
+.defcon.d5 { color: var(--ok); } .defcon.d4 { color: #c9d69c; } .defcon.d3 { color: #ffc24a; } .defcon.d2 { color: #ff7a3d; animation: blink 1.2s steps(2) infinite; } .defcon.d1 { color: #fff; background: var(--red); border-color: var(--red); }
+@keyframes blink { 50% { opacity: .35; } }
+.win-banner { color: var(--ok); font-size: 3em; text-shadow: 0 0 30px #3fd68a80; }
+.main.launching { animation: redalert 1s ease-in-out 10; } @keyframes redalert { 50% { box-shadow: inset 0 0 0 4px var(--red), inset 0 0 160px #e3262f80; } }
+.launch { display: grid; justify-items: center; gap: .3em; }
+.launch-banner { color: #fff; background: var(--red); padding: .25em .7em; border-radius: .3em; font-size: 2.6em; animation: pop .6s both, blink 1s steps(2) .6s 6; box-shadow: 0 0 60px #e3262f; }
+.launch-count { font-family: "IBM Plex Mono", monospace; font-size: 1.2em; color: #ffb3b6; letter-spacing: .2em; }
+.launch-count::after { content: "LAUNCH CONTROL SEIZED"; }
 </style>
 </head>
 <body>
@@ -158,11 +169,11 @@ function publicClues() {
 async function startGame() {
   if (S.busy) return; S.busy = true;
   try {
-    S.st = KS.newGame(S.G.level || "normal", R01); S.st.own = {};
+    S.st = KS.newGame(S.G.level || "normal", R01, KS.sizeFor(seatIds(S.G).length)); S.st.own = {};
     dealRound();
     await saveState(); await writeClues();
     const lv = KS.LEVELS[S.st.level];
-    await upd({ status: "running", phase: "talk", round: 1, links: S.st.links, live: S.st.live, health: S.st.health, maxHealth: lv.health, pub: publicClues(), ev: [], result: null,
+    await upd({ status: "running", phase: "talk", round: 1, n: S.st.n, links: S.st.links, live: S.st.live, health: S.st.health, maxHealth: lv.health, pub: publicClues(), ev: [], result: null,
       ends: Date.now() + minsOf(S.G).talk * 60000, paused: null, started: Date.now() });
   } catch (e) { S.err = "Couldn't start: " + e.message; }
   S.busy = false; render();
@@ -219,7 +230,7 @@ function render() {
   const lv = KS.LEVELS[G.level] || KS.LEVELS.normal;
   const sub = G.status === "running" ? `Round ${G.round} · ${lv.name}` : G.status === "over" ? "The end" : "Getting ready";
   app.className = "tv" + (wide ? " wide" : "");
-  app.innerHTML = topBar([p[0], key === "talk" ? `Round ${G.round}: the clues are in` : p[1], sub], G) + `<main class="main panel"><h3 class="plabel">Main screen</h3>${stage()}</main>`
+  app.innerHTML = topBar([p[0], key === "talk" ? `Round ${G.round}: the clues are in` : p[1], sub], G) + `<main class="main panel${G.status === "over" && !(G.over || {}).win ? " launching" : ""}"><h3 class="plabel">Main screen</h3>${stage()}</main>`
     + `<aside class="side panel"><h3 class="plabel">Network status</h3>${status()}</aside>`
     + `<footer class="ctl panel">${isHost() ? controls() : `<span class="hint">Viewing only: the host's screen runs the game.</span>`}</footer>`;
   tick();
@@ -231,8 +242,8 @@ function topBar([ic, name, sub], G) {
 function startScreen() {
   loadHome();
   const list = myGames().filter(g => S.home[g.gid] !== null);
-  return `<div class="stage">${bigLogo("tv")}<p class="lead">2 a.m. The company network has been hacked. Something in the network is lying. Find it before it spreads.</p>
-    <p class="lead">Put this screen where everyone can see it. Everyone joins on their phone (1 to 10 players), and you all play as one team.</p>
+  return `<div class="stage">${bigLogo("tv")}<p class="lead">2 a.m. at a military base. The network has been hacked, and the malware is heading for Launch Control. Something in the network is lying. Find it before it spreads, or a missile is launched.</p>
+    <p class="lead">Put this screen where everyone can see it. Everyone joins on their phone (1 to 10 players), and you all play as one team: the base's emergency cyber unit.</p>
     <div class="row" style="justify-content:center"><button class="btn primary" data-act="new">⚡ Start a new game</button><a class="btn" href="killswitch-home.html">📖 How to play</a></div>
     ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
     ${list.length ? `<div class="yg"><h3 class="plabel">Your games</h3>${list.map(g => `<div class="yg-row"><b class="tl mono">${esc(g.gid)}</b><span>${gameLine(g.gid)}</span><span class="sp"></span>
@@ -247,45 +258,54 @@ function loadHome() {
 }
 function gameLine(gid) {
   const G = S.home[gid]; if (G === undefined) return `<span class="hint">Checking…</span>`; if (!G) return `<span class="hint">Couldn't check it</span>`;
-  const n = (G.seats || []).length, st = G.status === "over" ? (G.over && G.over.win ? "🏁 Network saved" : "🏁 Network lost") : G.status === "running" ? `▶️ Round ${G.round || 1}` : "👥 Getting ready";
+  const n = (G.seats || []).length, st = G.status === "over" ? (G.over && G.over.win ? "🏁 Launch stopped" : "🚀 Missile launched") : G.status === "running" ? `▶️ Round ${G.round || 1}` : "👥 Getting ready";
   return `${st} · ${n} player${n === 1 ? "" : "s"}${G.created ? ` · <span class="hint">${esc(new Date(G.created).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}`;
 }
 async function delGame(gid) { S.delAsk = ""; try { await FB.updateDoc(kref(gid), { deleteReq: Date.now() }); S.home[gid] = null; saveGames(myGames().filter(g => g.gid !== gid)); } catch (e) { S.err = `Couldn't delete ${gid}.`; } render(); }
 
 // The network map: the programmes on a ring, with their links. Deleted ones show what they were.
+// The layout for each size of network: an oval wide enough that no two boxes overlap
+const LAYOUT = { 10: { RX: 335, RY: 268, W: 168, H: 104, em: 42, nm: 21 }, 12: { RX: 362, RY: 330, W: 170, H: 100, em: 42, nm: 22 }, 14: { RX: 398, RY: 350, W: 170, H: 94, em: 40, nm: 21 } };
 function netSvg(G, opts = {}) {
-  const cx = 300, cy = 300, RX = 335, RY = 268, pos = KS.PROGS.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / KS.N; return [cx + RX * Math.cos(a), cy + RY * Math.sin(a)]; });
-  const live = G.live ?? (1 << KS.N) - 1, links = G.links || [], del = {};
+  const n = G.n || 10, Lo = LAYOUT[n] || LAYOUT[10], cx = 300, cy = 300;
+  const pos = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Lo.RX * Math.cos(a), cy + Lo.RY * Math.sin(a)]; });
+  const live = G.live ?? KS.allOf(n), links = G.links || [], del = {};
   (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e; });
   const hit = new Set(opts.reveal || []), just = G.phase === "result" && G.result ? G.result.del : null;
   let lines = "";
-  for (let a = 0; a < KS.N; a++) for (let b = a + 1; b < KS.N; b++) if (KS.has(links[a] || 0, b)) {
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (KS.has(links[a] || 0, b)) {
     const dead = !KS.has(live, a) || !KS.has(live, b);
     lines += `<line class="${dead ? "dead" : ""}" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`;
   }
-  const nodes = KS.PROGS.map(([k, em, nm], i) => {
+  const hw = Lo.W / 2, top = -Lo.H / 2, sc = Lo.em / 42;
+  const nodes = KS.PROGS.slice(0, n).map(([k, em, nm], i) => {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ INFECTED" : "✔ CLEAN") : hit.has(i) ? "☠️ INFECTED" : "";
-    return `<g class="${cls}" transform="translate(${x},${y})"><rect x="-84" y="-52" width="168" height="${tag ? 126 : 104}" rx="16"/><text class="em" y="-6">${em}</text><text class="nm" y="32">${esc(nm)}</text>${tag ? `<text class="tag" y="60">${tag}</text>` : ""}</g>`;
+    // on the bigger networks a box keeps its size when it's labelled (so it never touches its neighbours)
+    const tight = n > 10 && tag, ey = tight ? -16 : -6, ny = tight ? 14 : 32, grow = tag && !tight ? 22 * sc : 0;
+    return `<g class="${cls}" transform="translate(${x},${y})"><rect x="${-hw}" y="${top}" width="${Lo.W}" height="${Lo.H + grow}" rx="16"/><text class="em" y="${ey * sc}" style="font-size:${tight ? Lo.em * .8 : Lo.em}px">${em}</text><text class="nm" y="${ny * sc}" style="font-size:${Lo.nm}px">${esc(nm)}</text>${tag ? `<text class="tag" y="${(tight ? 36 : 58) * sc}" style="font-size:${18 * sc}px">${tag}</text>` : ""}</g>`;
   }).join("");
-  return `<svg class="net" viewBox="-125 -32 850 690" role="img" aria-label="The network">${lines}${nodes}</svg>`;
+  const x0 = cx - Lo.RX - hw - 10, y0 = cy - Lo.RY - Lo.H / 2 - 10, w = 2 * (Lo.RX + hw + 10), h = 2 * Lo.RY + Lo.H + 22 + 30;
+  return `<svg class="net" viewBox="${x0} ${y0} ${w} ${h}" role="img" aria-label="The base's network">${lines}${nodes}</svg>`;
 }
+// DEFCON 5 is peace. Hacked: 4. Each clean system shut down by mistake takes it down one. 1 is launch.
+const defcon = G => G.status === "over" ? (G.over && G.over.win ? 5 : 1) : Math.max(2, Math.min(4, (G.health ?? 3) + 1));
 const healthHtml = G => `<span class="health">${Array.from({ length: G.maxHealth || 3 }, (_, i) => `<i class="${i < (G.health ?? 3) ? "" : "gone"}"></i>`).join("")}</span>`;
 function stage() {
   const G = S.G, ph = G.phase, k = (G.seats || []).length;
   if (G.status === "lobby") return `<div class="stage"><div class="lobby-grid"><div class="qr">${qrSvg(joinUrl(G.code), 8)}</div>
     <div><div class="big">Scan to join the team</div><p class="lead">or open <b>${esc(joinUrl("").replace(/\?.*$/, "").replace(/^https?:\/\//, ""))}</b> and type <b class="tl mono">${esc(G.code)}</b></p>
       <p class="lead">${k} on the team${k ? `: ${esc(listJoin(G.seats.map(s => s.name)))}` : ""}.</p>${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>
-    <p class="lead">${RULES_SHORT}</p><p class="hint">Each phone gets its own clues. Read yours out: the team can only work it out together.</p></div>`;
+    <p class="lead">${RULES_SHORT}</p><p class="hint">Each phone gets its own report from one of the base's systems. Read yours out: the team can only work it out together.</p></div>`;
   if (G.status === "over") return overStage();
   const pubNow = (G.pub || []).filter(c => c.r === G.round && c.pub);
   if (ph === "talk" || ph === "vote") {
     const vc = votedCount(), lv = KS.LEVELS[G.level];
-    return `<div class="play"><div>${netSvg(G)}</div><div class="round-clue">
+    return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="round-clue">
       <div class="huge ${ph === "vote" ? "" : ""}" id="timer"></div>
       ${ph === "talk" ? `<h3 class="plabel">On the TV this round</h3>${pubNow.length ? pubNow.map(c => clueHtml(c)).join("") : `<p class="hint">No new scan this round: the clues so far should be enough to work it out.</p>`}
         <p class="lead">📱 Everyone has their own clue on their phone. <b>Read yours out loud</b>, then work it out together.</p><p class="hint">${RULES_SHORT}</p>`
-      : `<div class="big">🗳️ Vote on your phones</div><p class="lead">Which programme do you delete? Or 🔍 scan for 2 more clues instead.</p><p class="lead"><b>${vc}</b> of ${k} voted.</p>`}
+      : `<div class="big">🗳️ Vote on your phones</div><p class="lead">Which system do you delete? Or 🔍 scan for 2 more clues instead.</p><p class="lead"><b>${vc}</b> of ${k} voted.</p>`}
       ${G.round % lv.every === 0 ? `<p class="alert-line">⚠️ The malware spreads at the end of this round.</p>` : ""}</div></div>`;
   }
   if (ph === "result") {
@@ -293,20 +313,22 @@ function stage() {
     const what = r.choice === "none" ? `<div class="big">🤷 No decision</div><p class="lead">${r.tie ? "The vote was tied" : "Nobody voted"}, so nothing was deleted.</p>`
       : r.choice === "scan" ? `<div class="big">🔍 Deep scan</div><p class="lead">Nothing deleted. ${r.scanned ? `${r.scanned} new scan result${r.scanned > 1 ? "s" : ""}:` : "The scan found nothing new: the clues you already have are enough to work out what's infected."}</p><div class="round-clue">${(G.pub || []).filter(c => (r.scanIds || []).includes(c.n0)).map(c => clueHtml(c)).join("")}</div>`
       : `<div class="big pop">${r.was ? `☠️ ${esc(progName(r.del))} was <span class="rd">infected</span>!` : `😬 ${esc(progName(r.del))} was <span class="tl">clean</span>.`}</div>
-         <p class="lead">${r.was ? "Deleted. One less infected programme in the network." : "A clean programme deleted by mistake: the system is damaged."}</p>`;
-    const spread = r.spread === true ? `<p class="alert-line pop" style="animation-delay:1.2s">⚠️ The malware has spread to a programme linked to an infected one!</p>`
+         <p class="lead">${r.was ? "Deleted. One less infected system on the base." : `A clean system shut down by mistake: the base's defences are weaker. Now at DEFCON ${defcon(G)}.`}</p>`;
+    const spread = r.spread === true ? `<p class="alert-line pop" style="animation-delay:1.2s">⚠️ The malware has spread to a system linked to an infected one!</p>`
       : r.spread === false ? `<p class="lead pop" style="animation-delay:1.2s">🛡️ The malware tried to spread, but nothing infected is linked to anything clean.</p>` : "";
     const t = r.tally || {};
-    return `<div class="play"><div>${netSvg(G)}</div><div class="stage">${what}${spread}
+    return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="stage">${what}${spread}
       ${Object.keys(t).length ? `<div class="tally">${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="chip">${o === "scan" ? "🔍 Scan" : esc(progName(+o))}: ${n}</span>`).join("")}</div>` : ""}
       <p class="hint">Everyone's clues from this round are now in the log on the right.</p></div></div>`;
   }
   return "";
 }
 function overStage() {
-  const G = S.G, o = G.over || {}, why = { clean: "Every infected programme has been deleted. The network is safe.", crash: "Too many clean programmes were deleted: the system has crashed.", takeover: "The malware now outnumbers the clean programmes: it has taken over the network." }[o.why] || "";
-  return `<div class="play"><div>${netSvg(G, { reveal: o.left || [] })}</div><div class="stage">
-    <div class="big">${o.win ? "🛡️ Network saved!" : "☠️ Network lost"}</div><p class="lead">${why}</p>
+  const G = S.G, o = G.over || {}, why = { clean: "Every infected system has been deleted. Launch Control is safe: the base is secure.",
+    crash: "Too many of the base's own systems were shut down. With its defences down, the malware seized Launch Control.",
+    takeover: "The malware now controls more of the base than you do. It has seized Launch Control." }[o.why] || "";
+  const head = o.win ? `<div class="big win-banner pop">🛡️ LAUNCH ABORTED</div>` : `<div class="launch"><div class="launch-count" aria-hidden="true"></div><div class="big launch-banner">🚀 MISSILE LAUNCHED</div></div>`;
+  return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G, { reveal: o.left || [] })}</div><div class="stage">${head}<p class="lead">${why}</p>
     <div class="timeline">
       <div>🦠 Infected at the start: <b>${esc(listJoin((o.start || []).map(progName)))}</b></div>
       ${(o.spreads || []).map(s => `<div>⚠️ End of round ${s.r}: spread from ${esc(progName(s.from))} to <b>${esc(progName(s.to))}</b></div>`).join("")}
@@ -316,9 +338,9 @@ function overStage() {
 function status() {
   const G = S.G, lv = KS.LEVELS[G.level] || KS.LEVELS.normal, pub = (G.pub || []).slice().sort((a, b) => b.r - a.r || a.n0 - b.n0);
   const rounds = [...new Set(pub.map(c => c.r))];
-  return `<div class="statbox"><div><span>System health</span>${healthHtml(G)}</div><div><span>Level</span><b>${esc(lv.name)}</b></div>
+  return `<div class="statbox"><div><span>Alert level</span><b class="defcon d${defcon(G)}">DEFCON ${defcon(G)}</b></div><div><span>Base defences</span>${healthHtml(G)}</div><div><span>Level</span><b>${esc(lv.name)}</b></div>
     <div><span>The malware spreads</span><b>${G.phase === "result" && G.round % lv.every === 0 ? `after round ${G.round + lv.every}` : G.round % lv.every === 0 ? "this round" : `after round ${spreadNext(G)}`}</b></div>
-    <div><span>Programmes deleted</span><b>${(G.ev || []).filter(e => e.del != null).length}</b></div></div>
+    <div><span>Systems deleted</span><b>${(G.ev || []).filter(e => e.del != null).length}</b></div></div>
     <h3 class="plabel" style="margin-top:.6em">Clue log</h3><div class="log">${rounds.map(r => `<h4>ROUND ${r}</h4><div class="clues">${pub.filter(c => c.r === r).map(c => clueHtml(c, { by: c.by && c.by.length ? listJoin(c.by) : "" })).join("")}</div>`).join("") || `<p class="hint">No clues yet.</p>`}</div>`;
 }
 function controls() {

@@ -95,7 +95,7 @@ function view() {
       <p class="hint">${RULES_SHORT}</p></section>${myClues()}`;
   if (ph === "vote") {
     const pick = S.vote && S.vote.r === G.round ? S.vote.of : "";
-    return bar() + `<section class="card alert"><h2>🗳️ Which programme do we delete?</h2><div class="grid-btns">
+    return bar() + `<section class="card alert"><h2>🗳️ Which system do we delete?</h2><div class="grid-btns">
       ${liveIdx(G).map(i => `<button class="btn" data-act="vote" data-v="${i}" aria-pressed="${pick === String(i)}">${esc(progName(i))}</button>`).join("")}
       <button class="btn" data-act="vote" data-v="scan" aria-pressed="${pick === "scan"}">🔍 Scan instead</button></div>
       <p class="hint">${pick ? "✔ Voted. You can change it until the vote closes." : "Agree it out loud first: the most votes wins, and a tie means nothing happens."} Scanning gives 2 more clues, but deletes nothing.</p></section>${myClues()}`;
@@ -114,15 +114,15 @@ function myClues(all) {
 }
 function overCard() {
   const G = S.G, o = G.over || {};
-  return `<section class="card ${o.win ? "alert" : "danger"}" style="text-align:center"><h2 style="font-size:1.5rem">${o.win ? "🛡️ Network saved!" : "☠️ Network lost"}</h2>
-    <p>${{ clean: "Every infected programme was deleted.", crash: "Too many clean programmes were deleted.", takeover: "The malware took over the network." }[o.why] || ""}</p>
+  return `<section class="card ${o.win ? "alert" : "danger"}" style="text-align:center"><h2 style="font-size:1.5rem">${o.win ? "🛡️ Launch aborted!" : "🚀 Missile launched"}</h2>
+    <p>${{ clean: "Every infected system was deleted. Launch aborted: the base is secure.", crash: "Too many clean systems were shut down, and the malware seized Launch Control.", takeover: "The malware took over the base, and seized Launch Control." }[o.why] || ""}</p>
     <p class="hint">The full story is on the TV.</p>
     ${G.next ? `<a class="btn primary" href="killswitch.html?g=${esc(G.next)}${EMU ? "&emu=1" : ""}">Join the next game</a>` : `<p class="hint">If the host starts a new game, it'll show here.</p>`}</section>`;
 }
 function rules() {
-  return `<details class="card"><summary><b>📖 How to play</b></summary><p>The company network has been hacked. Some of its programmes are infected with malware, and you all play together to find them.</p>
+  return `<details class="card"><summary><b>📖 How to play</b></summary><p>2 a.m. at a military base. The network has been hacked, and some of the base's systems are infected with malware. It's heading for Launch Control. You all play together, as the base's emergency cyber unit, to find it.</p>
     <p>Each round, the TV shows a security scan, and each phone gets its own clue. <b>Read yours out loud.</b> ${RULES_SHORT}</p>
-    <p>Then vote to delete one programme (or scan for more clues). Delete all the infected programmes to win. But every few rounds the malware spreads to a programme linked to an infected one, and deleting clean programmes damages the system.</p></details>`;
+    <p>Then vote to delete one system (or scan for more clues). Delete all the infected systems to stop the launch. But every few rounds the malware spreads to a system linked to an infected one, and deleting clean systems weakens the base's defences. If the malware wins, a missile is launched.</p></details>`;
 }
 
 document.addEventListener("click", e => {

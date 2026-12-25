@@ -1,5 +1,5 @@
 /* Kill Switch: the look, shared by the TV, the phones and the home page. Brushed steel, teal for clean, red for infected. */
-:root { --bg: #050607; --panel: #121518; --edge: #2b3138; --fg: #eef1f4; --muted: #98a2ad; --steel: #c9d0d6; --teal: #16b8a6; --red: #e3262f; --ok: #3fd68a;
+:root { --bg: #050607; --panel: #121518; --edge: #2b3138; --fg: #eef1f4; --muted: #98a2ad; --steel: #c9d0d6; --teal: #9cb65a; --red: #e3262f; --ok: #3fd68a;
   color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -25,7 +25,7 @@ code, .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.primary { background: linear-gradient(180deg, #f04048, var(--red)); color: #fff; border-color: #ff7a80; box-shadow: 0 0 18px #e3262f40; }
 .btn.small { min-height: 34px; padding: 5px 10px; font-size: .9rem; }
-.btn[aria-pressed="true"] { border-color: var(--teal); background: linear-gradient(180deg, #11433f, #0d2f2c); box-shadow: 0 0 14px #16b8a640; }
+.btn[aria-pressed="true"] { border-color: var(--teal); background: linear-gradient(180deg, #3a4721, #263016); box-shadow: 0 0 14px #9cb65a40; }
 input { font: inherit; color: var(--fg); background: #0b0d0f; border: 1px solid #3c444d; border-radius: 9px; padding: 10px 12px; min-height: 44px; width: 100%; }
 .label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
 /* The logo */
