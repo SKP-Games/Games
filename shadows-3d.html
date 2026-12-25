@@ -7,22 +7,19 @@
 <script>document.documentElement.dataset.theme = "dark";</script>
 <link rel="icon" type="image/png" href="img/shadows-icon-180.png">
 <title>The Shadows: Hollow Hall in 3D</title>
-<script>window.APP_V = 315;</script>
-<script src="update.js?v=315"></script>
+<script>window.APP_V = 316;</script>
+<script src="update.js?v=316"></script>
 <script src="vendor/firebase.js"></script>
 <script src="vendor/peerjs.min.js"></script>
-<script src="net.js?v=315"></script>
-<script src="daily.js?v=315"></script>
-<script src="shadows.js?v=315"></script>
-<script src="xmas-words.js?v=315"></script>
-<script src="xmas.js?v=315"></script>
+<script src="net.js?v=316"></script>
+<script src="daily.js?v=316"></script>
+<script src="shadows.js?v=316"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="daily.css?v=315">
-<link rel="stylesheet" href="shadows.css?v=315">
-<link rel="stylesheet" href="xmas.css?v=315">
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=315" } }</script>
+<link rel="stylesheet" href="daily.css?v=316">
+<link rel="stylesheet" href="shadows.css?v=316">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.min.js?v=316" } }</script>
 <style>
 /* Hollow Hall in 3D: the whole screen is the castle, with a few things laid over it */
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -57,7 +54,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .zoom { left: 10px; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; }
 .zoom .btn { width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 1.6rem; line-height: 1; background: var(--panel); }
 .help { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 260px; font-size: .85rem; color: var(--muted); }
-/* The vote: a ballot at the round table, then the votes revealed one at a time */
+/* The vote: a ballot at the round table */
 .vote { right: 10px; top: 150px; width: min(330px, calc(100vw - 20px)); max-height: calc(100vh - 330px); overflow: auto; display: grid; gap: 8px; }
 .vote h3 { margin: 0; font-family: var(--font-display); color: var(--brass); font-size: 1.05rem; letter-spacing: .04em; }
 .vote p { margin: 0; font-size: .92rem; }
@@ -67,8 +64,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .vote textarea { font: inherit; font-size: 16px; min-height: 52px; resize: vertical; background: rgba(20, 9, 9, .9); }
 .vote .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .vote .btn { min-height: 38px; padding: 6px 12px; }
-.vote .rev p { animation: pop .4s ease; }
-.vote .verdict { font-family: var(--font-display); font-size: 1.1rem; color: var(--fg); }
 .vote-mini { right: 10px; top: 150px; }
 .cover { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 20%, #2a1210 0%, #120708 70%); }
 .cover .card { max-width: 460px; text-align: center; display: grid; gap: 12px; justify-items: center; }
@@ -443,14 +438,14 @@ async function heard(from, part) { // a locked message: only shown if it really 
 }
 
 /* ---------- Night: Guests in their bedrooms, the Shadows in the Conclave ----------
-   Night is the host's 🌙 step in a live game, or the night's own times in a game over several days.
+   Night runs on the night's own times.
    At night nobody's position is shared: every device just says it's asleep, so going to the Conclave gives nobody away.
    In the Conclave, each Shadow sees the other Shadows at the table (from their own secret: who their allies are), and talks in
    the Shadows' own chat (games/{gid}/conclave, which only the Shadows and the host can read), the same chat as on the phones. */
 const night = (() => {
   let on = false, where = "", SEC = null, secDay = -1, hostSides = {}, conMsgs = [], conOff = null, shown = new Set(), dayPos = null;
   const tonight = () => (G && G.nights && G.nights[String((G.day || 0) + 1)]) || {};
-  const isNight = () => { if (!G) return false; const st = liveStep(G); if (st) return st === "night"; const t = tonight(), n = nowMs(); return !!(t.open && n >= t.open && n < (t.end || 0)); };
+  const isNight = () => { if (!G) return false; const t = tonight(), n = nowMs(); return !!(t.open && n >= t.open && n < (t.end || 0)); };
   const shadow = () => me === "host" || !!(SEC && SEC.side === "shadow" && !SEC.out);
   const allies = () => me === "host" ? Object.keys(hostSides).filter(p => hostSides[p] === "shadow" && !((G.dead || {})[p])) : ((SEC && SEC.allies) || []).filter(p => p !== me && !((G.dead || {})[p]));
   async function loadSec() {
@@ -511,22 +506,14 @@ function hud() {
   setHTML($("#roomWho"), esc(here.length ? `Here: ${here.join(", ")}` : "Nobody else is here."));
   const counts = {}; if (!night.on()) for (const [p, a] of Object.entries(avatars)) counts[a.room] = (counts[a.room] || 0) + 1;
   setHTML($("#map"), ROOMS.flat().map(([n, ic]) => `<span class="${n === my.room ? "here" : ""}">${ic} ${esc(n)}${counts[n] ? `<i>${counts[n]}</i>` : ""}</span>`).join(""));
-  const st = G && liveStep(G), el = $("#step");
+  const el = $("#step");
   const nightNow = night.on(); lightFor(nightNow);
   const inp = $("#sayIn"), alone = nightNow && night.where() !== CON.name, ph = !nightNow ? "Say something to this room…" : alone ? "Nobody can hear you in here" : "Whisper to the Shadows…";
   if (inp.placeholder !== ph) { inp.placeholder = ph; inp.disabled = alone; inp.nextElementSibling.disabled = alone; }
-  if (!st || st === "lobby") {
-    const lobby = G && (G.status === "lobby" || st === "lobby");
-    el.hidden = !lobby && !nightNow;
-    if (lobby) setHTML(el, `<b>🏰 Waiting for the game to start</b><small>Explore the castle and meet the others. The host starts the game soon.</small>`);
-    else if (nightNow) setHTML(el, `<b>🌙 Night falls</b><small>${night.where() === CON.name ? "The Shadows meet in the Conclave" : "Stay in your bedroom until morning"}</small>`);
-    vote.render(); return;
-  }
-  const [ic, name] = LIVE_STEP[st] || ["", ""], where = LIVE_WHERE[st];
-  el.hidden = false;
-  setHTML(el, `<b>${ic} ${esc(name)}</b><small>${where === "main" ? "Everyone to the 🏛️ Great Hall" : where === "rooms" ? "Roam the castle: talk in any room" : where === "dark" ? (night.where() === CON.name ? "The Shadows meet in the Conclave" : "Stay in your bedroom until morning") : ""}</small>
-    ${where === "main" && my.room !== "Great Hall" ? `<button class="btn" id="toHall">🏛️ Go to the Great Hall</button>` : ""}`);
-  const b = $("#toHall"); if (b) b.onclick = goHall;
+  const lobby = G && G.status === "lobby";
+  el.hidden = !lobby && !nightNow;
+  if (lobby) setHTML(el, `<b>🏰 Waiting for the game to start</b><small>Explore the castle and meet the others. The host starts the game soon.</small>`);
+  else if (nightNow) setHTML(el, `<b>🌙 Night falls</b><small>${night.where() === CON.name ? "The Shadows meet in the Conclave" : "Stay in your bedroom until morning"}</small>`);
   vote.render();
 }
 function lightFor(n) {
@@ -626,13 +613,9 @@ const net = (() => {
 })();
 
 /* ---------- The vote ----------
-   The same secret ballot as the phones (days/{d}/ballots/{seat}), cast at the round table in the Great Hall.
-   Once voting closes, the host reveals the votes one at a time: each shows as a beam from the voter to who they voted for,
-   with a count over everyone's head, then the verdict, then the truth. */
+   The same secret ballot as the phones (days/{d}/ballots/{seat}), cast at the round table in the Great Hall. */
 const vote = (() => {
-  let mine = null, mineD = 0, pick = "", why = "", busy = false, msg = "", hidden = false, ballots = { d: 0, list: null }, result = {}, loading = {};
-  const beams = [], tallies = {};
-  const beamMat = new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.85 }), beamGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 8), UP = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
+  let mine = null, mineD = 0, pick = "", why = "", busy = false, msg = "", hidden = false, loading = {};
   const day = () => (G && G.day) || 0, T = () => ((G && G.days) || {})[day()] || {};
   const isOpen = () => { const t = T(), now = nowMs(); return !!(day() && t.vote && now >= t.vote && now < (t.close || 9e15)); };
   const deadMap = () => (G && G.dead) || {};
@@ -642,15 +625,6 @@ const vote = (() => {
     const d = day(); if (!canVote() || mineD === d || loading.mine) return; loading.mine = true;
     try { const x = await FB.getDoc(gref(gid, "days", String(d), "ballots", me)); mine = x.exists() ? x.data() : null; mineD = d; render(); } catch (e) {} loading.mine = false;
   }
-  async function loadBallots() {
-    const d = day(), L = (G && G.live) || {};
-    if (!d || nowMs() < (T().close || 9e15) || (ballots.d === d && ballots.list) || loading.b) return; loading.b = true;
-    try { ballots = { d, list: await retryDenied(() => readBallots(gid, d, L.order)) }; render(); } catch (e) { setTimeout(loadBallots, 3000); } loading.b = false;
-  }
-  async function loadResult() {
-    const d = day(); if (!d || result[d] || loading.r) return; loading.r = true;
-    try { const x = await getFresh(gref(gid, "gated", "result" + d)); if (x.exists()) { result[d] = x.data(); render(); } } catch (e) { setTimeout(loadResult, 2500); } loading.r = false;
-  }
   async function cast() {
     if (!pick || busy) return; busy = true; msg = ""; render();
     const b = { voter: me, of: pick, at: nowMs() }; const w = ($("#why3d") ? $("#why3d").value : why).trim().slice(0, 300); if (w) b.reason = w;
@@ -658,17 +632,8 @@ const vote = (() => {
     catch (e) { msg = e.code === "permission-denied" ? "You can't vote right now. You might be out of the game, or have an offer waiting on your phone." : "Couldn't save your vote: try again."; }
     busy = false; render(true);
   }
-  // Which votes have been revealed so far: [[voter, of], ...]
-  function revealed() {
-    if (!G) return [];
-    const st = liveStep(G), L = G.live || {};
-    if (!["count", "verdict", "reveal"].includes(st) || ballots.d !== day() || !ballots.list) return [];
-    const by = Object.fromEntries(ballots.list.map(b => [b.voter, b]));
-    return (L.order || []).slice(0, L.shown || 0).filter(v => by[v]).map(v => [v, by[v].of]);
-  }
   function panel() {
     if (!G) return "";
-    const st = liveStep(G), d = day(), L = G.live || {};
     if (isOpen()) {
       if (me === "host") return `<h3>🗳️ ${trust() ? "The trust vote" : "The vote"}</h3><p>The players are voting. You can't vote: you're the host.</p>`;
       if (!canVote()) return `<h3>🗳️ ${trust() ? "The trust vote" : "The vote"}</h3><p>You're out of the game, so you can't vote. You can still watch.</p>`;
@@ -682,16 +647,6 @@ const vote = (() => {
         <div class="row"><button class="btn primary" data-v="cast" ${pick ? "" : "disabled"}>${busy ? "Saving…" : mine ? "🗳️ Change my vote" : "🗳️ Cast my vote"}</button><button class="btn" data-v="hide">Hide</button></div>
         ${msg ? `<p>${esc(msg)}</p>` : ""}`;
     }
-    if (["count", "verdict", "reveal"].includes(st)) {
-      const rv = revealed(), ban = L.banished, r = result[d];
-      let end = "";
-      if (st === "verdict") end = trust() ? (ban ? `🛡️ <b>${esc(nameOf(ban))}</b> is the most trusted, with a shield tonight.` : "Nobody won the trust vote.") : ban ? `⚖️ <b>${esc(nameOf(ban))}</b> has been banished. Listen to their last words…` : "⚖️ Nobody is banished.";
-      if (st === "reveal" && r) end = r.trust ? (r.trusted ? `🛡️ <b>${esc(nameOf(r.trusted))}</b> has the castle's trust.` : "Nobody won the trust vote.") : r.exec ? `⚖️ <b>${esc(nameOf(r.exec))}</b> was ${r.side === "shadow" ? "a 🗡️ Shadow" : "a 🕯️ Guest"}.` : "⚖️ Nobody was banished.";
-      const atMe = rv.filter(([, o]) => o === me).length;
-      return `<h3>🗳️ ${trust() ? "The trust vote" : "The votes"}</h3><div class="rev">${rv.map(([v, o]) => `<p><b>${esc(nameOf(v))}</b> → ${esc(nameOf(o))}</p>`).join("") || `<p>The first vote is coming…</p>`}</div>
-        ${atMe ? `<p>⚖️ ${atMe === 1 ? "1 vote" : `${atMe} votes`} for you so far.</p>` : ""}
-        ${end ? `<p class="verdict">${end}</p>` : ""}${my.room !== "Great Hall" ? `<div class="row"><button class="btn" data-v="hall">🏛️ Watch at the round table</button></div>` : ""}<div class="row"><button class="btn" data-v="hide">Hide</button></div>`;
-    }
     return "";
   }
   let wasOpen = false, lastKey = "";
@@ -699,25 +654,12 @@ const vote = (() => {
     if (!G) return;
     const open = isOpen(); if (open !== wasOpen) { wasOpen = open; hidden = false; pick = ""; msg = ""; }
     if (open) loadMine();
-    const st = liveStep(G);
-    if (["count", "verdict", "reveal"].includes(st)) loadBallots();
-    if (st === "reveal") loadResult();
     const ta = $("#why3d"); if (ta) why = ta.value; // keep what they've typed, before the panel is redrawn
     const html = panel(), el = $("#vote"), mini = $("#voteMini");
     // Don't redraw under someone typing their reason
     if (!force && document.activeElement && document.activeElement.id === "why3d" && html) { el.hidden = hidden; mini.hidden = !hidden; return; }
     if (html !== lastKey) { lastKey = html; el.innerHTML = html; }
     el.hidden = !html || hidden; mini.hidden = !html || !hidden;
-    drawTallies();
-  }
-  function drawTallies() { // a count over the head of everyone with votes revealed against them
-    const n = {}; for (const [, o] of revealed()) n[o] = (n[o] || 0) + 1;
-    for (const [pid, a] of Object.entries(avatars)) {
-      const k = n[pid] || 0;
-      if ((tallies[pid] || 0) === k) continue; tallies[pid] = k;
-      if (a.tally) { a.g.remove(a.tally); a.tally.material.map.dispose(); a.tally = null; }
-      if (k && pid !== me) { a.tally = sprite(`⚖️ ${k}`, 0.42, { bg: "rgba(201,162,106,.95)", color: "#1b0e07", size: 44 }); a.tally.position.y = 3.2; a.g.add(a.tally); }
-    }
   }
   $("#vote").addEventListener("click", e => {
     const b = e.target.closest("[data-v]"); if (!b) return;
@@ -730,18 +672,7 @@ const vote = (() => {
   $("#voteMini").addEventListener("click", () => { hidden = false; render(true); });
   return {
     render,
-    tap(pid) { if (isOpen() && canVote() && my.room === "Great Hall" && !deadMap()[pid] && ((G.seats) || []).some(x => x.id === pid)) { if ($("#why3d")) why = $("#why3d").value; pick = pid; hidden = false; msg = ""; render(true); } },
-    frame() { // the beams, from each voter to who they voted for
-      const rv = revealed().filter(([v, o]) => avatars[v] && avatars[o] && avatars[v].g.visible && avatars[o].g.visible);
-      while (beams.length < rv.length) { const l = new THREE.Mesh(beamGeo, beamMat); scene.add(l); beams.push(l); }
-      beams.forEach((l, i) => {
-        if (i >= rv.length) { l.visible = false; return; }
-        const a = avatars[rv[i][0]].g.position, b = avatars[rv[i][1]].g.position;
-        dir.set(b.x - a.x, 0, b.z - a.z); const len = dir.length(); if (len < 0.01) { l.visible = false; return; }
-        l.position.set((a.x + b.x) / 2, 1.5, (a.z + b.z) / 2); l.scale.set(1, len, 1); l.quaternion.setFromUnitVectors(UP, dir.normalize()); l.visible = true;
-      });
-    }
-  };
+    tap(pid) { if (isOpen() && canVote() && my.room === "Great Hall" && !deadMap()[pid] && ((G.seats) || []).some(x => x.id === pid)) { if ($("#why3d")) why = $("#why3d").value; pick = pid; hidden = false; msg = ""; render(true); } } };
 })();
 function goHall() { const [x, z] = roomCentre("Great Hall"), a = Math.random() * Math.PI * 2; my.x = x + Math.cos(a) * 3.7; my.z = z + Math.sin(a) * 3.7; my.ry = Math.atan2(x - my.x, z - my.z); if (my.room !== "Great Hall") { my.room = "Great Hall"; onRoom(); } hud(); }
 
@@ -759,7 +690,6 @@ function frame(t) {
     if (a.bubble && t > a.bubbleT) { a.g.remove(a.bubble); a.bubble = null; }
     a.g.visible = pid === me || (a.room !== "" && (a.room === my.room || (!night.on() && Math.hypot(a.x - my.x, a.z - my.z) < 14)));
   }
-  vote.frame();
   placeCamera();
   renderer.render(scene, camera);
 }

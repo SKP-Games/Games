@@ -58,18 +58,16 @@ async function notify(gid, G, targets, msg) {
     const isST = s.role === "st" && uid === G.st && targets.includes("st");
     const isPlayer = s.role === "player" && s.pid && (G.uids || {})[s.pid] === uid && targets.includes(s.pid);
     if (!s.sub || !(isST || isPlayer)) return;
-    const url = pageUrl(G, gid, isST), w = isXmas(G) ? xmasWords.swap : t => t; // (Who Stole Christmas?: in its own words)
-    try { await sender(s.sub, { title: w(msg.title), body: w(msg.body || ""), tag: msg.tag || "", url }); sent++; }
+    const url = pageUrl(G, gid, isST);
+    try { await sender(s.sub, { title: msg.title, body: msg.body || "", tag: msg.tag || "", url }); sent++; }
     catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await d.ref.delete(); else console.warn("push failed", gid, uid, e && (e.statusCode || e.message)); }
   }));
   return sent;
 }
 
-// Each game opens in its own app: Clocktower Daily, The Shadows, or Who Stole Christmas? (a Shadows game set up for Christmas)
+// Each game opens in its own app: Clocktower Daily, or The Shadows
 const isShd = G => G.kind === "shadows";
-const isXmas = G => isShd(G) && G.theme === "xmas";
-const xmasWords = require("./xmas-words.js");
-const pageUrl = (G, gid, host) => `${BASE}${isXmas(G) ? (host ? "christmas-host.html" : "christmas-play.html") : isShd(G) ? (host ? "shadows-host.html" : "shadows.html") : "botc.html"}?g=${gid}`;
+const pageUrl = (G, gid, host) => `${BASE}${isShd(G) ? (host ? "shadows-host.html" : "shadows.html") : "botc.html"}?g=${gid}`;
 
 /* ---------- Instant notifications ---------- */
 // A device has just turned notifications on: send it a welcome, so people know straight away that it works
@@ -78,7 +76,7 @@ async function onSubscribe(gid, uid, s) {
   const G = g.data(), isST = s.role === "st" && uid === G.st, isPlayer = s.role === "player" && (G.uids || {})[s.pid] === uid;
   if (!isST && !isPlayer) return;
   try {
-    await sender(s.sub, { title: "🔔 Notifications are on", body: (isXmas(G) ? xmasWords.swap : t => t)(isST ? (isShd(G) ? "You'll hear when players message you, and when the round table or the night needs you." : "You'll hear when players message you, and when the Virgin, a Slayer shot, voting or the night needs you.") : `You'll hear from ${G.name || "the game"} when it's your turn.`), tag: `hello-${gid}`, url: pageUrl(G, gid, isST) });
+    await sender(s.sub, { title: "🔔 Notifications are on", body: isST ? (isShd(G) ? "You'll hear when players message you, and when the round table or the night needs you." : "You'll hear when players message you, and when the Virgin, a Slayer shot, voting or the night needs you.") : `You'll hear from ${G.name || "the game"} when it's your turn.`, tag: `hello-${gid}`, url: pageUrl(G, gid, isST) });
   } catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await db.doc(`games/${gid}/push/${uid}`).delete(); else console.warn("welcome failed", e && (e.statusCode || e.message)); }
 }
 async function onNomination(gid, d, nominee, nom) {
@@ -116,7 +114,7 @@ async function onStChat(gid, pid, m) {
 // The Shadows: today's code phrase (the Shadows' mission) and the Whisper (today's task), until the round table
 const normPhrase = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const saysPhrase = (text, phrase) => !!normPhrase(phrase) && (" " + normPhrase(text) + " ").includes(" " + normPhrase(phrase) + " ");
-// The day's task window: breakfast until the round table (live: while the host's task runs)
+// The day's task window: breakfast until the round table
 const dayOpenNow = (G, d) => { const t = (G.days || {})[d] || {}; return Date.now() >= (t.taskStart || t.dawn || Infinity) && Date.now() < (t.taskEnd || t.noms || 0); };
 const missionOpen = (G, grim) => { const d = G.day || 0, M = (grim.missions || {})[d]; return isShd(G) && M && M.phrase && !M.done && dayOpenNow(G, d) ? M : null; };
 const whisperOpen = (G, grim) => { const d = G.day || 0, W = (grim.tasks || {})[d]; return isShd(G) && W && W.type === "whisper" && !W.done && !W.complete && !W.failed && dayOpenNow(G, d) ? W : null; };
@@ -171,11 +169,6 @@ async function onCode(gid, d, e) {
       u[`missions.${d}.misled`] = { by: pid, at, code };
       for (const p of seatIds(G).filter(q => sides[q] === "shadow" && !(grim.dead || {})[q])) await db.doc(`games/${gid}/secret/${p}`).update({ "mission.misled": at });
     }
-  }
-  // Live, the Combination is a bomb: each wrong code burns 20 seconds off the fuse
-  if (!ok && G.live && G.live.on) {
-    const FV = require("firebase-admin").firestore.FieldValue, t = (G.days || {})[d] || {};
-    await db.doc(`games/${gid}`).update({ [`days.${d}.taskEnd`]: FV.increment(-20000), [`days.${d}.burnt`]: FV.increment(20000), ...(G.live.step === "task" && G.live.endsAt ? { "live.endsAt": FV.increment(-20000) } : {}) });
   }
   if (ok) {
     u[`tasks.${d}.cracked`] = at; u[`tasks.${d}.winner`] = pid; u[`wshield.${+d + 1}`] = pid;
@@ -525,10 +518,8 @@ async function shadowsDue({ gid, G, grim, now, d, t, all, alive, once, gated }) 
     b.update(db.doc(`games/${gid}/st/grim`), { met: true });
     await b.commit();
   }
-  // Live, everyone is on the call: the timetable notifications (with their times) are left out, but the counting still happens
-  const live = !!(G.live && G.live.on);
   if (t) {
-    if (!live && now >= t.dawn && now < t.dawn + 6 * H) {
+    if (now >= t.dawn && now < t.dawn + 6 * H) {
       const bk = await gated("dawn" + d);
       if (bk) { const ds = (bk.deaths || []).map(x => nameOf(G, x.pid));
         once(`dawn${d}`, all, { title: `🍳 Breakfast is served: Day ${d}`, body: ds.length ? `${ds.join(" and ")} ${ds.length === 1 ? "was" : "were"} murdered in the night.` : "Nobody was murdered in the night.", tag: `day-${gid}` }); }
@@ -542,9 +533,9 @@ async function shadowsDue({ gid, G, grim, now, d, t, all, alive, once, gated }) 
     // When voting ends, the most votes is banished automatically (a tie goes to the host)
     const voted = now >= t.close && now < t.close + 6 * H && !(grim.results || {})[d] ? await (first ? autoTrust : autoBanish)(gid, G, grim, d, t, now) : null;
     // Voting has ended: the host has until the banishment to decide what the Shadows' night will be
-    if (!live && voted && voted !== "tie" && !G.overAt) once(`decide${d}`, ["st"], { title: "🔒 Voting has ended", body: `${voted.exec ? `${nameOf(G, voted.exec)} (${voted.side === "shadow" ? "🗡️ a Shadow" : "🕯️ a Guest"}) will be banished at ${fmt(G, t.reveal)}.` : first ? "The trust vote is in." : "Nobody will be banished."} Decide tonight's plan.`, tag: `st-day-${gid}` });
-    if (!live && voted === "tie") once(`closed-${d}-${t.close}`, ["st"], { title: "🔒 Voting has ended in a tie", body: `Decide who is banished before ${fmt(G, t.reveal)}.`, tag: `st-day-${gid}` });
-    if (!live && now >= t.reveal && now < t.reveal + 6 * H) {
+    if (voted && voted !== "tie" && !G.overAt) once(`decide${d}`, ["st"], { title: "🔒 Voting has ended", body: `${voted.exec ? `${nameOf(G, voted.exec)} (${voted.side === "shadow" ? "🗡️ a Shadow" : "🕯️ a Guest"}) will be banished at ${fmt(G, t.reveal)}.` : first ? "The trust vote is in." : "Nobody will be banished."} Decide tonight's plan.`, tag: `st-day-${gid}` });
+    if (voted === "tie") once(`closed-${d}-${t.close}`, ["st"], { title: "🔒 Voting has ended in a tie", body: `Decide who is banished before ${fmt(G, t.reveal)}.`, tag: `st-day-${gid}` });
+    if (now >= t.reveal && now < t.reveal + 6 * H) {
       const r = await gated("result" + d);
       if (r && r.trust) once(`reveal${d}`, all, { title: r.trusted ? `🛡️ ${nameOf(G, r.trusted)} is the most trusted` : "🛡️ Nobody won the trust vote", body: r.trusted ? "They have a shield tonight: the Shadows can't murder them." : "", tag: `day-${gid}` });
       else if (r) once(`reveal${d}`, all, { title: r.exec ? `⚖️ ${nameOf(G, r.exec)} has been banished` : "⚖️ Nobody was banished", body: r.exec ? `They were a ${r.side === "shadow" ? "Shadow 🗡️" : "Guest 🕯️"}.` : "See how everyone voted.", tag: `day-${gid}` });
@@ -554,13 +545,13 @@ async function shadowsDue({ gid, G, grim, now, d, t, all, alive, once, gated }) 
   if (w && !G.overAt) {
     // The Shadows meet once today's banishment is confirmed
     if (now >= w.open && now < w.end && (d === 0 || (grim.results || {})[d])) {
-      once(`night${n}`, shadows, { title: "🌙 The Shadows meet", body: (grim.allow || {})[n] === false || ((grim.allow || {})[n] !== true && (grim.missions || {})[d] && !(grim.missions || {})[d].passed) ? "Your chat is open. There's no murder tonight." : live ? "Your chat is open: choose tonight's victim." : `Your chat is open: choose tonight's victim before ${fmt(G, w.end)}.`, tag: `night-${gid}` });
+      once(`night${n}`, shadows, { title: "🌙 The Shadows meet", body: (grim.allow || {})[n] === false || ((grim.allow || {})[n] !== true && (grim.missions || {})[d] && !(grim.missions || {})[d].passed) ? "Your chat is open. There's no murder tonight." : `Your chat is open: choose tonight's victim before ${fmt(G, w.end)}.`, tag: `night-${gid}` });
       if (now >= w.end - 30 * MIN) {
         const acts = await db.collection(`games/${gid}/nights/${n}/acts`).get(), done = new Set(acts.docs.map(a => a.id));
-        if (!live) once(`nightRemind${n}-${w.end}`, shadows.filter(p => !done.has(p)), { title: "🌙 30 minutes left", body: `Choose tonight's victim before ${fmt(G, w.end)}.`, tag: `night-${gid}` });
+        once(`nightRemind${n}-${w.end}`, shadows.filter(p => !done.has(p)), { title: "🌙 30 minutes left", body: `Choose tonight's victim before ${fmt(G, w.end)}.`, tag: `night-${gid}` });
       }
     }
-    if (!live && now >= w.end && now < w.end + 12 * H && d < n) once(`nightEnd${n}-${w.end}`, ["st"], { title: `🕯️ Night ${G.dayFirst ? n - 1 : n} has closed`, body: "Work out the night and serve breakfast.", tag: `st-night-${gid}` });
+    if (now >= w.end && now < w.end + 12 * H && d < n) once(`nightEnd${n}-${w.end}`, ["st"], { title: `🕯️ Night ${G.dayFirst ? n - 1 : n} has closed`, body: "Work out the night and serve breakfast.", tag: `st-night-${gid}` });
   }
 }
 
@@ -617,15 +608,8 @@ async function onAnswer(gid, n, pid, a) {
   if (!o || o.target !== pid || (grim.dead || {})[pid]) return;
   // An acceptance takes effect on the spot, night or day: they join the Shadows (and their night-time chat) straight away
   if (a.answer === "accept") return recruitNow(gid, G, grim, pid);
-  await endMeeting(gid, G, grim);
   // A refused blackmail, once that night's breakfast has been served: they die on the spot (before it, the host's breakfast does it)
   if (o.type === "blackmail" && after) await dieOnSpot(gid, G, grim, pid);
-}
-// A blackmail's meeting with the Shadows (on the video castle) is over once the answer is in
-async function endMeeting(gid, G, grim) {
-  const FV = require("firebase-admin").firestore.FieldValue, sides = grim.sides || {}, dead = grim.dead || {}, b = db.batch();
-  for (const p of seatIds(G).filter(q => sides[q] === "shadow" && !dead[q])) b.update(db.doc(`games/${gid}/secret/${p}`), { meet: FV.delete() });
-  await b.commit();
 }
 // The offer was accepted: they join the Shadows now, and every Shadow is told
 async function recruitNow(gid, G, grim, pid) {
@@ -634,7 +618,7 @@ async function recruitNow(gid, G, grim, pid) {
   const b = db.batch();
   b.update(db.doc(`games/${gid}/st/grim`), { sides, cu: uidsOf(sch) });
   b.update(db.doc(`games/${gid}/secret/${pid}`), { side: "shadow", allies: sch, info: FV.arrayUnion({ n: G.day || 0, at, label: "Recruited", text: `You accepted, and joined the Shadows. Your fellow Shadows: ${sch.filter(p => p !== pid).map(p => nameOf(G, p)).join(", ") || "none"}.` }) });
-  for (const p of sch) if (p !== pid) b.update(db.doc(`games/${gid}/secret/${p}`), { allies: sch, meet: FV.delete(), info: FV.arrayUnion({ n: G.day || 0, at, label: "The Shadows", text: `${nameOf(G, pid)} accepted, and has joined the Shadows.` }) });
+  for (const p of sch) if (p !== pid) b.update(db.doc(`games/${gid}/secret/${p}`), { allies: sch, info: FV.arrayUnion({ n: G.day || 0, at, label: "The Shadows", text: `${nameOf(G, pid)} accepted, and has joined the Shadows.` }) });
   b.set(db.collection(`games/${gid}/conclave`).doc(), { from: "host", text: `🗡️ ${nameOf(G, pid)} accepted, and has joined the Shadows.`, at });
   await b.commit();
 }
@@ -674,8 +658,6 @@ async function cleanup(now = Date.now()) {
 async function onGameUpdate(gid, before, after) {
   if (after.deleteReq && !before.deleteReq) return db.recursiveDelete(db.doc(`games/${gid}`));
   // The Shadows: the host has chosen the sides. Everyone is told to look (but not what they are: phones get seen).
-  // The Shadows, live: the host has moved the game on, so do straight away what the timetable check would do in a few minutes
-  if (isShd(after) && after.live && after.live.on && after.status !== "lobby" && !after.pushDone) await tickGame(gid, after, Date.now());
   if (isShd(after) && before.status === "lobby" && after.status === "running")
     await notify(gid, after, seatIds(after), { title: "🗝️ Your role has been chosen", body: "Open The Shadows to find out: are you a Guest, or a Shadow? Keep it to yourself.", tag: `role-${gid}` });
 }
