@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 314;</script>
-<script src="update.js?v=314"></script>
+<script>window.APP_V = 315;</script>
+<script src="update.js?v=315"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=314">
+<link rel="stylesheet" href="killswitch.css?v=315">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -118,11 +118,11 @@ body { font-size: 1rem; overflow: hidden; }
 <body>
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
-<script src="vendor/firebase.js?v=314"></script>
-<script src="vendor/qrcode.js?v=314"></script>
-<script src="killswitch-engine.js?v=314"></script>
-<script src="killswitch.js?v=314"></script>
-<script src="music.js?v=314"></script>
+<script src="vendor/firebase.js?v=315"></script>
+<script src="vendor/qrcode.js?v=315"></script>
+<script src="killswitch-engine.js?v=315"></script>
+<script src="killswitch.js?v=315"></script>
+<script src="music.js?v=315"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -149,6 +149,9 @@ async function hostStart() {
   try { const s = await FB.getDoc(kref(S.gid, "host", "state")); if (s.exists()) S.st = JSON.parse(s.data().st); } catch (e) {}
   FB.onSnapshot(kcol(S.gid, "joins"), q => { q.docs.forEach(d => S.joins[d.id] = d.data()); seatJoiners(); });
   FB.onSnapshot(kcol(S.gid, "votes"), q => { S.votes = {}; q.docs.forEach(d => S.votes[d.id] = d.data()); render(); });
+  // Any player can ask for the next round from their phone, once the result is in
+  FB.onSnapshot(kcol(S.gid, "ready"), q => { const G = S.G;
+    if (G && G.status === "running" && G.phase === "result" && q.docs.some(d => d.data().r === G.round && seatIds(G).includes(d.id))) nextRound(); });
 }
 // Give everyone who asked a seat (any time before the end: latecomers get clues from the next round), and keep names up to date
 let seating = false;
@@ -262,7 +265,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 314 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 315 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -363,7 +366,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=314" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=315" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
@@ -441,7 +444,7 @@ function controls() {
   return `${clock ? `<button class="btn" data-act="pause">${G.paused != null ? "▶️ Resume" : "⏸ Pause"}</button><button class="btn" data-act="plus">+1 min</button>` : ""}
     ${ph === "talk" ? `<button class="btn primary" data-act="next">🗳️ Go to the vote</button><span class="hint">When the time's up, it's the vote.</span>` : ""}
     ${ph === "vote" ? `<button class="btn primary" data-act="next">⚡ Count the votes</button><span class="hint">It counts when everyone's voted, or the time's up.</span>` : ""}
-    ${ph === "result" ? `<button class="btn primary" data-act="round">🔍 Round ${G.round + 1}</button>` : ""}`;
+    ${ph === "result" ? `<button class="btn primary" data-act="round">🔍 Round ${G.round + 1}</button><span class="hint">Or anyone can start it from their phone.</span>` : ""}`;
 }
 
 /* ---------- The clock ---------- */

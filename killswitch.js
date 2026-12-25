@@ -62,29 +62,38 @@ function clueHtml(c, opts = {}) {
 }
 // Text for the phone's voice: without the emoji (which it would read out as their names)
 const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=314" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=314" alt="Kill Switch" width="600" height="292"></span>`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=315" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=315" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=314" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=314" alt="Kill Switch" width="760" height="766">`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=315" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=315" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
 
 // ---------- The alarm siren, for when the alert level goes up: a real air raid siren recording (public domain: see audio/ks/CREDITS.md) ----------
 let sirenCtx = null;
 const sirenBufs = {};
+// Browsers only let a page make sound after a tap or a click, so this runs on every one (phones only count the end of a tap)
 function sirenUnlock() {
-  try { sirenCtx = sirenCtx || new (window.AudioContext || window.webkitAudioContext)(); if (sirenCtx.state === "suspended") sirenCtx.resume(); } catch (e) {}
+  try {
+    sirenCtx = sirenCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (sirenCtx.state !== "running" && sirenCtx.state !== "closed") sirenCtx.resume().catch(() => {});
+    if (!sirenUnlock.done && sirenCtx.state === "running") {   // a silent blip, which is what unlocks sound for good on iPhones
+      const s = sirenCtx.createBufferSource(); s.buffer = sirenCtx.createBuffer(1, 1, 22050); s.connect(sirenCtx.destination); s.start(); sirenUnlock.done = true;
+    }
+  } catch (e) {}
 }
-["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, sirenUnlock, { passive: true }));
+["click", "touchend", "pointerup", "keydown"].forEach(ev => document.addEventListener(ev, sirenUnlock, true));
 function sirenLoad(name) {
   if (!sirenBufs[name]) sirenBufs[name] = fetch(`audio/ks/${name}.mp3?v=${window.APP_V || 1}`).then(r => r.arrayBuffer())
     .then(b => new Promise((ok, no) => { sirenUnlock(); sirenCtx.decodeAudioData(b, ok, no); })).catch(() => { delete sirenBufs[name]; return null; });
   return sirenBufs[name];
 }
-// long = false: the short one (about 5 seconds), for a raised alert; true: the long one (10 seconds), for the missile launch
+// long = false: the short one (about 5 seconds), for a raised alert; true: the long one (11 seconds), for the missile launch
 async function siren(long = false, vol = .8) {
   try {
     sirenUnlock(); const c = sirenCtx; if (!c) return;
     const buf = await sirenLoad(long ? "siren-long" : "siren"); if (!buf) return;
+    if (c.state !== "running") { try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 300))]); } catch (e) {} }
+    if (c.state !== "running") return;   // sound is still blocked: better silent than going off late, at the next tap
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = vol;
     s.connect(g); g.connect(c.destination); s.start();
   } catch (e) {}

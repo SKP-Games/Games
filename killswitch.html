@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 314;</script>
-<script src="update.js?v=314"></script>
+<script>window.APP_V = 315;</script>
+<script src="update.js?v=315"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=314">
+<link rel="stylesheet" href="killswitch.css?v=315">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -46,9 +46,9 @@
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
-<script src="vendor/firebase.js?v=314"></script>
-<script src="killswitch-engine.js?v=314"></script>
-<script src="killswitch.js?v=314"></script>
+<script src="vendor/firebase.js?v=315"></script>
+<script src="killswitch-engine.js?v=315"></script>
+<script src="killswitch.js?v=315"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -79,6 +79,10 @@ async function join() {
   const name = ($("name").value || "").trim().slice(0, 20); if (!name) return;
   LS.set("ks-name", name); S.joined = true; render();
   try { await FB.setDoc(kref(S.gid, "joins", myUid), { name, at: Date.now() }); } catch (e) { S.err = "Couldn't join: " + e.message; S.joined = false; render(); }
+}
+async function ready() {
+  S.asked = S.G.round; lastHtml = ""; render();
+  try { await FB.setDoc(kref(S.gid, "ready", S.pid), { r: S.G.round, at: Date.now() }); } catch (e) { S.asked = 0; S.err = "Couldn't start the next round: " + e.message; render(); }
 }
 async function vote(of) {
   try { await FB.setDoc(kref(S.gid, "votes", S.pid), { of, r: S.G.round, at: Date.now() }); } catch (e) { S.err = "Couldn't vote: " + e.message; render(); }
@@ -164,7 +168,9 @@ function view() {
     const r = G.result || {};
     return bar() + `<section class="card ${r.was ? "alert" : r.del != null ? "danger" : ""}"><h2>⚡ Look at the TV</h2><p class="say">${r.choice === "none" ? "No decision this round." : r.choice === "scan" ? "🔍 A deep scan: the new results are on the TV."
       : r.was ? `☠️ ${esc(progName(r.del))} was rogue. Shut down!` : `😬 ${esc(progName(r.del))} was clean.`}</p>
-      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Update your 🧩 logic grid with what you've learned.</p></section>${myClues()}`;
+      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Update your 🧩 logic grid with what you've learned.</p>
+      ${S.asked === G.round ? `<p class="say">⏳ Starting round ${G.round + 1}…</p>` : `<div class="row"><button class="btn primary" data-act="ready">▶️ Next round</button></div><p class="hint">When the team's ready, anyone can tap it to start round ${G.round + 1}.</p>`}
+      ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>${myClues()}`;
   }
   return bar();
 }
@@ -233,6 +239,7 @@ document.addEventListener("click", e => {
   if (a === "code") { const c = ($("code").value || "").trim().toUpperCase(); if (c) { history.replaceState(null, "", `?g=${c}${EMU ? "&emu=1" : ""}`); open(c); } }
   if (a === "join") join();
   if (a === "vote") vote(b.dataset.v);
+  if (a === "ready") ready();
   if (a === "say") speak(b.dataset.t);
   if (a === "auto-read") { LS.set("ks-read", b.checked ? "on" : "off"); if (b.checked) speak("Okay. I'll read each new clue out loud."); }
   if (a === "note") { const m = notes(), i = b.dataset.i; if (b.dataset.v === "u") delete m[i]; else m[i] = b.dataset.v; LS.set(notesKey(), JSON.stringify(m)); lastHtml = ""; render(); }
