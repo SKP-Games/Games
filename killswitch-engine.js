@@ -30,7 +30,7 @@
 
   // The network: a ring, plus random cross-links (3 for 10 programmes, 4 for 12, 5 for 14)
   function makeLinks(R, N = 10) {
-    const L = Array.from({ length: N }, () => 0), want = Math.round(N / 3);
+    const L = Array.from({ length: N }, () => 0), want = Math.round(N / 3) + 1;   // the ring, plus some cross links
     const link = (a, b) => { L[a] |= bit(b); L[b] |= bit(a); };
     for (let i = 0; i < N; i++) link(i, (i + 1) % N);
     let tries = 0, added = 0;
