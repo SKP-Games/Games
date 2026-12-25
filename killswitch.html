@@ -95,8 +95,8 @@ function view() {
       <p class="hint">${RULES_SHORT}</p></section>${myClues()}`;
   if (ph === "vote") {
     const pick = S.vote && S.vote.r === G.round ? S.vote.of : "";
-    return bar() + `<section class="card alert"><h2>🗳️ Which system do we delete?</h2><div class="grid-btns">
-      ${liveIdx(G).map(i => `<button class="btn" data-act="vote" data-v="${i}" aria-pressed="${pick === String(i)}">${esc(progName(i))}</button>`).join("")}
+    return bar() + `<section class="card alert"><h2>🗳️ Which system do we delete?</h2><div class="grid-btns badges">
+      ${liveIdx(G).map(i => `<button class="badge-btn" data-act="vote" data-v="${i}" aria-pressed="${pick === String(i)}" aria-label="${esc(KS.PROGS[i][2])}">${sysImg(i)}</button>`).join("")}
       <button class="btn" data-act="vote" data-v="scan" aria-pressed="${pick === "scan"}">🔍 Scan instead</button></div>
       <p class="hint">${pick ? "✔ Voted. You can change it until the vote closes." : "Agree it out loud first: the most votes wins, and a tie means nothing happens."} Scanning gives 2 more clues, but deletes nothing.</p></section>${myClues()}`;
   }

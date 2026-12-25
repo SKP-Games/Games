@@ -46,15 +46,14 @@ body { font-size: 1rem; overflow: hidden; }
 .play.bignet { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); }
 .play > div:first-child { height: 100%; min-height: 0; display: grid; place-items: center; }
 .net { width: 100%; height: 100%; max-height: calc(100vh - 13vw); }
-.net line { stroke: #6b7782; stroke-width: 5; } .net line.dead { stroke: #24292e; stroke-dasharray: 6 6; }
-.net .node rect { fill: #161b20; stroke: #8a96a1; stroke-width: 3.5; }
-.net .node text { fill: var(--fg); font-family: "IBM Plex Sans", sans-serif; font-weight: 700; text-anchor: middle; }
-.net .node .em { font-size: 42px; } .net .node .nm { font-size: 21px; }
-.net .node.dead rect { fill: #0b0d0f; stroke-dasharray: 5 4; } .net .node.dead text { opacity: .45; }
-.net .node.dead.was rect { stroke: var(--red); fill: #2a0d10; } .net .node.dead.clean rect { stroke: var(--teal); }
-.net .node .tag { font-size: 18px; font-family: "IBM Plex Mono", monospace; } .net .node.was .tag { fill: var(--red); } .net .node.clean .tag { fill: var(--teal); }
-.net .node.hit rect { stroke: var(--red); fill: #3a0c10; filter: drop-shadow(0 0 10px #e3262f); }
-.net .node.just rect { animation: pulse 1.2s ease-in-out 3; } @keyframes pulse { 50% { stroke-width: 7; } }
+.net line { stroke: #6b7782; } .net line.dead { stroke: #2a2f34; stroke-dasharray: 8 8; }
+.net .node .ring { fill: none; stroke: none; stroke-width: 5; }
+.net .node.dead image { opacity: .32; filter: grayscale(1); }
+.net .node.dead.was .ring { stroke: var(--red); stroke-dasharray: 10 7; } .net .node.dead.clean .ring { stroke: var(--teal); stroke-dasharray: 10 7; }
+.net .node.hit .ring { stroke: var(--red); stroke-width: 7; filter: drop-shadow(0 0 12px #e3262f); }
+.net .node.just .ring { animation: pulse 1.2s ease-in-out 3; } @keyframes pulse { 50% { stroke-width: 12; } }
+.net .node .pill { fill: #0b0d0fe6; stroke-width: 2; } .net .node.was .pill, .net .node.hit .pill { stroke: var(--red); } .net .node.clean .pill { stroke: var(--teal); }
+.net .node .tag { font-family: "IBM Plex Mono", monospace; font-weight: 700; text-anchor: middle; } .net .node.was .tag, .net .node.hit .tag { fill: #ff6b70; } .net .node.clean .tag { fill: var(--teal); }
 .round-clue { width: 100%; text-align: left; display: grid; gap: .8em; }
 .round-clue .clue .what { font-size: 1.35em; }
 .log .clue .what { font-size: .95em; } .log .clue { padding: 6px 10px; }
@@ -264,29 +263,29 @@ function gameLine(gid) {
 async function delGame(gid) { S.delAsk = ""; try { await FB.updateDoc(kref(gid), { deleteReq: Date.now() }); S.home[gid] = null; saveGames(myGames().filter(g => g.gid !== gid)); } catch (e) { S.err = `Couldn't delete ${gid}.`; } render(); }
 
 // The network map: the programmes on a ring, with their links. Deleted ones show what they were.
-// The layout for each size of network: an oval wide enough that no two boxes overlap
-const LAYOUT = { 10: { RX: 335, RY: 268, W: 168, H: 104, em: 42, nm: 21 }, 12: { RX: 362, RY: 330, W: 170, H: 100, em: 42, nm: 22 }, 14: { RX: 398, RY: 350, W: 170, H: 94, em: 40, nm: 21 } };
+// The layout for each size of network: an oval, with the badges as big as they can be without touching (worked out in advance)
+const LAYOUT = { 10: { RX: 420, RY: 445, T: 230 }, 12: { RX: 345, RY: 230, T: 119 }, 14: { RX: 515, RY: 405, T: 168 } };
 function netSvg(G, opts = {}) {
-  const n = G.n || 10, Lo = LAYOUT[n] || LAYOUT[10], cx = 300, cy = 300;
-  const pos = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Lo.RX * Math.cos(a), cy + Lo.RY * Math.sin(a)]; });
+  const n = G.n || 10, Lo = LAYOUT[n] || LAYOUT[10], T = Lo.T, H = Math.round(T / 1.1);
+  const pos = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [Lo.RX * Math.cos(a), Lo.RY * Math.sin(a)]; });
   const live = G.live ?? KS.allOf(n), links = G.links || [], del = {};
   (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e; });
   const hit = new Set(opts.reveal || []), just = G.phase === "result" && G.result ? G.result.del : null;
   let lines = "";
   for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (KS.has(links[a] || 0, b)) {
     const dead = !KS.has(live, a) || !KS.has(live, b);
-    lines += `<line class="${dead ? "dead" : ""}" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`;
+    lines += `<line class="${dead ? "dead" : ""}" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" style="stroke-width:${T / 40}"/>`;
   }
-  const hw = Lo.W / 2, top = -Lo.H / 2, sc = Lo.em / 42;
+  const fs = Math.round(T * .1);
   const nodes = KS.PROGS.slice(0, n).map(([k, em, nm], i) => {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ INFECTED" : "✔ CLEAN") : hit.has(i) ? "☠️ INFECTED" : "";
-    // on the bigger networks a box keeps its size when it's labelled (so it never touches its neighbours)
-    const tight = n > 10 && tag, ey = tight ? -16 : -6, ny = tight ? 14 : 32, grow = tag && !tight ? 22 * sc : 0;
-    return `<g class="${cls}" transform="translate(${x},${y})"><rect x="${-hw}" y="${top}" width="${Lo.W}" height="${Lo.H + grow}" rx="16"/><text class="em" y="${ey * sc}" style="font-size:${tight ? Lo.em * .8 : Lo.em}px">${em}</text><text class="nm" y="${ny * sc}" style="font-size:${Lo.nm}px">${esc(nm)}</text>${tag ? `<text class="tag" y="${(tight ? 36 : 58) * sc}" style="font-size:${18 * sc}px">${tag}</text>` : ""}</g>`;
+    return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
+      <image href="img/ks-sys/${k}.webp?v=304" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
-  const x0 = cx - Lo.RX - hw - 10, y0 = cy - Lo.RY - Lo.H / 2 - 10, w = 2 * (Lo.RX + hw + 10), h = 2 * Lo.RY + Lo.H + 22 + 30;
-  return `<svg class="net" viewBox="${x0} ${y0} ${w} ${h}" role="img" aria-label="The base's network">${lines}${nodes}</svg>`;
+  const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
+  return `<svg class="net" viewBox="${x0} ${y0} ${2 * (Lo.RX + T / 2 + pad)} ${2 * (Lo.RY + H / 2 + pad)}" role="img" aria-label="The base's network">${lines}${nodes}</svg>`;
 }
 // DEFCON 5 is peace. Hacked: 4. Each clean system shut down by mistake takes it down one. 1 is launch.
 const defcon = G => G.status === "over" ? (G.over && G.over.win ? 5 : 1) : Math.max(2, Math.min(4, (G.health ?? 3) + 1));

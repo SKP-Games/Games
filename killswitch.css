@@ -43,6 +43,13 @@ input { font: inherit; color: var(--fg); background: #0b0d0f; border: 1px solid 
 /* Programme buttons */
 .grid-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .grid-btns .btn { justify-content: flex-start; text-align: left; }
+.grid-btns.badges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-btns.badges .btn { grid-column: span 3; justify-content: center; }
+.badge-btn { background: none; border: 3px solid transparent; border-radius: 14px; padding: 2px; cursor: pointer; line-height: 0; transition: transform .1s; }
+.badge-btn:active { transform: scale(.96); }
+.badge-btn[aria-pressed="true"] { border-color: var(--red); box-shadow: 0 0 16px #e3262f90; }
+.sys-img { width: 100%; height: auto; display: block; }
+.sys-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: .3em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--edge); background: #0c0f12; font-size: .9rem; }
 .chip.clean { border-color: var(--teal); color: var(--teal); } .chip.inf { border-color: var(--red); color: var(--red); }
 .health { display: inline-flex; gap: 4px; vertical-align: middle; } .health i { width: 14px; height: 14px; border-radius: 3px; background: var(--ok); box-shadow: 0 0 8px #3fd68a80; }

@@ -34,7 +34,7 @@ ul { padding-left: 1.2em; margin: .3em 0; } li { margin: .3em 0; }
   <section class="card"><h2>How to play</h2>
     <p>It's 2 a.m. at a military base, and the network has been hacked. The malware is working its way towards <b>Launch Control</b>. You're the base's emergency cyber unit, and you all play <b>together</b>, against the game. 1 to 10 players, in the same room.</p>
     <p>The base's systems are all linked together in a network: 10 of them for 1 to 4 players, 12 for 5 to 7, and all 14 for 8 or more:</p>
-    <div class="progs" id="progs"></div>
+    <div class="sys-grid" id="progs"></div>
     <p>Some of them are secretly <b class="rd">infected with malware</b>. Your job: find them and delete them.</p>
     <ul>
       <li><b>🔍 Each round, the clues come in.</b> The TV shows a security scan for everyone. Each phone gets its own private report from one of the base's systems: everyone's is different, and from a different system. <b>Read yours out loud</b>: only together can you work it out.</li>
@@ -52,7 +52,7 @@ ul { padding-left: 1.2em; margin: .3em 0; } li { margin: .3em 0; }
 </main>
 <script src="killswitch-engine.js?v=304"></script>
 <script>
-document.getElementById("progs").innerHTML = KS.PROGS.map(p => `<span class="chip">${p[1]} ${p[2]}</span>`).join("");
+document.getElementById("progs").innerHTML = KS.PROGS.map(p => `<img class="sys-img" src="img/ks-sys/${p[0]}.webp?v=304" alt="${p[2]}" width="244" height="222" loading="lazy">`).join("");
 document.getElementById("levels").innerHTML = Object.values(KS.LEVELS).map(l =>
   `<li><b>${l.name}</b>: ${l.bad} infected at the start (one more for each 2 extra systems); the malware spreads every ${l.every} rounds; at least ${l.clues - 1} reports a round (one each, with more players); ${l.health} mistakes and the missile launches.</li>`).join("");
 </script>
