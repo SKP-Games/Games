@@ -66,8 +66,9 @@
       if (s2.length === 2) { const set = bit(s2[0]) | bit(s2[1]); sys((m & set) ? { k: "some", set } : { k: "none", set }); }
       const a = pick(live, R); if (a != null) sys({ k: "near", a, n: pop(m & L[a] & st.live) });
     }
-    for (let n = 0; n < 60; n++) {
-      const [src, a, b] = shuffle(live, R);
+    // plenty of reports from every running programme, so each player can hear from a different one
+    for (let n = 0; n < 16; n++) for (const src of live) {
+      const [a, b] = shuffle(live.filter(i => i !== src), R);
       if (b == null) break;
       const t = R();
       rep(src, t < .4 ? { k: "is", a, v: 0 } : t < .65 ? { k: "same", a, b } : t < .85 ? { k: "both", a, b } : { k: "near", a, n: pop(m & L[a] & st.live) });
@@ -130,19 +131,29 @@
     return p.map(x => H.length ? x / H.length : 0);
   }
   // Choose this round's clues: from a big pool, each one rules out some of the remaining histories, not too many at once
-  function dealClues(st, R = Math.random, extra = 0) {
+  // Deal new clues: sys security scans (for the TV) and rep programme reports (for the phones).
+  // Each report comes from a different programme where possible, and no clue is ever given twice.
+  const keyC = c => [c.k, c.set, c.a, c.b, c.n, c.v, c.src].join("/");
+  function dealClues(st, R = Math.random, want = {}) {
+    if (typeof want === "number") want = { sys: want };
     const lv = LEVELS[st.level]; let H = histories(st);
-    const want = extra || lv.clues, got = [];
-    const P = pool(st, R);
-    for (let n = 0; n < want; n++) {
-      const scored = P.filter(c => !got.includes(c)).map(c => { const k = fits(H, c, st.links).length; return { c, k, cut: 1 - k / H.length }; })
-        .filter(x => x.cut > 0);
-      if (!scored.length) break;
-      // aim to cut about a third of what's left with each clue: useful, but never the whole answer at once
-      scored.sort((a, b) => Math.abs(a.cut - .35) - Math.abs(b.cut - .35));
-      const ch = pick(scored.slice(0, 6), R);
-      got.push(ch.c); H = fits(H, ch.c, st.links);
-    }
+    const P = pool(st, R), seen = new Set(st.clues.map(keyC)), got = [], srcs = new Set();
+    const take = (kind, n) => {
+      for (let j = 0; j < n; j++) {
+        const cand = P.filter(c => (kind === "sys") === (c.src == null) && !seen.has(keyC(c)));
+        const fresh = kind === "rep" ? cand.filter(c => !srcs.has(c.src)) : cand;
+        const from = fresh.length ? fresh : cand;
+        let scored = from.map(c => ({ c, cut: 1 - fits(H, c, st.links).length / H.length }));
+        const useful = scored.filter(x => x.cut > 0);
+        if (useful.length) scored = useful; else if (kind === "sys") break;   // a scan that says nothing new isn't worth showing
+        if (!scored.length) break;
+        // aim to cut about a third of what's left with each clue: useful, but never the whole answer at once
+        scored.sort((a, b) => Math.abs(a.cut - .35) - Math.abs(b.cut - .35));
+        const ch = pick(scored.slice(0, 6), R).c;
+        got.push(ch); seen.add(keyC(ch)); if (ch.src != null) srcs.add(ch.src); H = fits(H, ch, st.links);
+      }
+    };
+    take("sys", want.sys ?? 1); take("rep", want.rep ?? Math.max(0, lv.clues - 1));
     got.forEach(c => { c.n0 = st.clues.length; st.clues.push(c); });
     return got;
   }

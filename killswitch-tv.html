@@ -6,17 +6,17 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 303;</script>
-<script src="update.js?v=303"></script>
+<script>window.APP_V = 304;</script>
+<script src="update.js?v=304"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=303">
+<link rel="stylesheet" href="killswitch.css?v=304">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
 body { font-size: 1rem; overflow: hidden; }
-.tv { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(18em, 28vw); grid-template-rows: auto minmax(0, 1fr) auto;
+.tv { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(16em, 23vw); grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: "top top" "main side" "ctl ctl"; gap: 1vw; padding: 1vw 1.4vw; }
 .tv.wide { grid-template-areas: "top top" "main main" "ctl ctl"; }
 .tv.wide .side { display: none; }
@@ -29,7 +29,7 @@ body { font-size: 1rem; overflow: hidden; }
 .readout .ic { font-size: 1.8em; } .readout b { font-family: "Russo One", sans-serif; font-weight: 400; font-size: 1.3em; color: var(--steel); display: block; }
 .readout small { color: var(--muted); }
 .codebox { text-align: right; } .codebox small { color: var(--muted); display: block; } .codebox b { font-family: "IBM Plex Mono", monospace; font-size: 1.6em; letter-spacing: .2em; color: var(--teal); }
-.main { grid-area: main; overflow: auto; padding: 1.2vw 1.6vw; display: grid; }
+.main { grid-area: main; overflow: auto; padding: .6vw 1vw; display: grid; }
 .side { grid-area: side; overflow: auto; padding: 1vw 1.2vw; display: grid; align-content: start; gap: .8em; }
 .ctl { grid-area: ctl; padding: .6vw 1.2vw; display: flex; gap: .8em; flex-wrap: wrap; align-items: center; justify-content: center; }
 .stage { display: grid; gap: 1.1vw; justify-items: center; align-content: center; text-align: center; }
@@ -42,15 +42,16 @@ body { font-size: 1rem; overflow: hidden; }
 .lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2.4vw; align-items: center; text-align: left; }
 .big-logo.tv { width: min(40vh, 32vw); height: auto; }
 /* The network */
-.play { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.6vw; align-items: center; height: 100%; }
-.net { width: 100%; max-height: 74vh; aspect-ratio: 1; }
-.net line { stroke: #4a545e; stroke-width: 3; } .net line.dead { stroke: #24292e; stroke-dasharray: 6 6; }
-.net .node rect { fill: #14181c; stroke: #5c6670; stroke-width: 2.5; }
+.play { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 1.4vw; align-items: center; height: 100%; min-height: 0; }
+.play > div:first-child { height: 100%; min-height: 0; display: grid; place-items: center; }
+.net { width: 100%; height: 100%; max-height: calc(100vh - 13vw); }
+.net line { stroke: #6b7782; stroke-width: 5; } .net line.dead { stroke: #24292e; stroke-dasharray: 6 6; }
+.net .node rect { fill: #161b20; stroke: #8a96a1; stroke-width: 3.5; }
 .net .node text { fill: var(--fg); font-family: "IBM Plex Sans", sans-serif; font-weight: 700; text-anchor: middle; }
-.net .node .em { font-size: 30px; } .net .node .nm { font-size: 15px; }
+.net .node .em { font-size: 42px; } .net .node .nm { font-size: 21px; }
 .net .node.dead rect { fill: #0b0d0f; stroke-dasharray: 5 4; } .net .node.dead text { opacity: .45; }
 .net .node.dead.was rect { stroke: var(--red); fill: #2a0d10; } .net .node.dead.clean rect { stroke: var(--teal); }
-.net .node .tag { font-size: 13px; font-family: "IBM Plex Mono", monospace; } .net .node.was .tag { fill: var(--red); } .net .node.clean .tag { fill: var(--teal); }
+.net .node .tag { font-size: 18px; font-family: "IBM Plex Mono", monospace; } .net .node.was .tag { fill: var(--red); } .net .node.clean .tag { fill: var(--teal); }
 .net .node.hit rect { stroke: var(--red); fill: #3a0c10; filter: drop-shadow(0 0 10px #e3262f); }
 .net .node.just rect { animation: pulse 1.2s ease-in-out 3; } @keyframes pulse { 50% { stroke-width: 7; } }
 .round-clue { width: 100%; text-align: left; display: grid; gap: .8em; }
@@ -70,10 +71,10 @@ body { font-size: 1rem; overflow: hidden; }
 </head>
 <body>
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=303"></script>
-<script src="vendor/qrcode.js?v=303"></script>
-<script src="killswitch-engine.js?v=303"></script>
-<script src="killswitch.js?v=303"></script>
+<script src="vendor/firebase.js?v=304"></script>
+<script src="vendor/qrcode.js?v=304"></script>
+<script src="killswitch-engine.js?v=304"></script>
+<script src="killswitch.js?v=304"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -132,17 +133,15 @@ async function newGame(from) {
 /* ---------- Running the game (only the host's TV does this) ---------- */
 const saveState = () => FB.setDoc(kref(S.gid, "host", "state"), { st: JSON.stringify(S.st), at: Date.now() });
 // Deal this round's clues: the most useful "security scan" goes on the TV for everyone, the rest are shared out among the phones
+// Deal this round's clues: a security scan on the TV for everyone, and programme reports for the phones:
+// each player gets their own (never shared), each from a different programme where possible
 function dealRound() {
-  const st = S.st, got = KS.dealClues(st, R01), ids = seatIds(S.G);
-  const pubI = Math.max(0, got.findIndex(c => c.src == null)), pub = got.length ? got[pubI] : null, priv = got.filter(c => c !== pub);
+  const st = S.st, ids = seatIds(S.G), lv = KS.LEVELS[st.level];
+  const got = KS.dealClues(st, R01, { sys: 1, rep: Math.max(ids.length, lv.clues - 1) });
+  const pub = got.find(c => c.src == null) || null, priv = got.filter(c => c.src != null);
   st.own = st.own || {};
   if (pub) pub.pub = 1;
-  const owners = priv.map(() => []);
-  if (priv.length && ids.length) {
-    if (ids.length >= priv.length) ids.forEach((p, i) => owners[i % priv.length].push(p));
-    else priv.forEach((c, j) => owners[j].push(ids[j % ids.length]));
-  }
-  priv.forEach((c, j) => st.own[c.n0] = owners[j]);
+  priv.forEach((c, j) => st.own[c.n0] = ids.length ? [ids[j % ids.length]] : []);
   return { pub, priv };
 }
 async function writeClues() {
@@ -183,7 +182,7 @@ async function countVotes() {
     if (choice !== "none" && choice !== "scan" && !KS.has(st.live, +choice)) choice = "none";
     let scanned = 0;
     let scanIds = [];
-    if (choice === "scan") { const extra = KS.dealClues(st, R01, 2); extra.forEach(c => c.pub = 1); scanned = extra.length; scanIds = extra.map(c => c.n0); }
+    if (choice === "scan") { const extra = KS.dealClues(st, R01, { sys: 2, rep: 0 }); extra.forEach(c => c.pub = 1); scanned = extra.length; scanIds = extra.map(c => c.n0); }
     const r = st.round, ev = KS.endRound(st, choice === "none" || choice === "scan" ? null : +choice, R01);
     const pubEv = { r, del: ev.del ?? null, was: ev.del != null ? !!ev.was : null, spread: ev.spread ?? null };
     const result = { r, choice, tie: !!tie, tally: t, scanned, scanIds, ...pubEv };
@@ -255,7 +254,7 @@ async function delGame(gid) { S.delAsk = ""; try { await FB.updateDoc(kref(gid),
 
 // The network map: the programmes on a ring, with their links. Deleted ones show what they were.
 function netSvg(G, opts = {}) {
-  const W = 600, cx = 300, cy = 300, Rr = 230, pos = KS.PROGS.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / KS.N; return [cx + Rr * Math.cos(a), cy + Rr * Math.sin(a)]; });
+  const cx = 300, cy = 300, RX = 335, RY = 268, pos = KS.PROGS.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / KS.N; return [cx + RX * Math.cos(a), cy + RY * Math.sin(a)]; });
   const live = G.live ?? (1 << KS.N) - 1, links = G.links || [], del = {};
   (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e; });
   const hit = new Set(opts.reveal || []), just = G.phase === "result" && G.result ? G.result.del : null;
@@ -267,9 +266,9 @@ function netSvg(G, opts = {}) {
   const nodes = KS.PROGS.map(([k, em, nm], i) => {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ INFECTED" : "✔ CLEAN") : hit.has(i) ? "☠️ INFECTED" : "";
-    return `<g class="${cls}" transform="translate(${x},${y})"><rect x="-62" y="-40" width="124" height="${tag ? 92 : 80}" rx="12"/><text class="em" y="-6">${em}</text><text class="nm" y="22">${esc(nm)}</text>${tag ? `<text class="tag" y="42">${tag}</text>` : ""}</g>`;
+    return `<g class="${cls}" transform="translate(${x},${y})"><rect x="-84" y="-52" width="168" height="${tag ? 126 : 104}" rx="16"/><text class="em" y="-6">${em}</text><text class="nm" y="32">${esc(nm)}</text>${tag ? `<text class="tag" y="60">${tag}</text>` : ""}</g>`;
   }).join("");
-  return `<svg class="net" viewBox="-20 -20 640 650" role="img" aria-label="The network">${lines}${nodes}</svg>`;
+  return `<svg class="net" viewBox="-125 -32 850 690" role="img" aria-label="The network">${lines}${nodes}</svg>`;
 }
 const healthHtml = G => `<span class="health">${Array.from({ length: G.maxHealth || 3 }, (_, i) => `<i class="${i < (G.health ?? 3) ? "" : "gone"}"></i>`).join("")}</span>`;
 function stage() {
@@ -292,7 +291,7 @@ function stage() {
   if (ph === "result") {
     const r = G.result || {}, lv = KS.LEVELS[G.level];
     const what = r.choice === "none" ? `<div class="big">🤷 No decision</div><p class="lead">${r.tie ? "The vote was tied" : "Nobody voted"}, so nothing was deleted.</p>`
-      : r.choice === "scan" ? `<div class="big">🔍 Deep scan</div><p class="lead">Nothing deleted. ${r.scanned ? `${r.scanned} new scan result${r.scanned > 1 ? "s" : ""}:` : "The scan found nothing new."}</p><div class="round-clue">${(G.pub || []).filter(c => (r.scanIds || []).includes(c.n0)).map(c => clueHtml(c)).join("")}</div>`
+      : r.choice === "scan" ? `<div class="big">🔍 Deep scan</div><p class="lead">Nothing deleted. ${r.scanned ? `${r.scanned} new scan result${r.scanned > 1 ? "s" : ""}:` : "The scan found nothing new: the clues you already have are enough to work out what's infected."}</p><div class="round-clue">${(G.pub || []).filter(c => (r.scanIds || []).includes(c.n0)).map(c => clueHtml(c)).join("")}</div>`
       : `<div class="big pop">${r.was ? `☠️ ${esc(progName(r.del))} was <span class="rd">infected</span>!` : `😬 ${esc(progName(r.del))} was <span class="tl">clean</span>.`}</div>
          <p class="lead">${r.was ? "Deleted. One less infected programme in the network." : "A clean programme deleted by mistake: the system is damaged."}</p>`;
     const spread = r.spread === true ? `<p class="alert-line pop" style="animation-delay:1.2s">⚠️ The malware has spread to a programme linked to an infected one!</p>`
