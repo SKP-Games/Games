@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 308;</script>
-<script src="update.js?v=308"></script>
+<script>window.APP_V = 309;</script>
+<script src="update.js?v=309"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=308">
+<link rel="stylesheet" href="killswitch.css?v=309">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -25,9 +25,9 @@
 </head>
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=308"></script>
-<script src="killswitch-engine.js?v=308"></script>
-<script src="killswitch.js?v=308"></script>
+<script src="vendor/firebase.js?v=309"></script>
+<script src="killswitch-engine.js?v=309"></script>
+<script src="killswitch.js?v=309"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };

@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/ali-icon-64.png">
 <link rel="apple-touch-icon" href="img/ali-icon-180.png">
 <title>Alien Infiltrators: the screen</title>
-<script>window.APP_V = 308;</script>
-<script src="update.js?v=308"></script>
+<script>window.APP_V = 309;</script>
+<script src="update.js?v=309"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="aliens.css?v=308">
+<link rel="stylesheet" href="aliens.css?v=309">
 <style>
 /* The TV: the host's screen. It never knows who the aliens are until they're found out, or the game ends. */
 html { font-size: clamp(16px, 1.15vw, 28px); }
@@ -99,10 +99,10 @@ body.moving .back { opacity: 1; }
 <body>
 <a class="btn small back" href="aliens-home.html">← Back</a>
 <div class="tv console" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=308"></script>
-<script src="vendor/qrcode.js?v=308"></script>
-<script src="aliens.js?v=308"></script>
-<script src="music.js?v=308"></script>
+<script src="vendor/firebase.js?v=309"></script>
+<script src="vendor/qrcode.js?v=309"></script>
+<script src="aliens.js?v=309"></script>
+<script src="music.js?v=309"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -123,7 +123,7 @@ async function start() {
   if (!S.gid) return render();
   FB.onSnapshot(aref(S.gid), s => { const had = !!S.G, was = S.G && S.G.status; S.G = s.exists() ? s.data() : null;
     if (S.G && S.G.status === "running" && (was === "lobby" || was === "deal")) playIntro();
-    if (S.G && S.G.status === "lobby" && !S.introLoaded) { S.introLoaded = true; fetch("audio/aliens/intro.mp4?v=308").catch(() => {}); } if (S.G && S.G.deleteReq) S.G = null, S.err = "🗑️ This game has been deleted.";
+    if (S.G && S.G.status === "lobby" && !S.introLoaded) { S.introLoaded = true; fetch("audio/aliens/intro.mp4?v=309").catch(() => {}); } if (S.G && S.G.deleteReq) S.G = null, S.err = "🗑️ This game has been deleted.";
     else if (!S.G) S.err = had || S.err.startsWith("🗑️") ? "🗑️ This game has been deleted." : "There's no game with that code."; watch(); render(); }, () => { S.err = "Couldn't open the game."; render(); });
 }
 async function newGame(from) {
@@ -180,7 +180,7 @@ function render() {
 }
 // The status strip along the top: the name, what's happening now, and the game code
 function tvTop([ic, name, sub], G) {
-  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=308" alt="Alien Infiltrators" width="537" height="150">
+  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=309" alt="Alien Infiltrators" width="537" height="150">
     <div class="readout"><span class="ph-ic">${ic}</span><span class="ph-name">${esc(name)}<small>${esc(sub)}</small></span></div>
     ${G && G.code ? `<div class="readout code-box"><span class="ph-name"><small>Game code</small><span class="code">${esc(G.code)}</span></span></div>` : ""}</header>`;
 }
@@ -221,7 +221,7 @@ async function delGame(gid) {
 function startScreen() {
   loadHome();
   const mine = myGames().map(g => g.gid).find(gid => { const G = S.home[gid]; return G && !G.deleteReq && G.status !== "over"; }), list = homeList();
-  const intro = `<img src="img/ali-logo.webp?v=308" alt="Alien Infiltrators" width="760" height="760" style="width:${list ? "clamp(180px,20vw,400px)" : "clamp(240px,30vw,520px)"};height:auto;border-radius:24px">
+  const intro = `<img src="img/ali-logo.webp?v=309" alt="Alien Infiltrators" width="760" height="760" style="width:${list ? "clamp(180px,20vw,400px)" : "clamp(240px,30vw,520px)"};height:auto;border-radius:24px">
     <p class="lead">Put this screen where everyone can see it. Players join on their phones by scanning the code.</p>
     <div class="ctl"><button class="btn primary" data-act="new">🛸 Start a new game</button>${mine ? `<a class="btn" href="aliens-tv.html?g=${esc(mine)}${EMU ? "&emu=1" : ""}">Back to game ${esc(mine)}</a>` : ""}</div>
     ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
@@ -308,7 +308,7 @@ function verdictStage(x, k) {
     <div class="big" style="font-size:clamp(4rem,9vw,9rem)">❓</div><div class="lead pop" style="animation-delay:1.2s">Their side stays secret.<br>${leftLine(x.left)}</div>${tallyHtml(x)}</div>`;
   const s = SIDE[x.side] || SIDE.human;
   return `<div class="stage verdict-card"><div class="lead">${k === "vote" ? "The group has thrown out" : "In the night, the aliens took"}</div><div class="big pop">${esc(nameOf(G, x.out))}</div>
-    <img src="${s.img}?v=308" alt="${s.one}" width="700" height="700"><div class="big pop" style="animation-delay:1.2s">${k === "vote" ? "who was" : "They were"} ${x.side === "alien" ? `<span class="g">an alien!</span>` : "a human."}</div>
+    <img src="${s.img}?v=309" alt="${s.one}" width="700" height="700"><div class="big pop" style="animation-delay:1.2s">${k === "vote" ? "who was" : "They were"} ${x.side === "alien" ? `<span class="g">an alien!</span>` : "a human."}</div>
     ${k === "vote" ? tallyHtml(x) : ""}</div>`;
 }
 // 🌍 Mission mode: who every human agreed on (maybe two at once), whether the Medic saved them, and the mission clock
@@ -320,7 +320,7 @@ function missionVerdict(x) {
   if (!outs.length) return `<div class="stage">${saved || `<div class="big">⚖️ No agreement</div><p class="lead">The humans didn't all pick the same player. Nobody is thrown out today.</p>`}${x.left != null ? `<p class="lead">${leftLine(x.left)}</p>` : ""}${clock}</div>`;
   const card = (p, i) => { const sd = x.sides && x.sides[p], s = SIDE[sd];
     return `<figure class="pop" style="margin:0;display:grid;justify-items:center;gap:.4vw;animation-delay:${.4 + i * .8}s"><div class="big">${esc(nameOf(G, p))}</div>
-      ${s ? `<img src="${s.img}?v=308" alt="${s.one}" width="700" height="700" style="width:clamp(140px,${outs.length > 1 ? 15 : 20}vw,380px);height:auto"><div class="lead">${sd === "alien" ? `<b class="g">An alien!</b>` : "A human."}</div>`
+      ${s ? `<img src="${s.img}?v=309" alt="${s.one}" width="700" height="700" style="width:clamp(140px,${outs.length > 1 ? 15 : 20}vw,380px);height:auto"><div class="lead">${sd === "alien" ? `<b class="g">An alien!</b>` : "A human."}</div>`
         : `<div class="big" style="font-size:clamp(3rem,7vw,7rem)">❓</div><div class="lead">Their side stays secret.</div>`}</figure>`; };
   return `<div class="stage verdict-card">${saved}<div class="lead">Every human agreed. Thrown out:</div><div class="badges">${outs.map(card).join("")}</div>
     ${!x.sides && x.left != null ? `<p class="lead">${leftLine(x.left)}</p>` : ""}${clock}</div>`;
@@ -335,7 +335,7 @@ function overStage() {
   const lastLine = rv + (last && last.out ? `<p class="lead pop">${esc(nameOf(G, last.out))} was ${how}: ${last.side === "alien" ? `<b class="g">${hw ? "the last alien!" : "an alien"}</b>` : "a human."}</p>` : "");
   const missionLine = mv ? (mv.saved ? `<p class="lead pop">🛡️ Every human picked ${esc(nameOf(G, mv.saved))}, but the Medic protected them.</p>` : "")
     + ((mv.outs || []).length ? `<p class="lead pop">Thrown out: ${(mv.outs || []).map(p => `<b>${esc(nameOf(G, p))}</b> (${sides[p] === "alien" ? `<span class="g">an alien</span>` : "a human"})`).join(" and ")}.</p>` : `<p class="lead pop">On the last day, the humans couldn't all agree.</p>`) : "";
-  return `<div class="stage">${mv ? missionLine : lastLine}<div class="badges"><img src="img/ali-${hw ? "human" : "alien"}.webp?v=308" alt="" width="700" height="700" style="width:clamp(140px,14vw,300px);height:auto">${[["medic", "Medic"], ["engineer", "Engineer"], ["leader", "Alien Leader"]].filter(([k]) => G[k]).map(([k, w]) => `<figure><img src="${ROLE_IMG[k]}?v=308" alt="" width="700" height="700"><figcaption>${w}: ${esc(nameOf(G, G[k]))}</figcaption></figure>`).join("")}</div>
+  return `<div class="stage">${mv ? missionLine : lastLine}<div class="badges"><img src="img/ali-${hw ? "human" : "alien"}.webp?v=309" alt="" width="700" height="700" style="width:clamp(140px,14vw,300px);height:auto">${[["medic", "Medic"], ["engineer", "Engineer"], ["leader", "Alien Leader"]].filter(([k]) => G[k]).map(([k, w]) => `<figure><img src="${ROLE_IMG[k]}?v=309" alt="" width="700" height="700"><figcaption>${w}: ${esc(nameOf(G, G[k]))}</figcaption></figure>`).join("")}</div>
     <div class="big">${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</div>
     <p class="lead">${hw ? "Every alien has been found out." : G.why === "earth" ? "🌍 The ship reached Earth with aliens aboard. Earth is theirs." : "There are as many aliens as humans left. Earth is theirs."}</p>
     <div class="sides">${seatIds(G).map(p => `<span class="${sides[p] === "alien" ? "alien" : ""}">${sides[p] === "alien" ? (G.leader === p ? "👑" : "👽") : G.medic === p ? "💉" : G.engineer === p ? "🔧" : "🧑"} ${esc(nameOf(G, p))}${G.medic === p ? " (Medic)" : G.engineer === p ? " (Engineer)" : G.leader === p ? " (Leader)" : ""}</span>`).join("")}</div>
@@ -348,7 +348,7 @@ function side() {
   const seats = ids.map((p, i) => { const [x, y] = seatXY(i, n, n > 9 ? 40 : 38), o = (G.dead || {})[p], ch = run && ph === "task" && (G.chosen || []).includes(p);
     const sub = !run ? "" : o ? (o.side === "alien" ? "👽 alien" : o.how === "taken" ? "🛸 taken" : o.side ? "🧑 human" : "❓ out") : done.has(p) ? "✔" : ch ? "on task" : "";
     return `<div class="seat ${o ? `out ${o.side || ""}` : ""} ${ch ? "chosen" : ""} ${done.has(p) ? "done" : ""}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">${esc(nameOf(G, p))}${sub ? `<small>${sub}</small>` : ""}</div>`; }).join("");
-  return `<div class="table">${seats}<div class="mid"><img src="img/ali-icon-512.png?v=308" alt="" width="512" height="512" style="width:80%;height:auto;border-radius:50%;opacity:.9;box-shadow:0 0 30px rgba(63,242,200,.35)"></div></div>`;
+  return `<div class="table">${seats}<div class="mid"><img src="img/ali-icon-512.png?v=309" alt="" width="512" height="512" style="width:80%;height:auto;border-radius:50%;opacity:.9;box-shadow:0 0 30px rgba(63,242,200,.35)"></div></div>`;
 }
 // The host arranges the seats to match the room (clockwise from the top), before starting
 function seatsCard() {
@@ -390,7 +390,7 @@ function playIntro() {
   try { if (sessionStorage.getItem("ali-intro-" + S.gid)) return; sessionStorage.setItem("ali-intro-" + S.gid, "1"); } catch (e) {}
   S.intro = true; if (music) musicNow();
   const box = document.createElement("div"); box.id = "intro"; box.className = "intro";
-  box.innerHTML = `<video src="audio/aliens/intro.mp4?v=308" playsinline preload="auto"></video><button class="btn small intro-skip" type="button">Skip ⏭</button>`;
+  box.innerHTML = `<video src="audio/aliens/intro.mp4?v=309" playsinline preload="auto"></video><button class="btn small intro-skip" type="button">Skip ⏭</button>`;
   document.body.appendChild(box);
   const v = box.querySelector("video"); let done = false;
   const end = () => { if (done) return; done = true; S.intro = false; box.classList.add("out"); setTimeout(() => box.remove(), 600); render(); };
@@ -406,7 +406,7 @@ const TRACKS = { lobby: ["lobby", "Observing The Star"], role: ["role", "Orbital
   vote: ["vote", "Net Infiltration"], night: ["night", "Derelict Spaceship"], "humans-win": ["humans-win", "The Call For Unity"], "aliens-win": ["aliens-win", "Corrupted Minds"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/aliens/", tracks: TRACKS, store: "ali", side: "right", accent: "#3ff2c8", once: ["humans-win", "aliens-win"], v: 308 });
+  music = music || gameMusic({ dir: "audio/aliens/", tracks: TRACKS, store: "ali", side: "right", accent: "#3ff2c8", once: ["humans-win", "aliens-win"], v: 309 });
   const G = S.G;
   const key = !G || G.status === "lobby" || G.status === "deal" ? "lobby" : G.status === "over" ? (G.winner === "humans" ? "humans-win" : "aliens-win")
     : { role: "role", pick: "day", task: "day", show: "talk", vote: "vote", verdict: "vote", night: "night", dawn: "night" }[G.phase] || "lobby";
