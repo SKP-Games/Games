@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 313;</script>
-<script src="update.js?v=313"></script>
+<script>window.APP_V = 314;</script>
+<script src="update.js?v=314"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=313">
+<link rel="stylesheet" href="killswitch.css?v=314">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -118,11 +118,11 @@ body { font-size: 1rem; overflow: hidden; }
 <body>
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
-<script src="vendor/firebase.js?v=313"></script>
-<script src="vendor/qrcode.js?v=313"></script>
-<script src="killswitch-engine.js?v=313"></script>
-<script src="killswitch.js?v=313"></script>
-<script src="music.js?v=313"></script>
+<script src="vendor/firebase.js?v=314"></script>
+<script src="vendor/qrcode.js?v=314"></script>
+<script src="killswitch-engine.js?v=314"></script>
+<script src="killswitch.js?v=314"></script>
+<script src="music.js?v=314"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -262,7 +262,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 313 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 314 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -294,7 +294,7 @@ function alerts(G) {
     if (AL.d != null && d !== AL.d) {
       const down = d < AL.d;
       flash(`flash defcon d${d}`, `<small>${down ? "⚠️ ALERT LEVEL RAISED" : "ALERT LEVEL LOWERED"}</small><b class="fl-word">DEFCON</b><span class="fl-num">${d}</span>
-        <p>${down ? `A clean system was shut down by mistake. The base's defences are weaker.${d === 2 ? " <b>One more mistake and the missile launches.</b>" : ""}` : "The base is safer."}</p>`, 5200, 1800, down ? () => siren(3) : null);
+        <p>${down ? `A clean system was shut down by mistake. The base's defences are weaker.${d === 2 ? " <b>One more mistake and the missile launches.</b>" : ""}` : "The base is safer."}</p>`, 5200, 1800, down ? () => siren(1) : null);
     }
     AL.d = d;
   } else if (G.status === "over") {
@@ -304,7 +304,7 @@ function alerts(G) {
       flash(`flash final ${o.win ? "won" : "lost"}`, o.win
         ? `<small>DEFCON 5 · ALL CLEAR</small><b class="fl-head">🛡️ LAUNCH ABORTED</b><p>Every rogue system has been shut down. The base is secure. Well done, team!</p><button class="btn" data-act="flash-off">📋 See what happened</button>`
         : `<small>DEFCON 1 · LAUNCH CONTROL SEIZED</small><b class="fl-head">🚀 MISSILE LAUNCHED</b><p>${o.why === "crash" ? "Too many of the base's own systems were shut down." : "The rogue systems took over the base."} The malware has launched the missile.</p><button class="btn" data-act="flash-off">📋 See what happened</button>`,
-        15000, AL.d == null ? 0 : 1200, !o.win && AL.d != null ? () => siren(5) : null);
+        15000, AL.d == null ? 0 : 1200, !o.win && AL.d != null ? () => siren(2) : null);
     }
   } else AL.d = null;
 }
@@ -363,7 +363,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=313" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=314" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;

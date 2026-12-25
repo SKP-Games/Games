@@ -62,10 +62,10 @@ function clueHtml(c, opts = {}) {
 }
 // Text for the phone's voice: without the emoji (which it would read out as their names)
 const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=313" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=313" alt="Kill Switch" width="600" height="292"></span>`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=314" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=314" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=313" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=313" alt="Kill Switch" width="760" height="766">`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=314" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=314" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
 
 // ---------- The alarm siren, for when the alert level goes up (made by the browser itself: no sound file) ----------
@@ -74,14 +74,29 @@ function sirenUnlock() {
   try { sirenCtx = sirenCtx || new (window.AudioContext || window.webkitAudioContext)(); if (sirenCtx.state === "suspended") sirenCtx.resume(); } catch (e) {}
 }
 ["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, sirenUnlock, { passive: true }));
-function siren(cycles = 3, vol = .22) {
+// An air raid siren: a slow wail that winds up, holds, and winds down. `wails` is how many times it rises and falls.
+function siren(wails = 1, vol = .22) {
   try {
     sirenUnlock(); const c = sirenCtx; if (!c) return;
-    const t0 = c.currentTime + .05, step = .32, end = t0 + cycles * step * 2;
-    const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
-    o.type = "sawtooth"; f.type = "lowpass"; f.frequency.value = 1800;
-    for (let i = 0; i < cycles * 2; i++) { o.frequency.setValueAtTime(i % 2 ? 620 : 880, t0 + i * step); o.frequency.linearRampToValueAtTime(i % 2 ? 700 : 820, t0 + (i + 1) * step - .02); }
-    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .04); g.gain.setValueAtTime(vol, end - .15); g.gain.linearRampToValueAtTime(0, end);
-    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t0); o.stop(end + .05);
+    const t0 = c.currentTime + .05, up = 1.3, hold = .9, down = 1.6, one = up + hold + down, end = t0 + wails * one;
+    const out = c.createGain(), f = c.createBiquadFilter();
+    f.type = "lowpass"; f.frequency.value = 2200; f.Q.value = .7;
+    out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(vol, t0 + .5); out.gain.setValueAtTime(vol, end - 1); out.gain.linearRampToValueAtTime(0, end);
+    // The rotor's flutter: a fast, slight wobble in loudness
+    const wob = c.createOscillator(), wobG = c.createGain(), amp = c.createGain();
+    wob.frequency.value = 9; wobG.gain.value = .12; amp.gain.value = .88; wob.connect(wobG); wobG.connect(amp.gain);
+    // Two horns a fifth apart (as real sirens have), swept together
+    [[1, "sawtooth", .5], [1.5, "triangle", .6]].forEach(([ratio, type, g0]) => {
+      const o = c.createOscillator(), g = c.createGain(); o.type = type; g.gain.value = g0;
+      for (let w = 0; w < wails; w++) {
+        const a = t0 + w * one;
+        o.frequency.setValueAtTime(180 * ratio, a);
+        o.frequency.exponentialRampToValueAtTime(520 * ratio, a + up);
+        o.frequency.setValueAtTime(520 * ratio, a + up + hold);
+        o.frequency.exponentialRampToValueAtTime(170 * ratio, a + one);
+      }
+      o.connect(g); g.connect(amp); o.start(t0); o.stop(end + .05);
+    });
+    amp.connect(f); f.connect(out); out.connect(c.destination); wob.start(t0); wob.stop(end + .05);
   } catch (e) {}
 }
