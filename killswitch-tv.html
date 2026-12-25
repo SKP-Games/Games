@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 309;</script>
-<script src="update.js?v=309"></script>
+<script>window.APP_V = 310;</script>
+<script src="update.js?v=310"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=309">
+<link rel="stylesheet" href="killswitch.css?v=310">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -39,6 +39,11 @@ body { font-size: 1rem; overflow: hidden; }
 .huge.low { color: var(--red); text-shadow: 0 0 28px #e3262f80; }
 .qr { background: #fff; border-radius: 1vw; padding: 1vw; line-height: 0; box-shadow: 0 0 0 4px #20262c, 0 0 30px #9cb65a40; }
 .qr svg { width: clamp(180px, 18vw, 400px); height: auto; }
+.team-panel { width: 100%; max-width: 70vw; background: #0b0e10; border: 2px solid #363d27; border-radius: 1vw; padding: 1vw 1.4vw 1.3vw; }
+.team-panel .plabel { display: flex; align-items: center; justify-content: center; gap: .6em; margin: 0 0 .7em; }
+.tcount { background: var(--teal); color: #10140a; border-radius: 99px; padding: .05em .7em; font-size: 1.3em; }
+.team-names { display: flex; flex-wrap: wrap; justify-content: center; gap: .8vw; }
+.tname { font: 700 2vw "Russo One", sans-serif; letter-spacing: .02em; background: #1a2112; border: 2px solid var(--teal); color: #eef1f4; border-radius: .6vw; padding: .35vw 1.1vw; }
 .lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2.4vw; align-items: center; text-align: left; }
 .big-logo.tv { width: min(40vh, 32vw); height: auto; }
 /* The network */
@@ -91,11 +96,11 @@ body { font-size: 1rem; overflow: hidden; }
 </head>
 <body>
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=309"></script>
-<script src="vendor/qrcode.js?v=309"></script>
-<script src="killswitch-engine.js?v=309"></script>
-<script src="killswitch.js?v=309"></script>
-<script src="music.js?v=309"></script>
+<script src="vendor/firebase.js?v=310"></script>
+<script src="vendor/qrcode.js?v=310"></script>
+<script src="killswitch-engine.js?v=310"></script>
+<script src="killswitch.js?v=310"></script>
+<script src="music.js?v=310"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -235,7 +240,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 309 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 310 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -304,7 +309,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ INFECTED" : "✔ CLEAN") : hit.has(i) ? "☠️ INFECTED" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=309" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=310" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
@@ -317,7 +322,10 @@ function stage() {
   const G = S.G, ph = G.phase, k = (G.seats || []).length;
   if (G.status === "lobby") return `<div class="stage"><div class="lobby-grid"><div class="qr">${qrSvg(joinUrl(G.code), 8)}</div>
     <div><div class="big">Scan to join the team</div><p class="lead">or open <b>${esc(joinUrl("").replace(/\?.*$/, "").replace(/^https?:\/\//, ""))}</b> and type <b class="tl mono">${esc(G.code)}</b></p>
-      <p class="lead">${k} on the team${k ? `: ${esc(listJoin(G.seats.map(s => s.name)))}` : ""}.</p>${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>
+      ${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>
+    <div class="team-panel"><h3 class="plabel">On the team <b class="tcount">${k}</b></h3>
+      ${k ? `<div class="team-names">${G.seats.map((s, i) => `<span class="tname">🪖 ${esc(s.name)}</span>`).join("")}</div>`
+        : `<p class="hint">Nobody yet. Scan the code to join.</p>`}</div>
     <p class="lead">${RULES_SHORT}</p><p class="hint">Each phone gets its own report from one of the base's systems. Read yours out: the team can only work it out together.</p></div>`;
   if (G.status === "over") return overStage();
   const pubNow = (G.pub || []).filter(c => c.r === G.round && c.pub);

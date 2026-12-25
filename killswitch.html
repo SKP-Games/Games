@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 309;</script>
-<script src="update.js?v=309"></script>
+<script>window.APP_V = 310;</script>
+<script src="update.js?v=310"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=309">
+<link rel="stylesheet" href="killswitch.css?v=310">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -25,9 +25,9 @@
 </head>
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=309"></script>
-<script src="killswitch-engine.js?v=309"></script>
-<script src="killswitch.js?v=309"></script>
+<script src="vendor/firebase.js?v=310"></script>
+<script src="killswitch-engine.js?v=310"></script>
+<script src="killswitch.js?v=310"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -129,7 +129,7 @@ function readBtns(now) {
     <label class="hint auto"><input type="checkbox" data-act="auto-read" ${autoRead() ? "checked" : ""}> Read new clues out automatically</label></div>`;
 }
 // My own notes, as a logic table: a row for each system, and a column each for infected, clean and unsure. They're saved on this phone only.
-const NOTES = [["x", "☠️", "Infected"], ["c", "✔", "Clean"], ["u", "?", "Unsure"]];
+const NOTES = [["x", "☠️", "Infected"], ["c", "✔", "Clean"], ["p", "⚠️", "Possible"], ["u", "?", "Unsure"]];
 const notesKey = () => `ks-notes-${S.gid}-${S.pid}`;
 function notes() { try { return JSON.parse(LS.get(notesKey()) || "{}") || {}; } catch (e) { return {}; } }
 function logicGrid() {
@@ -137,12 +137,12 @@ function logicGrid() {
   (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e.was ? "x" : "c"; });
   const row = i => {
     const name = `<th scope="row"><span class="lg-sys">${sysImg(i)}<span>${esc(KS.PROGS[i][2])}</span></span></th>`;
-    if (del[i]) return `<tr class="gone ${del[i]}">${name}<td colspan="3" class="lg-del">${del[i] === "x" ? "☠️ Deleted: it was infected" : "😬 Deleted: it was clean"}</td></tr>`;
+    if (del[i]) return `<tr class="gone ${del[i]}">${name}<td colspan="4" class="lg-del">${del[i] === "x" ? "☠️ Deleted: it was infected" : "😬 Deleted: it was clean"}</td></tr>`;
     const v = me[i] || "u";
     return `<tr>${name}${NOTES.map(([k, ic, t]) => `<td><button class="lg-pick ${k}" data-act="note" data-i="${i}" data-v="${k}" aria-pressed="${v === k}" aria-label="${esc(KS.PROGS[i][2])}: ${t}">${v === k ? ic : ""}</button></td>`).join("")}</tr>`;
   };
   return `<section class="card" id="grid"><h2>🧩 Logic grid</h2>
-    <p class="hint">Listen to everyone's clues, and tick what you think each system is. Only you can see this.</p>
+    <p class="hint">Listen to everyone's clues, and tick what you think each system is (⚠️ possible: it might be infected). Only you can see this.</p>
     <table class="lg"><thead><tr><th></th>${NOTES.map(([k, ic, t]) => `<th class="${k}">${ic}<br>${t}</th>`).join("")}</tr></thead>
     <tbody>${Array.from({ length: n }, (_, i) => row(i)).join("")}</tbody></table>
     <div class="row" style="margin-top:10px"><button class="btn small" data-act="note-clear">Clear my grid</button></div></section>`;
