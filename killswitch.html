@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 305;</script>
-<script src="update.js?v=305"></script>
+<script>window.APP_V = 306;</script>
+<script src="update.js?v=306"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=305">
+<link rel="stylesheet" href="killswitch.css?v=306">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -25,12 +25,12 @@
 </head>
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=305"></script>
-<script src="killswitch-engine.js?v=305"></script>
-<script src="killswitch.js?v=305"></script>
+<script src="vendor/firebase.js?v=306"></script>
+<script src="killswitch-engine.js?v=306"></script>
+<script src="killswitch.js?v=306"></script>
 <script>
 const Q = new URLSearchParams(location.search);
-const S = { gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
+const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
 
 async function start() {
   try { await fbStart(); } catch (e) { $("app").innerHTML = `<p class="bad">Couldn't connect. Check the internet and reload.</p>`; return; }
@@ -47,8 +47,11 @@ function open(gid) {
     render();
   }, () => { S.err = "Couldn't open the game."; render(); }));
 }
+let readRound = 0;
 function watchMine() {
-  S.subs.push(FB.onSnapshot(kref(S.gid, "clues", S.pid), s => { S.clues = s.exists() ? (s.data().list || []) : []; render(); }, () => {}));
+  S.subs.push(FB.onSnapshot(kref(S.gid, "clues", S.pid), s => { S.clues = s.exists() ? (s.data().list || []) : []; render();
+    const G = S.G, now = G ? S.clues.filter(c => c.r === G.round) : [];
+    if (autoRead() && now.length && G.phase === "talk" && readRound !== G.round) { readRound = G.round; speak("Your clue. " + clueSpeech(now)); } }, () => {}));
   S.subs.push(FB.onSnapshot(kref(S.gid, "votes", S.pid), s => { S.vote = s.exists() ? s.data() : null; render(); }, () => {}));
 }
 async function join() {
@@ -90,7 +93,7 @@ function view() {
   if (G.status === "over") return bar() + overCard() + myClues(true);
   const ph = G.phase, now = S.clues.filter(c => c.r === G.round);
   if (ph === "talk") return bar() + `<section class="card alert myclue"><h2>🔍 Your clue${now.length > 1 ? "s" : ""}: round ${G.round}</h2>
-      ${now.length ? `<div class="clues">${now.map(c => clueHtml(c)).join("")}</div><p class="say"><b>📣 Read ${now.length > 1 ? "them" : "it"} out loud to the team.</b></p>`
+      ${now.length ? `<div class="clues">${now.map(c => clueHtml(c, { say: 1 })).join("")}</div>${readBtns(now)}<p class="say"><b>📣 Read ${now.length > 1 ? "them" : "it"} out loud to the team.</b></p>`
         : `<p>No clue for you this round${S.clues.length ? "" : " (you'll get one from the next round)"}. Listen to the others, and help work it out.</p>`}
       <p class="hint">${RULES_SHORT}</p></section>${myClues()}`;
   if (ph === "vote") {
@@ -104,14 +107,58 @@ function view() {
     const r = G.result || {};
     return bar() + `<section class="card ${r.was ? "alert" : r.del != null ? "danger" : ""}"><h2>⚡ Look at the TV</h2><p class="say">${r.choice === "none" ? "No decision this round." : r.choice === "scan" ? "🔍 A deep scan: the new results are on the TV."
       : r.was ? `☠️ ${esc(progName(r.del))} was infected. Deleted!` : `😬 ${esc(progName(r.del))} was clean.`}</p>
-      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Everyone's clues from this round are now in the log on the TV.</p></section>${myClues()}`;
+      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Everyone's clues from this round are now in your 📋 Clue log.</p></section>${myClues()}`;
   }
   return bar();
 }
-function myClues(all) {
-  const G = S.G, old = S.clues.filter(c => all || c.r < G.round).sort((a, b) => b.r - a.r);
-  return old.length ? `<details class="card"><summary><b>📋 My earlier clues</b></summary><div class="clues" style="margin-top:8px">${old.map(c => clueHtml(c, { r: true })).join("")}</div></details>` : "";
+// Every clue so far: the TV's scans, everyone's clues from finished rounds (the game shares them), and my own; round by round, with what happened
+// Reading out loud, with the phone's own voice (for anyone who finds reading hard)
+const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+function speak(t) {
+  if (!canSpeak || !t) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t), v = speechSynthesis.getVoices().find(v => /^en(-|_)GB/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
+  if (v) u.voice = v; u.lang = v ? v.lang : "en-GB"; u.rate = .92;
+  speechSynthesis.speak(u);
 }
+const clueSpeech = list => list.map(c => { const s = KS.say(c); return speakable(`${s.who}: ${s.text}`); }).join(". ");
+const autoRead = () => LS.get("ks-read") === "on";
+function readBtns(now) {
+  if (!canSpeak) return "";
+  return `<div class="row read-row"><button class="btn primary" data-act="say" data-t="${esc(clueSpeech(now))}">🔊 Read my clue${now.length > 1 ? "s" : ""} to me</button>
+    <label class="hint auto"><input type="checkbox" data-act="auto-read" ${autoRead() ? "checked" : ""}> Read new clues out automatically</label></div>`;
+}
+function clueLog(open) {
+  const G = S.G, seen = new Set(), all = [];
+  for (const c of [...(G.pub || []), ...S.clues.map(c => ({ ...c, mine: 1 }))]) { if (seen.has(c.n0)) continue; seen.add(c.n0); all.push(c); }
+  if (!all.length && !(G.ev || []).length) return "";
+  const rounds = [...new Set([...all.map(c => c.r), ...(G.ev || []).map(e => e.r)])].sort((a, b) => b - a);
+  const evLine = r => { const e = (G.ev || []).find(x => x.r === r); if (!e) return "";
+    const bits = [e.del != null ? (e.was ? `☠️ ${esc(progName(e.del))} deleted: infected` : `😬 ${esc(progName(e.del))} deleted: clean`) : "No system deleted"];
+    if (e.spread === true) bits.push("⚠️ then the malware spread"); else if (e.spread === false) bits.push("🛡️ it couldn't spread");
+    return `<p class="ev">${bits.join(" · ")}</p>`; };
+  return `<details class="card" id="log"${S.open.log ?? open ? " open" : ""}><summary><b>📋 Clue log</b> <small class="hint">every clue so far</small></summary>
+    ${rounds.map(r => `<h4 class="rh">ROUND ${r}</h4>${evLine(r)}<div class="clues">${all.filter(c => c.r === r).sort((a, b) => (a.src != null) - (b.src != null) || a.n0 - b.n0)
+      .map(c => clueHtml(c, { say: 1, mine: c.mine, by: (c.by || []).length ? listJoin(c.by) : "" })).join("")}</div>`).join("")}</details>`;
+}
+// My own notes: tap a system to mark it infected, clean or unsure. They're saved on this phone only.
+const NOTE = ["u", "x", "c"], NOTE_TXT = { u: "?", x: "☠️ INFECTED", c: "✔ CLEAN" };
+const notesKey = () => `ks-notes-${S.gid}-${S.pid}`;
+function notes() { try { return JSON.parse(LS.get(notesKey()) || "{}") || {}; } catch (e) { return {}; } }
+function logicGrid() {
+  const G = S.G, n = G.n || 10, me = notes(), del = {};
+  (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e.was ? "x" : "c"; });
+  const cell = i => {
+    if (del[i]) return `<div class="lg-cell gone ${del[i]}" title="${esc(KS.PROGS[i][2])}">${sysImg(i)}<span class="lg-tag">${del[i] === "x" ? "☠️ DELETED" : "✔ DELETED"}</span></div>`;
+    const v = me[i] || "u";
+    return `<button class="lg-cell ${v}" data-act="note" data-i="${i}" aria-label="${esc(KS.PROGS[i][2])}: ${v === "x" ? "infected" : v === "c" ? "clean" : "unsure"}">${sysImg(i)}<span class="lg-tag">${NOTE_TXT[v]}</span></button>`;
+  };
+  return `<details class="card" id="grid"${S.open.grid ?? true ? " open" : ""}><summary><b>🧩 Logic grid</b> <small class="hint">your own notes</small></summary>
+    <p class="hint">Tap a system to mark it: ☠️ infected, then ✔ clean, then back to ? unsure. Only you can see this.</p>
+    <div class="lg">${Array.from({ length: n }, (_, i) => cell(i)).join("")}</div>
+    <div class="row" style="margin-top:8px"><button class="btn small" data-act="note-clear">Clear my notes</button></div></details>`;
+}
+const myClues = all => logicGrid() + clueLog(all);
 function overCard() {
   const G = S.G, o = G.over || {};
   return `<section class="card ${o.win ? "alert" : "danger"}" style="text-align:center"><h2 style="font-size:1.5rem">${o.win ? "🛡️ Launch aborted!" : "🚀 Missile launched"}</h2>
@@ -131,7 +178,13 @@ document.addEventListener("click", e => {
   if (a === "code") { const c = ($("code").value || "").trim().toUpperCase(); if (c) { history.replaceState(null, "", `?g=${c}${EMU ? "&emu=1" : ""}`); open(c); } }
   if (a === "join") join();
   if (a === "vote") vote(b.dataset.v);
+  if (a === "say") speak(b.dataset.t);
+  if (a === "auto-read") { LS.set("ks-read", b.checked ? "on" : "off"); if (b.checked) speak("Okay. I'll read each new clue out loud."); }
+  if (a === "note") { const m = notes(), i = b.dataset.i; m[i] = NOTE[(NOTE.indexOf(m[i] || "u") + 1) % 3]; if (m[i] === "u") delete m[i]; LS.set(notesKey(), JSON.stringify(m)); lastHtml = ""; render(); }
+  if (a === "note-clear") { if (confirm("Clear all your notes?")) { LS.set(notesKey(), "{}"); lastHtml = ""; render(); } }
 });
+// keep the open sections open when the screen updates
+document.addEventListener("toggle", e => { if (e.target.id) S.open[e.target.id] = e.target.open; }, true);
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "name") join(); if (e.key === "Enter" && e.target.id === "code") document.querySelector('[data-act="code"]').click(); });
 start();
 </script>

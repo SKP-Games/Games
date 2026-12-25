@@ -49,6 +49,20 @@ input { font: inherit; color: var(--fg); background: #0b0d0f; border: 1px solid 
 .badge-btn:active { transform: scale(.96); }
 .badge-btn[aria-pressed="true"] { border-color: var(--red); box-shadow: 0 0 16px #e3262f90; }
 .sys-img { width: 100%; height: auto; display: block; }
+.lg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.lg-cell { position: relative; background: none; border: 3px solid #3a4148; border-radius: 12px; padding: 1px; line-height: 0; cursor: pointer; }
+.lg-cell .sys-img { border-radius: 9px; }
+.lg-tag { position: absolute; left: 4px; right: 4px; top: 50%; transform: translateY(-50%); line-height: 1.25; font: 700 11px "IBM Plex Mono", monospace; padding: 3px 0; border-radius: 6px; background: #0b0d0fd9; color: var(--muted); }
+.lg-cell.u .lg-tag { left: auto; right: 4px; top: 6px; transform: none; width: 22px; font-size: 13px; }
+.lg-cell.x { border-color: var(--red); box-shadow: 0 0 10px #e3262f80; } .lg-cell.x .lg-tag { color: #ff8a8e; }
+.lg-cell.c { border-color: var(--teal); } .lg-cell.c .lg-tag { color: var(--teal); }
+.lg-cell.gone { cursor: default; opacity: .55; border-style: dashed; } .lg-cell.gone .sys-img { filter: grayscale(1); }
+.clue { position: relative; } .say-btn { float: right; margin: -2px -4px 0 8px; background: #1b2025; border: 1px solid #3a4148; color: var(--fg); border-radius: 50%; width: 38px; height: 38px; font-size: 18px; cursor: pointer; }
+.say-btn:active { background: #2a3138; }
+.read-row { margin: 10px 0 4px; display: grid; gap: 8px; justify-items: start; } .read-row .auto { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.read-row .auto input { width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; accent-color: var(--teal); flex: none; }
+.rh { margin: .8em 0 .2em; font: 500 .8rem "IBM Plex Mono", monospace; letter-spacing: .1em; color: var(--muted); }
+.ev { margin: .1em 0 .4em; font-size: .9rem; }
 .sys-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: .3em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--edge); background: #0c0f12; font-size: .9rem; }
 .chip.clean { border-color: var(--teal); color: var(--teal); } .chip.inf { border-color: var(--red); color: var(--red); }

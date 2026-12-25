@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 305;</script>
-<script src="update.js?v=305"></script>
+<script>window.APP_V = 306;</script>
+<script src="update.js?v=306"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=305">
+<link rel="stylesheet" href="killswitch.css?v=306">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -58,6 +58,12 @@ body { font-size: 1rem; overflow: hidden; }
 .round-clue .clue .what { font-size: 1.35em; }
 .log .clue .what { font-size: .95em; } .log .clue { padding: 6px 10px; }
 .log h4 { margin: .6em 0 .3em; font-family: "IBM Plex Mono", monospace; font-size: .8em; color: var(--muted); letter-spacing: .1em; font-weight: 500; }
+.defcon-big { display: grid; justify-items: center; text-align: center; padding: .4em .6em .7em; border-radius: .8em; border: 2px solid currentColor; background: #0a0c0e; margin-bottom: .6em; }
+.defcon-big small { font-family: "IBM Plex Mono", monospace; letter-spacing: .25em; color: var(--muted); font-size: .8em; }
+.defcon-big b { font-family: "Russo One", sans-serif; font-weight: 400; font-size: 2.2em; letter-spacing: .12em; line-height: 1.1; }
+.defcon-big .num { font-family: "Russo One", sans-serif; font-size: 8em; line-height: .95; text-shadow: 0 0 40px currentColor; }
+.defcon-big.d5 { color: var(--ok); } .defcon-big.d4 { color: #c9d69c; } .defcon-big.d3 { color: #ffc24a; } .defcon-big.d2 { color: #ff7a3d; } .defcon-big.d2 .num { animation: blink 1.2s steps(2) infinite; }
+.defcon-big.d1 { color: #fff; background: var(--red); border-color: var(--red); }
 .statbox { display: grid; gap: .4em; } .statbox div { display: flex; justify-content: space-between; gap: 1em; align-items: center; }
 .alert-line { font-size: 1.25em; padding: .6em 1em; border-radius: .6em; border: 1px solid var(--red); background: #2a0d10; color: #ffb3b6; }
 .pop { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1) both; } @keyframes pop { from { transform: scale(.6); opacity: 0; } }
@@ -81,11 +87,11 @@ body { font-size: 1rem; overflow: hidden; }
 </head>
 <body>
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=305"></script>
-<script src="vendor/qrcode.js?v=305"></script>
-<script src="killswitch-engine.js?v=305"></script>
-<script src="killswitch.js?v=305"></script>
-<script src="music.js?v=305"></script>
+<script src="vendor/firebase.js?v=306"></script>
+<script src="vendor/qrcode.js?v=306"></script>
+<script src="killswitch-engine.js?v=306"></script>
+<script src="killswitch.js?v=306"></script>
+<script src="music.js?v=306"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -225,7 +231,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 305 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 306 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -243,7 +249,7 @@ function render() {
   const sub = G.status === "running" ? `Round ${G.round} · ${lv.name}` : G.status === "over" ? "The end" : "Getting ready";
   app.className = "tv" + (wide ? " wide" : "");
   app.innerHTML = topBar([p[0], key === "talk" ? `Round ${G.round}: the clues are in` : p[1], sub], G) + `<main class="main panel${G.status === "over" && !(G.over || {}).win ? " launching" : ""}"><h3 class="plabel">Main screen</h3>${stage()}</main>`
-    + `<aside class="side panel"><h3 class="plabel">Network status</h3>${status()}</aside>`
+    + `<aside class="side panel"><h3 class="plabel">Base status</h3>${status()}</aside>`
     + `<footer class="ctl panel">${isHost() ? controls() : `<span class="hint">Viewing only: the host's screen runs the game.</span>`}</footer>`;
   tick();
 }
@@ -294,7 +300,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ INFECTED" : "✔ CLEAN") : hit.has(i) ? "☠️ INFECTED" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=305" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=306" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
@@ -331,7 +337,7 @@ function stage() {
     const t = r.tally || {};
     return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="stage">${what}${spread}
       ${Object.keys(t).length ? `<div class="tally">${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="chip">${o === "scan" ? "🔍 Scan" : esc(progName(+o))}: ${n}</span>`).join("")}</div>` : ""}
-      <p class="hint">Everyone's clues from this round are now in the log on the right.</p></div></div>`;
+      <p class="hint">📱 Everyone's clues from this round are now in the 📋 Clue log on your phones.</p></div></div>`;
   }
   return "";
 }
@@ -348,12 +354,12 @@ function overStage() {
       <div>Rounds: ${G.round} · Mistakes: ${(G.maxHealth || 3) - (G.health ?? 3)}</div></div></div></div>`;
 }
 function status() {
-  const G = S.G, lv = KS.LEVELS[G.level] || KS.LEVELS.normal, pub = (G.pub || []).slice().sort((a, b) => b.r - a.r || a.n0 - b.n0);
-  const rounds = [...new Set(pub.map(c => c.r))];
-  return `<div class="statbox"><div><span>Alert level</span><b class="defcon d${defcon(G)}">DEFCON ${defcon(G)}</b></div><div><span>Base defences</span>${healthHtml(G)}</div><div><span>Level</span><b>${esc(lv.name)}</b></div>
+  const G = S.G, lv = KS.LEVELS[G.level] || KS.LEVELS.normal, d = defcon(G);
+  return `<div class="defcon-big d${d}"><small>ALERT LEVEL</small><b>DEFCON</b><span class="num">${d}</span></div>
+    <div class="statbox"><div><span>Base defences</span>${healthHtml(G)}</div><div><span>Level</span><b>${esc(lv.name)}</b></div>
     <div><span>The malware spreads</span><b>${G.phase === "result" && G.round % lv.every === 0 ? `after round ${G.round + lv.every}` : G.round % lv.every === 0 ? "this round" : `after round ${spreadNext(G)}`}</b></div>
     <div><span>Systems deleted</span><b>${(G.ev || []).filter(e => e.del != null).length}</b></div></div>
-    <h3 class="plabel" style="margin-top:.6em">Clue log</h3><div class="log">${rounds.map(r => `<h4>ROUND ${r}</h4><div class="clues">${pub.filter(c => c.r === r).map(c => clueHtml(c, { by: c.by && c.by.length ? listJoin(c.by) : "" })).join("")}</div>`).join("") || `<p class="hint">No clues yet.</p>`}</div>`;
+    <p class="hint">📱 Every clue so far is in the 📋 Clue log on your phones.</p>`;
 }
 function controls() {
   const G = S.G, ph = G.phase, n = (G.seats || []).length, m = minsOf(G);
