@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 308;</script>
-<script src="update.js?v=308"></script>
+<script>window.APP_V = 309;</script>
+<script src="update.js?v=309"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=308">
+<link rel="stylesheet" href="killswitch.css?v=309">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -56,7 +56,11 @@ body { font-size: 1rem; overflow: hidden; }
 .net .node .tag { font-family: "IBM Plex Mono", monospace; font-weight: 700; text-anchor: middle; } .net .node.was .tag, .net .node.hit .tag { fill: #ff6b70; } .net .node.clean .tag { fill: var(--teal); }
 .round-clue { width: 100%; text-align: left; display: grid; gap: .8em; }
 .round-clue .clue .what { font-size: 1.35em; }
-.log .clue .what { font-size: .95em; } .log .clue { padding: 6px 10px; }
+/* the security scan: big, so the whole room can read it */
+.round-clue .clue.sys { border-left-width: .55vw; border: 2px solid #9cb65a66; border-left: .55vw solid var(--teal); border-radius: .5vw; padding: 1vw 1.4vw; background: #11160c; box-shadow: 0 0 2vw #9cb65a26; }
+.round-clue .clue.sys .who { font-size: 1.5vw; letter-spacing: .04em; }
+.round-clue .clue.sys .what { font-size: 2.7vw; line-height: 1.2; font-weight: 700; }
+.round-clue.many .clue.sys .what { font-size: 2.1vw; }
 .log h4 { margin: .6em 0 .3em; font-family: "IBM Plex Mono", monospace; font-size: .8em; color: var(--muted); letter-spacing: .1em; font-weight: 500; }
 .defcon-big { display: grid; justify-items: center; text-align: center; padding: .4em .6em .7em; border-radius: .8em; border: 2px solid currentColor; background: #0a0c0e; margin-bottom: .6em; }
 .defcon-big small { font-family: "IBM Plex Mono", monospace; letter-spacing: .25em; color: var(--muted); font-size: .8em; }
@@ -87,11 +91,11 @@ body { font-size: 1rem; overflow: hidden; }
 </head>
 <body>
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=308"></script>
-<script src="vendor/qrcode.js?v=308"></script>
-<script src="killswitch-engine.js?v=308"></script>
-<script src="killswitch.js?v=308"></script>
-<script src="music.js?v=308"></script>
+<script src="vendor/firebase.js?v=309"></script>
+<script src="vendor/qrcode.js?v=309"></script>
+<script src="killswitch-engine.js?v=309"></script>
+<script src="killswitch.js?v=309"></script>
+<script src="music.js?v=309"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -231,7 +235,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 308 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 309 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -300,7 +304,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ INFECTED" : "✔ CLEAN") : hit.has(i) ? "☠️ INFECTED" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=308" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=309" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
@@ -321,7 +325,7 @@ function stage() {
     const vc = votedCount(), lv = KS.LEVELS[G.level];
     return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="round-clue">
       <div class="huge ${ph === "vote" ? "" : ""}" id="timer"></div>
-      ${ph === "talk" ? `<h3 class="plabel">On the TV this round</h3>${pubNow.length ? pubNow.map(c => clueHtml(c)).join("") : `<p class="hint">No new scan this round: the clues so far should be enough to work it out.</p>`}
+      ${ph === "talk" ? `<h3 class="plabel">On the TV this round</h3>${pubNow.length ? `<div class="round-clue${pubNow.length > 1 ? " many" : ""}">${pubNow.map(c => clueHtml(c)).join("")}</div>` : `<p class="hint">No new scan this round: the clues so far should be enough to work it out.</p>`}
         <p class="lead">📱 Everyone has their own clue on their phone. <b>Read yours out loud</b>, then work it out together.</p><p class="hint">${RULES_SHORT}</p>`
       : `<div class="big">🗳️ Vote on your phones</div><p class="lead">Which system do you delete? Or 🔍 scan for 2 more clues instead.</p><p class="lead"><b>${vc}</b> of ${k} voted.</p>`}
       ${G.round % lv.every === 0 ? `<p class="alert-line">⚠️ The malware spreads at the end of this round.</p>` : ""}</div></div>`;
@@ -329,7 +333,7 @@ function stage() {
   if (ph === "result") {
     const r = G.result || {}, lv = KS.LEVELS[G.level];
     const what = r.choice === "none" ? `<div class="big">🤷 No decision</div><p class="lead">${r.tie ? "The vote was tied" : "Nobody voted"}, so nothing was deleted.</p>`
-      : r.choice === "scan" ? `<div class="big">🔍 Deep scan</div><p class="lead">Nothing deleted. ${r.scanned ? `${r.scanned} new scan result${r.scanned > 1 ? "s" : ""}:` : "The scan found nothing new: the clues you already have are enough to work out what's infected."}</p><div class="round-clue">${(G.pub || []).filter(c => (r.scanIds || []).includes(c.n0)).map(c => clueHtml(c)).join("")}</div>`
+      : r.choice === "scan" ? `<div class="big">🔍 Deep scan</div><p class="lead">Nothing deleted. ${r.scanned ? `${r.scanned} new scan result${r.scanned > 1 ? "s" : ""}:` : "The scan found nothing new: the clues you already have are enough to work out what's infected."}</p>${(c => `<div class="round-clue${c.length > 1 ? " many" : ""}">${c.map(c => clueHtml(c)).join("")}</div>`)((G.pub || []).filter(c => (r.scanIds || []).includes(c.n0)))}`
       : `<div class="big pop">${r.was ? `☠️ ${esc(progName(r.del))} was <span class="rd">infected</span>!` : `😬 ${esc(progName(r.del))} was <span class="tl">clean</span>.`}</div>
          <p class="lead">${r.was ? "Deleted. One less infected system on the base." : `A clean system shut down by mistake: the base's defences are weaker. Now at DEFCON ${defcon(G)}.`}</p>`;
     const spread = r.spread === true ? `<p class="alert-line pop" style="animation-delay:1.2s">⚠️ The malware has spread to a system linked to an infected one!</p>`

@@ -7,19 +7,19 @@
 <link rel="icon" type="image/png" href="img/ali-icon-64.png">
 <link rel="apple-touch-icon" href="img/ali-icon-180.png">
 <title>Alien Infiltrators</title>
-<script>window.APP_V = 308;</script>
-<script src="update.js?v=308"></script>
+<script>window.APP_V = 309;</script>
+<script src="update.js?v=309"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Exo+2:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="aliens.css?v=308">
-<link rel="stylesheet" href="aliens-phone.css?v=308">
+<link rel="stylesheet" href="aliens.css?v=309">
+<link rel="stylesheet" href="aliens-phone.css?v=309">
 </head>
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="cover" hidden><div class="card"><h2>Screen covered</h2><p class="hint">Tap anywhere to come back.</p></div></div>
-<script src="vendor/firebase.js?v=308"></script>
-<script src="aliens.js?v=308"></script>
+<script src="vendor/firebase.js?v=309"></script>
+<script src="aliens.js?v=309"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -117,7 +117,7 @@ function consoleHtml(main) {
 function topBar() {
   const G = S.G, run = S.pid && G && G.status === "running", p = run ? PHASES[G.phase] || PHASES.lobby : null;
   const timed = run && ["pick", "task", "show", "vote", "night"].includes(G.phase) && (G.ends || G.paused != null);
-  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=308" alt="Alien Infiltrators" width="537" height="150">
+  return `<header class="cons-top bezel"><img class="wordmark" src="img/ali-title.webp?v=309" alt="Alien Infiltrators" width="537" height="150">
     <div class="readout">${run ? `<span class="ph-ic">${p[0]}</span><span class="ph-name">${esc(isMission(G) && G.phase === "vote" ? "Pick the aliens" : p[1])}<small>Day ${G.day}${isMission(G) ? ` of ${G.days} · 🌍` : ""}</small></span>` : `<span class="ph-name">${S.gid ? `Game ${esc(S.gid)}` : "Standing by"}<small>${G && G.status === "over" ? "Mission over" : "Docking"}</small></span>`}</div>
     ${timed ? `<span class="timer${leftMs(G) < 30000 ? " low" : ""}" id="timer">${G.paused != null ? "⏸ " : ""}${mmss(leftMs(G))}</span>` : ""}
     ${S.pid && G && (run || G.status === "over") ? (() => { const n = unread(); return `<button class="btn key comms-key ${n ? "new" : ""}" data-act="comms" aria-pressed="${!!S.comms}" aria-label="Comms${n ? `: ${n} new` : ""}">📡${n ? `<b>${n}</b>` : ""}</button>`; })() : ""}
@@ -175,7 +175,7 @@ function idleHtml() {
   return `<div class="radar" aria-hidden="true"><i></i></div><p class="hint" style="text-align:center">${G && G.status === "running" ? `All systems normal.<br>${n} aboard · ${aliensFor(n)} alien${aliensFor(n) === 1 ? "" : "s"} at launch` : "Scanning for signals…"}</p>`;
 }
 function joinForm(withCode) {
-  return `<img src="img/ali-logo.webp?v=308" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
+  return `<img src="img/ali-logo.webp?v=309" alt="" width="760" height="760" style="width:min(240px,64vw);height:auto;margin:0 auto;display:block;border-radius:20px">
     <section class="card"><h2>Join a game</h2>
     ${withCode ? `<input id="code" maxlength="6" placeholder="Game code" aria-label="Game code" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" value="${esc(S.gid)}">` : `<p class="hint">Game <b>${esc(S.gid)}</b></p>`}
     <input id="name" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off" value="${esc(LS.get("ali-name"))}">
@@ -193,7 +193,7 @@ function sideCard(full) {
   const s = S.sec, G = S.G;
   if (!s || !s.side) return `<section class="card"><p class="hint">Dealing your side…</p></section>`;
   const al = s.side === "alien", allies = s.allies || [];
-  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${al && s.leader === S.pid ? ROLE_IMG.leader : !al && s.medic ? ROLE_IMG.medic : !al && s.engineer ? ROLE_IMG.engineer : SIDE[s.side].img}?v=308" alt="${al && s.leader === S.pid ? "Alien Leader" : !al && s.medic ? "Medic" : !al && s.engineer ? "Engineer" : SIDE[s.side].one}" width="700" height="700">
+  return `<section class="card side-card ${al ? "alert" : ""}"><p class="hint">Your side</p><img class="emblem ${full ? "" : "small"}" src="${al && s.leader === S.pid ? ROLE_IMG.leader : !al && s.medic ? ROLE_IMG.medic : !al && s.engineer ? ROLE_IMG.engineer : SIDE[s.side].img}?v=309" alt="${al && s.leader === S.pid ? "Alien Leader" : !al && s.medic ? "Medic" : !al && s.engineer ? "Engineer" : SIDE[s.side].one}" width="700" height="700">
     <h2>${al ? (s.leader === S.pid ? "👑 You're the Alien Leader" : "👽 You're an alien") : s.medic ? "💉 You're the Medic" : s.engineer ? "🔧 You're the Engineer" : "🧑 You're a human"}</h2>
     <p>${al ? `You're disguised as a human. Blend in: your tasks will be a little different from the humans', so answer as a human would.${allies.length ? ` The other alien${allies.length > 1 ? "s" : ""}: <b class="g">${esc(names(G, allies))}</b>.` : " You're the only one."} ${isMission(G) ? ` Nobody is taken at night: stay hidden until the ship reaches Earth (after day ${G.days}) and you win. Each night, plan with the other aliens in the <b>👽 alien channel</b> (📡 Comms).` : " Each night, you choose who to take."} And once a game, you can <b>sabotage</b> a task.${G.hasEngineer ? " Once a game, your team can also <b>jam the Engineer's scanner</b>." : ""}${s.leader === S.pid ? ` <b>You're the Leader: the Engineer's scanner sees you as human${isMission(G) ? "" : ", and at night your choice is final"}.</b>` : s.leader && !isMission(G) ? ` Your Leader is <b class="g">${esc(nameOf(G, s.leader))}</b>: at night, their choice is final.` : s.leader ? ` Your Leader is <b class="g">${esc(nameOf(G, s.leader))}</b>.` : ""}`
       : `You're on the humans' side.${s.medic ? (isMission(G) ? " <b>Each night, you can protect one player: if everyone votes them out the next day, they stay.</b> Not the same player two nights running." : " <b>Once a game, at night, you can bring back a human who's out.</b> Keep it secret: if the aliens work out you're the Medic, they'll take you.") : ""}${s.engineer ? ` <b>You're building a scanner: from night ${SCAN_FROM}, you can scan a player each night and find out their side.</b> Only you see the results, so you'll have to convince the others.${isMission(G) ? "" : " If the aliens take you, the scans stop."}` : ""} Some of the others are aliens in disguise. Watch the tasks: an alien's answer might not quite fit. ${isMission(G) ? `Every human has to agree to throw someone out, and you must find every alien before the ship reaches Earth (after day ${G.days}).` : "Vote them out!"}`}</p>
@@ -375,7 +375,7 @@ function medicCard() {
 function over() {
   const G = S.G, hw = G.winner === "humans", mine = (G.sides || {})[S.pid], won = (mine === "alien") === !hw;
   const badge = mine === "alien" ? (G.leader === S.pid ? ROLE_IMG.leader : "") : G.medic === S.pid ? ROLE_IMG.medic : G.engineer === S.pid ? ROLE_IMG.engineer : "";
-  return `<section class="card over-card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=308" alt="" width="700" height="700">${badge ? `<img class="emblem small" src="${badge}?v=308" alt="" width="700" height="700" style="width:min(90px,24vw);margin-top:6px">` : ""}
+  return `<section class="card over-card" style="text-align:center"><img class="emblem small" src="img/ali-${hw ? "human" : "alien"}.webp?v=309" alt="" width="700" height="700">${badge ? `<img class="emblem small" src="${badge}?v=309" alt="" width="700" height="700" style="width:min(90px,24vw);margin-top:6px">` : ""}
       <h1>${hw ? "🧑 The humans win!" : "👽 The aliens win!"}</h1>${G.why === "earth" ? `<p>🌍 The ship reached Earth with aliens aboard.</p>` : ""}<p class="${won ? "good" : "hint"}">You were ${mine === "alien" ? (G.leader === S.pid ? "the Alien Leader" : "an alien") : G.medic === S.pid ? "the Medic" : G.engineer === S.pid ? "the Engineer" : "a human"}. ${won ? "Well done!" : "Better luck next time."}</p>
       <p class="hint">📺 Everyone's side is on the screen.</p>
       ${G.next ? `<a class="btn primary" href="aliens.html?g=${esc(G.next)}&auto=1${EMU ? "&emu=1" : ""}">🔁 Join the next game</a>` : ""}</section>`;
