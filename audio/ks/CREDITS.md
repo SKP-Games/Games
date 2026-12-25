@@ -1,7 +1,8 @@
 # Kill Switch: the music
 
-All the music on Kill Switch's TV screen is in the public domain (CC0): anyone may use, change and share it,
-with no conditions. It all comes from OpenGameArt.org. Thank you to the composers.
+All the music and sounds in Kill Switch are in the public domain: anyone may use, change and share them, with no
+conditions. The music is CC0, from OpenGameArt.org. The air raid siren is a recording its maker released into the public
+domain on Wikimedia Commons. Thank you to them all.
 
 | File | Track | Composer | Source |
 |---|---|---|---|
@@ -10,6 +11,7 @@ with no conditions. It all comes from OpenGameArt.org. Thank you to the composer
 | vote.mp3 | Brute Force (loop version) | vitalezzz | https://opengameart.org/content/brute-force |
 | win.mp3 | The Last Stand | vitalezzz | https://opengameart.org/content/the-last-stand |
 | launch.mp3 | Bleak Terminal | Ruskerdax | https://opengameart.org/content/bleak-terminal |
+| siren.mp3, siren-long.mp3 | Civil defense siren (wavering), St. Paul, Minnesota | Techtonic (recording) | https://commons.wikimedia.org/wiki/File:Civil-defense-siren-waver.ogg |
 
-The files were re-encoded (MP3, 112 kbps) and evened out in loudness. The clues track is kept a little quieter, so you
+The files were re-encoded (MP3, 112 kbps) and evened out in loudness; the siren was cut into a 5-second and a 10-second clip. The clues track is kept a little quieter, so you
 can hear each other read your reports over it.

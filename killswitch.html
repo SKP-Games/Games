@@ -101,7 +101,7 @@ function alerts(G) {
       const down = d < AL.d;
       flash(`flash defcon d${d}`, `<small>${down ? "⚠️ ALERT LEVEL RAISED" : "ALERT LEVEL LOWERED"}</small><b class="fl-word">DEFCON</b><span class="fl-num">${d}</span>
         <p>${down ? `A clean system was shut down by mistake.${d === 2 ? " <b>One more mistake and the missile launches.</b>" : ""}` : "The base is safer."}</p><p class="fl-tap">Tap to close</p>`, 5200, 1800,
-        down ? () => { siren(1, .2); buzz([300, 150, 300, 150, 300]); } : null);
+        down ? () => { siren(false); buzz([300, 150, 300, 150, 300]); } : null);
     }
     AL.d = d;
   } else if (G.status === "over") {
@@ -111,7 +111,7 @@ function alerts(G) {
       if (live) flash(`flash final ${o.win ? "won" : "lost"}`, o.win
         ? `<small>DEFCON 5 · ALL CLEAR</small><b class="fl-head">🛡️ LAUNCH ABORTED</b><p>Every rogue system has been shut down. Well done, team!</p><p class="fl-tap">Tap to close</p>`
         : `<small>DEFCON 1 · LAUNCH CONTROL SEIZED</small><b class="fl-head">🚀 MISSILE LAUNCHED</b><p>The malware has launched the missile.</p><p class="fl-tap">Tap to close</p>`,
-        15000, 1200, o.win ? () => buzz([120, 80, 120]) : () => { siren(2, .2); buzz([600, 200, 600, 200, 600]); });
+        15000, 1200, o.win ? () => buzz([120, 80, 120]) : () => { siren(true); buzz([600, 200, 600, 200, 600]); });
     }
   } else AL.d = null;
 }

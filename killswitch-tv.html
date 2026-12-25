@@ -294,7 +294,7 @@ function alerts(G) {
     if (AL.d != null && d !== AL.d) {
       const down = d < AL.d;
       flash(`flash defcon d${d}`, `<small>${down ? "⚠️ ALERT LEVEL RAISED" : "ALERT LEVEL LOWERED"}</small><b class="fl-word">DEFCON</b><span class="fl-num">${d}</span>
-        <p>${down ? `A clean system was shut down by mistake. The base's defences are weaker.${d === 2 ? " <b>One more mistake and the missile launches.</b>" : ""}` : "The base is safer."}</p>`, 5200, 1800, down ? () => siren(1) : null);
+        <p>${down ? `A clean system was shut down by mistake. The base's defences are weaker.${d === 2 ? " <b>One more mistake and the missile launches.</b>" : ""}` : "The base is safer."}</p>`, 5200, 1800, down ? () => siren(false) : null);
     }
     AL.d = d;
   } else if (G.status === "over") {
@@ -304,7 +304,7 @@ function alerts(G) {
       flash(`flash final ${o.win ? "won" : "lost"}`, o.win
         ? `<small>DEFCON 5 · ALL CLEAR</small><b class="fl-head">🛡️ LAUNCH ABORTED</b><p>Every rogue system has been shut down. The base is secure. Well done, team!</p><button class="btn" data-act="flash-off">📋 See what happened</button>`
         : `<small>DEFCON 1 · LAUNCH CONTROL SEIZED</small><b class="fl-head">🚀 MISSILE LAUNCHED</b><p>${o.why === "crash" ? "Too many of the base's own systems were shut down." : "The rogue systems took over the base."} The malware has launched the missile.</p><button class="btn" data-act="flash-off">📋 See what happened</button>`,
-        15000, AL.d == null ? 0 : 1200, !o.win && AL.d != null ? () => siren(2) : null);
+        15000, AL.d == null ? 0 : 1200, !o.win && AL.d != null ? () => siren(true) : null);
     }
   } else AL.d = null;
 }

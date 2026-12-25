@@ -68,35 +68,26 @@ const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp
 const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=314" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
 
-// ---------- The alarm siren, for when the alert level goes up (made by the browser itself: no sound file) ----------
+// ---------- The alarm siren, for when the alert level goes up: a real air raid siren recording (public domain: see audio/ks/CREDITS.md) ----------
 let sirenCtx = null;
+const sirenBufs = {};
 function sirenUnlock() {
   try { sirenCtx = sirenCtx || new (window.AudioContext || window.webkitAudioContext)(); if (sirenCtx.state === "suspended") sirenCtx.resume(); } catch (e) {}
 }
 ["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, sirenUnlock, { passive: true }));
-// An air raid siren: a slow wail that winds up, holds, and winds down. `wails` is how many times it rises and falls.
-function siren(wails = 1, vol = .22) {
+function sirenLoad(name) {
+  if (!sirenBufs[name]) sirenBufs[name] = fetch(`audio/ks/${name}.mp3?v=${window.APP_V || 1}`).then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, no) => { sirenUnlock(); sirenCtx.decodeAudioData(b, ok, no); })).catch(() => { delete sirenBufs[name]; return null; });
+  return sirenBufs[name];
+}
+// long = false: the short one (about 5 seconds), for a raised alert; true: the long one (10 seconds), for the missile launch
+async function siren(long = false, vol = .8) {
   try {
     sirenUnlock(); const c = sirenCtx; if (!c) return;
-    const t0 = c.currentTime + .05, up = 1.3, hold = .9, down = 1.6, one = up + hold + down, end = t0 + wails * one;
-    const out = c.createGain(), f = c.createBiquadFilter();
-    f.type = "lowpass"; f.frequency.value = 2200; f.Q.value = .7;
-    out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(vol, t0 + .5); out.gain.setValueAtTime(vol, end - 1); out.gain.linearRampToValueAtTime(0, end);
-    // The rotor's flutter: a fast, slight wobble in loudness
-    const wob = c.createOscillator(), wobG = c.createGain(), amp = c.createGain();
-    wob.frequency.value = 9; wobG.gain.value = .12; amp.gain.value = .88; wob.connect(wobG); wobG.connect(amp.gain);
-    // Two horns a fifth apart (as real sirens have), swept together
-    [[1, "sawtooth", .5], [1.5, "triangle", .6]].forEach(([ratio, type, g0]) => {
-      const o = c.createOscillator(), g = c.createGain(); o.type = type; g.gain.value = g0;
-      for (let w = 0; w < wails; w++) {
-        const a = t0 + w * one;
-        o.frequency.setValueAtTime(180 * ratio, a);
-        o.frequency.exponentialRampToValueAtTime(520 * ratio, a + up);
-        o.frequency.setValueAtTime(520 * ratio, a + up + hold);
-        o.frequency.exponentialRampToValueAtTime(170 * ratio, a + one);
-      }
-      o.connect(g); g.connect(amp); o.start(t0); o.stop(end + .05);
-    });
-    amp.connect(f); f.connect(out); out.connect(c.destination); wob.start(t0); wob.stop(end + .05);
+    const buf = await sirenLoad(long ? "siren-long" : "siren"); if (!buf) return;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = vol;
+    s.connect(g); g.connect(c.destination); s.start();
   } catch (e) {}
 }
+// Load them early, so they play straight away when needed
+window.addEventListener("load", () => setTimeout(() => { sirenUnlock(); sirenLoad("siren"); sirenLoad("siren-long"); }, 1500));
