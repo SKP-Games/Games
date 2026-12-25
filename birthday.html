@@ -134,7 +134,7 @@ const EVENT = {
   storyteller: "Simon", // who runs the game, if you'd like it shown
   whatsapp: "447598130364" // "Count me in" messages go here (international format, no + or first 0)
 };
-const SEATS = ["Colleen", "Sophie", "", "", "", "", "", "", "", "", "", ""];
+const SEATS = ["Colleen", "Sophie", "Dominic", "", "", "", "", "", "", "", "", ""];
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sc = SCRIPTS[EVENT.script], taken = SEATS.filter(n => n.trim()).length, n = SEATS.length;
