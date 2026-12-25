@@ -1,0 +1,189 @@
+// Kill Switch: the puzzle engine, shared by the TV (killswitch-tv.html) and the test simulator.
+// Ten office systems ("programmes") are linked in a network. Some are secretly infected with malware. Clean programmes tell
+// the truth in their reports; infected ones lie. System scans are always true. Every few rounds the malware spreads to a
+// programme linked to an infected one. The team deletes one programme a round (or scans for more clues).
+//
+// How the clues are chosen: the engine keeps every "history" that still fits everything the team has been told (which
+// programmes were infected at the start, and where the malware spread each time). A clue is useful when it rules some of
+// those out. Each round's clues are picked from a large pool to narrow things down steadily, never all at once.
+(function (root) {
+  const PROGS = [
+    ["email", "📧", "Email"], ["payroll", "💷", "Payroll"], ["cctv", "📹", "CCTV"], ["wifi", "📶", "Wi-Fi"], ["lifts", "🛗", "Lifts"],
+    ["thermo", "🌡️", "Thermostat"], ["printer", "🖨️", "Printer"], ["coffee", "☕", "Coffee Machine"], ["doors", "🔐", "Door Locks"], ["backup", "💾", "Backups"]
+  ];
+  const N = PROGS.length, ALL = (1 << N) - 1;
+  // clues: how many clues the team gets each round (one on the TV, the rest shared out among the phones)
+  const LEVELS = {
+    easy: { name: "Easy", bad: 3, every: 3, clues: 4, health: 3 },
+    normal: { name: "Normal", bad: 3, every: 2, clues: 3, health: 3 },
+    hard: { name: "Hard", bad: 4, every: 2, clues: 3, health: 3 }
+  };
+  const bit = i => 1 << i, has = (m, i) => (m >> i) & 1, pop = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+  const idx = m => { const o = []; for (let i = 0; i < N; i++) if (has(m, i)) o.push(i); return o; };
+  const pick = (xs, R) => xs[Math.floor(R() * xs.length)];
+  function shuffle(xs, R) { xs = xs.slice(); for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; }
+
+  // The network: a ring, plus three random cross-links
+  function makeLinks(R) {
+    const L = Array.from({ length: N }, () => 0);
+    const link = (a, b) => { L[a] |= bit(b); L[b] |= bit(a); };
+    for (let i = 0; i < N; i++) link(i, (i + 1) % N);
+    let tries = 0, added = 0;
+    while (added < 3 && tries++ < 200) {
+      const a = Math.floor(R() * N), b = Math.floor(R() * N), d = Math.abs(a - b);
+      if (a === b || d === 1 || d === N - 1 || has(L[a], b) || pop(L[a]) > 2 || pop(L[b]) > 2) continue;
+      link(a, b); added++;
+    }
+    return L;
+  }
+
+  // ---------- Clues ----------
+  // A clue is a plain object: { r: round, k: kind, ... }. holds(c, mask) says whether it's consistent with the programmes
+  // infected (mask) in that round. Reports from an infected programme are lies: the statement is false.
+  function fact(c, m, L) {
+    switch (c.k) {
+      case "count": return pop(m & c.set) === c.n;                 // exactly n of these are infected
+      case "some": return (m & c.set) !== 0;                       // at least one of these is infected
+      case "none": return (m & c.set) === 0;                       // none of these is infected
+      case "near": return pop(m & L[c.a]) === c.n;                 // a is linked to exactly n infected programmes
+      case "is": return has(m, c.a) === (c.v ? 1 : 0);             // a is infected (v=1) or clean (v=0)
+      case "same": return has(m, c.a) === has(m, c.b);             // a and b are the same (both clean or both infected)
+      case "diff": return has(m, c.a) !== has(m, c.b);             // exactly one of a and b is infected
+      case "both": return !has(m, c.a) && !has(m, c.b);            // a and b are both clean
+    }
+    return true;
+  }
+  const holds = (c, m, L) => c.src == null ? fact(c, m, L) : (fact(c, m, L) !== !!has(m, c.src));
+
+  // Every clue that could be said this round, each worded so it fits the truth (reports from infected programmes are lies)
+  function pool(st, R) {
+    const live = idx(st.live), m = st.mask, L = st.links, r = st.round, out = [];
+    const sys = (c) => out.push({ r, ...c });
+    const rep = (src, c) => { const t = fact(c, m, L), lie = has(m, src); out.push({ r, src, ...(t !== !!lie ? c : flip(c)) }); };
+    for (let n = 0; n < 40; n++) {
+      const s3 = shuffle(live, R).slice(0, 3), s2 = s3.slice(0, 2);
+      if (s3.length === 3) { const set = s3.reduce((a, i) => a | bit(i), 0); sys({ k: "count", set, n: pop(m & set) }); }
+      if (s2.length === 2) { const set = bit(s2[0]) | bit(s2[1]); sys((m & set) ? { k: "some", set } : { k: "none", set }); }
+      const a = pick(live, R); if (a != null) sys({ k: "near", a, n: pop(m & L[a] & st.live) });
+    }
+    for (let n = 0; n < 60; n++) {
+      const [src, a, b] = shuffle(live, R);
+      if (b == null) break;
+      const t = R();
+      rep(src, t < .4 ? { k: "is", a, v: 0 } : t < .65 ? { k: "same", a, b } : t < .85 ? { k: "both", a, b } : { k: "near", a, n: pop(m & L[a] & st.live) });
+    }
+    return out;
+  }
+  // The opposite statement (for a liar)
+  function flip(c) {
+    switch (c.k) {
+      case "is": return { ...c, v: c.v ? 0 : 1 };
+      case "same": return { ...c, k: "diff" };
+      case "diff": return { ...c, k: "same" };
+      case "both": return { k: "some", set: bit(c.a) | bit(c.b) };
+      case "near": return { ...c, n: c.n === 0 ? 1 : c.n - 1 };   // (any other number is a lie)
+    }
+    return c;
+  }
+
+  // ---------- Histories: everything that could have happened, given what the team knows ----------
+  // A history is an array of masks: who was infected in round 1, 2, ... (before that round's deletion)
+  function startHistories(bad) { const H = []; for (let m = 0; m <= ALL; m++) if (pop(m) === bad) H.push([m]); return H; }
+  const keyOf = h => h.join(",");
+  const fits = (H, c, L) => H.filter(h => holds(c, h[c.r - 1], L));
+  // How the malware could spread from a mask: each (infected, linked clean, still running) pair gives a new mask
+  function spreads(m, live, L) {
+    const o = new Set();
+    for (const s of idx(m & live)) for (const t of idx(L[s] & live & ~m)) o.add(m | bit(t));
+    return [...o];
+  }
+
+  // ---------- A game ----------
+  function newGame(level, R = Math.random) {
+    const lv = LEVELS[level] || LEVELS.normal, links = makeLinks(R);
+    const mask = shuffle([...Array(N).keys()], R).slice(0, lv.bad).reduce((a, i) => a | bit(i), 0);
+    return { level, links, round: 1, live: ALL, mask, masks: [mask], health: lv.health, clues: [], events: [], over: null };
+  }
+  // Rebuild the histories from the game so far (so the TV can be reloaded without losing anything)
+  function histories(st) {
+    const lv = LEVELS[st.level]; let H = startHistories(lv.bad);
+    let live = ALL;
+    for (let r = 1; r <= st.round; r++) {
+      for (const c of st.clues.filter(c => c.r === r)) H = fits(H, c, st.links);
+      const ev = st.events.find(e => e.r === r);
+      if (!ev) break;
+      if (ev.del != null) { H = H.filter(h => has(h[r - 1], ev.del) === (ev.was ? 1 : 0)); live &= ~bit(ev.del); }
+      const next = [];
+      for (const h of H) {
+        const m = h[r - 1] & live;
+        if (ev.spread == null) next.push([...h, m]);
+        else { const opts = spreads(m, live, st.links); if (ev.spread ? opts.length : !opts.length) (ev.spread ? opts : [m]).forEach(n => next.push([...h, n])); }
+      }
+      const seen = new Set(); H = next.filter(h => { const k = keyOf(h); if (seen.has(k)) return false; seen.add(k); return true; });
+    }
+    return H;
+  }
+  // The chance each programme is infected right now, by counting the histories that still fit (what a perfect detective knows)
+  function odds(st, H = histories(st)) {
+    const p = Array(N).fill(0), r = st.round;
+    for (const h of H) for (const i of idx(h[r - 1])) p[i]++;
+    return p.map(x => H.length ? x / H.length : 0);
+  }
+  // Choose this round's clues: from a big pool, each one rules out some of the remaining histories, not too many at once
+  function dealClues(st, R = Math.random, extra = 0) {
+    const lv = LEVELS[st.level]; let H = histories(st);
+    const want = extra || lv.clues, got = [];
+    const P = pool(st, R);
+    for (let n = 0; n < want; n++) {
+      const scored = P.filter(c => !got.includes(c)).map(c => { const k = fits(H, c, st.links).length; return { c, k, cut: 1 - k / H.length }; })
+        .filter(x => x.cut > 0);
+      if (!scored.length) break;
+      // aim to cut about a third of what's left with each clue: useful, but never the whole answer at once
+      scored.sort((a, b) => Math.abs(a.cut - .35) - Math.abs(b.cut - .35));
+      const ch = pick(scored.slice(0, 6), R);
+      got.push(ch.c); H = fits(H, ch.c, st.links);
+    }
+    got.forEach(c => { c.n0 = st.clues.length; st.clues.push(c); });
+    return got;
+  }
+  // The team's decision: delete programme i (or null to scan instead). Returns what happened.
+  function endRound(st, del, R = Math.random) {
+    const lv = LEVELS[st.level], r = st.round, ev = { r };
+    if (del != null) { ev.del = del; ev.was = !!has(st.mask, del); st.live &= ~bit(del); st.mask &= ~bit(del); if (!ev.was) st.health--; }
+    const bad = () => pop(st.mask & st.live), good = () => pop(st.live & ~st.mask);
+    if (!bad()) st.over = { win: true, why: "clean" };
+    else if (st.health <= 0) st.over = { win: false, why: "crash" };
+    else if (r % lv.every === 0) {
+      const opts = []; for (const s of idx(st.mask & st.live)) for (const t of idx(st.links[s] & st.live & ~st.mask)) opts.push([s, t]);
+      ev.spread = !!opts.length;
+      if (opts.length) { const [s, t] = pick(opts, R); st.mask |= bit(t); ev.from = s; ev.to = t; }
+    }
+    if (!st.over && bad() > good()) st.over = { win: false, why: "takeover" };
+    st.events.push(ev);
+    if (!st.over) { st.round++; st.masks.push(st.mask); }
+    return ev;
+  }
+
+  // ---------- Words ----------
+  const nm = i => `${PROGS[i][1]} ${PROGS[i][2]}`;
+  const setNames = (set, and = "and") => { const xs = idx(set).map(nm); return xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs[xs.length - 1]}`; };
+  function say(c) {
+    const t = (() => {
+      switch (c.k) {
+        case "count": return c.n === 0 ? `none of ${setNames(c.set, "or")} is infected` : `exactly ${c.n} of ${setNames(c.set)} ${c.n === 1 ? "is" : "are"} infected`;
+        case "some": return `at least one of ${setNames(c.set)} is infected`;
+        case "none": return `${setNames(c.set, "and")} are both clean`;
+        case "near": return `${c.src === c.a ? "I'm" : `${nm(c.a)} is`} linked to ${c.n === 0 ? "no infected programmes" : c.n === 1 ? "exactly 1 infected programme" : `exactly ${c.n} infected programmes`}`;
+        case "is": return `${nm(c.a)} is ${c.v ? "infected" : "clean"}`;
+        case "same": return `${nm(c.a)} and ${nm(c.b)} are the same: both clean, or both infected`;
+        case "diff": return `exactly one of ${nm(c.a)} and ${nm(c.b)} is infected`;
+        case "both": return `${nm(c.a)} and ${nm(c.b)} are both clean`;
+      }
+      return "";
+    })();
+    return c.src == null ? { who: "🛡️ Security scan", text: t.charAt(0).toUpperCase() + t.slice(1) + ".", sys: true } : { who: `${nm(c.src)} reports`, text: `"${t.charAt(0).toUpperCase() + t.slice(1)}."`, sys: false };
+  }
+
+  const E = { PROGS, N, LEVELS, bit, has, pop, idx, newGame, dealClues, endRound, histories, odds, say, holds, nm, setNames };
+  if (typeof module !== "undefined" && module.exports) module.exports = E; else root.KS = E;
+})(this);

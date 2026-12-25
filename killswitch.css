@@ -1,0 +1,51 @@
+/* Kill Switch: the look, shared by the TV, the phones and the home page. Brushed steel, teal for clean, red for infected. */
+:root { --bg: #050607; --panel: #121518; --edge: #2b3138; --fg: #eef1f4; --muted: #98a2ad; --steel: #c9d0d6; --teal: #16b8a6; --red: #e3262f; --ok: #3fd68a;
+  color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: radial-gradient(1100px 650px at 50% -15%, #1a2026 0%, transparent 60%), repeating-linear-gradient(90deg, #0000 0 2px, #ffffff04 2px 3px), var(--bg);
+  color: var(--fg); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 17px; line-height: 1.45; min-height: 100vh; }
+a { color: var(--teal); }
+h1, h2, h3 { font-family: "Russo One", "IBM Plex Sans", sans-serif; font-weight: 400; letter-spacing: .02em; margin: 0 0 .4em; }
+h2 { font-size: 1.2rem; color: var(--steel); }
+p { margin: .35em 0; }
+code, .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 14px 14px 90px; display: grid; gap: 12px; }
+.card { background: linear-gradient(180deg, #1a1e22, var(--panel)); border: 1px solid var(--edge); border-radius: 12px; padding: 14px 16px; position: relative;
+  box-shadow: inset 0 1px 0 #ffffff12, 0 8px 24px #0009; }
+.card.alert { border-color: color-mix(in srgb, var(--teal) 55%, var(--edge)); }
+.card.danger { border-color: color-mix(in srgb, var(--red) 65%, var(--edge)); background: linear-gradient(180deg, #2a1214, var(--panel)); }
+.hint { color: var(--muted); font-size: .92rem; }
+.bad { color: var(--red); font-weight: 700; } .good { color: var(--ok); font-weight: 700; }
+.tl { color: var(--teal); } .rd { color: var(--red); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { font: inherit; font-weight: 600; color: var(--fg); background: linear-gradient(180deg, #2a3036, #1d2227); border: 1px solid #3c444d; border-radius: 9px; padding: 10px 14px; min-height: 44px;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: .4em; }
+.btn:hover { border-color: var(--teal); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: linear-gradient(180deg, #f04048, var(--red)); color: #fff; border-color: #ff7a80; box-shadow: 0 0 18px #e3262f40; }
+.btn.small { min-height: 34px; padding: 5px 10px; font-size: .9rem; }
+.btn[aria-pressed="true"] { border-color: var(--teal); background: linear-gradient(180deg, #11433f, #0d2f2c); box-shadow: 0 0 14px #16b8a640; }
+input { font: inherit; color: var(--fg); background: #0b0d0f; border: 1px solid #3c444d; border-radius: 9px; padding: 10px 12px; min-height: 44px; width: 100%; }
+.label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+/* The logo */
+.wordmark { display: inline-flex; align-items: center; gap: .4em; }
+.wm-icon { width: 2.4em; height: 2.4em; flex: none; }
+.wm-img { height: 2.2em; width: auto; }
+.big-logo { display: block; flex: none; align-self: center; margin: 0 auto; width: min(380px, 78vw); height: auto; }
+/* Clues */
+.clue { border-left: 3px solid var(--steel); background: #0c0f12; border-radius: 0 9px 9px 0; padding: 8px 12px; }
+.clue .who { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.clue .what { font-size: 1.08rem; }
+.clue.sys { border-left-color: var(--teal); } .clue.sys .who { color: var(--teal); }
+.clue.rep .what { font-style: italic; }
+.clues { display: grid; gap: 8px; }
+/* Programme buttons */
+.grid-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.grid-btns .btn { justify-content: flex-start; text-align: left; }
+.chip { display: inline-flex; align-items: center; gap: .3em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--edge); background: #0c0f12; font-size: .9rem; }
+.chip.clean { border-color: var(--teal); color: var(--teal); } .chip.inf { border-color: var(--red); color: var(--red); }
+.health { display: inline-flex; gap: 4px; vertical-align: middle; } .health i { width: 14px; height: 14px; border-radius: 3px; background: var(--ok); box-shadow: 0 0 8px #3fd68a80; }
+.health i.gone { background: #333a40; box-shadow: none; }
+details > summary { cursor: pointer; }
+.small { font-size: .85rem; color: var(--muted); }

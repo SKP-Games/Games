@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kill Switch: TV</title>
+<link rel="icon" type="image/png" href="img/ks-icon-64.png">
+<link rel="apple-touch-icon" href="img/ks-icon-180.png">
+<script>window.APP_V = 303;</script>
+<script src="update.js?v=303"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="killswitch.css?v=303">
+<style>
+/* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
+html { font-size: clamp(15px, 1.05vw, 28px); }
+body { font-size: 1rem; overflow: hidden; }
+.tv { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(18em, 28vw); grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top" "main side" "ctl ctl"; gap: 1vw; padding: 1vw 1.4vw; }
+.tv.wide { grid-template-areas: "top top" "main main" "ctl ctl"; }
+.tv.wide .side { display: none; }
+.panel { background: linear-gradient(180deg, #171b1f, #0e1114); border: 1px solid var(--edge); border-radius: 1vw; box-shadow: inset 0 1px 0 #ffffff10, 0 10px 30px #000a; position: relative; }
+.plabel { font-family: "IBM Plex Mono", monospace; font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0 0 .6em; display: flex; align-items: center; gap: .5em; }
+.plabel::before { content: ""; width: .55em; height: .55em; border-radius: 2px; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+.top { grid-area: top; display: flex; align-items: center; gap: 1.4vw; padding: .6vw 1.2vw; }
+.top .wordmark { font-size: clamp(14px, 1.3vw, 34px); }
+.readout { flex: 1; display: flex; align-items: center; gap: .8em; padding: .4em 1em; border-radius: .6em; background: #08090b; border: 1px solid #262c33; }
+.readout .ic { font-size: 1.8em; } .readout b { font-family: "Russo One", sans-serif; font-weight: 400; font-size: 1.3em; color: var(--steel); display: block; }
+.readout small { color: var(--muted); }
+.codebox { text-align: right; } .codebox small { color: var(--muted); display: block; } .codebox b { font-family: "IBM Plex Mono", monospace; font-size: 1.6em; letter-spacing: .2em; color: var(--teal); }
+.main { grid-area: main; overflow: auto; padding: 1.2vw 1.6vw; display: grid; }
+.side { grid-area: side; overflow: auto; padding: 1vw 1.2vw; display: grid; align-content: start; gap: .8em; }
+.ctl { grid-area: ctl; padding: .6vw 1.2vw; display: flex; gap: .8em; flex-wrap: wrap; align-items: center; justify-content: center; }
+.stage { display: grid; gap: 1.1vw; justify-items: center; align-content: center; text-align: center; }
+.big { font-family: "Russo One", sans-serif; font-size: 2.3em; line-height: 1.15; }
+.lead { font-size: 1.25em; max-width: 40em; }
+.huge { font-family: "IBM Plex Mono", monospace; font-size: clamp(40px, 4.6vw, 110px); line-height: 1; color: var(--steel); text-shadow: 0 0 24px #ffffff30; }
+.huge.low { color: var(--red); text-shadow: 0 0 28px #e3262f80; }
+.qr { background: #fff; border-radius: 1vw; padding: 1vw; line-height: 0; box-shadow: 0 0 0 4px #20262c, 0 0 30px #16b8a640; }
+.qr svg { width: clamp(180px, 18vw, 400px); height: auto; }
+.lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2.4vw; align-items: center; text-align: left; }
+.big-logo.tv { width: min(40vh, 32vw); height: auto; }
+/* The network */
+.play { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.6vw; align-items: center; height: 100%; }
+.net { width: 100%; max-height: 74vh; aspect-ratio: 1; }
+.net line { stroke: #4a545e; stroke-width: 3; } .net line.dead { stroke: #24292e; stroke-dasharray: 6 6; }
+.net .node rect { fill: #14181c; stroke: #5c6670; stroke-width: 2.5; }
+.net .node text { fill: var(--fg); font-family: "IBM Plex Sans", sans-serif; font-weight: 700; text-anchor: middle; }
+.net .node .em { font-size: 30px; } .net .node .nm { font-size: 15px; }
+.net .node.dead rect { fill: #0b0d0f; stroke-dasharray: 5 4; } .net .node.dead text { opacity: .45; }
+.net .node.dead.was rect { stroke: var(--red); fill: #2a0d10; } .net .node.dead.clean rect { stroke: var(--teal); }
+.net .node .tag { font-size: 13px; font-family: "IBM Plex Mono", monospace; } .net .node.was .tag { fill: var(--red); } .net .node.clean .tag { fill: var(--teal); }
+.net .node.hit rect { stroke: var(--red); fill: #3a0c10; filter: drop-shadow(0 0 10px #e3262f); }
+.net .node.just rect { animation: pulse 1.2s ease-in-out 3; } @keyframes pulse { 50% { stroke-width: 7; } }
+.round-clue { width: 100%; text-align: left; display: grid; gap: .8em; }
+.round-clue .clue .what { font-size: 1.35em; }
+.log .clue .what { font-size: .95em; } .log .clue { padding: 6px 10px; }
+.log h4 { margin: .6em 0 .3em; font-family: "IBM Plex Mono", monospace; font-size: .8em; color: var(--muted); letter-spacing: .1em; font-weight: 500; }
+.statbox { display: grid; gap: .4em; } .statbox div { display: flex; justify-content: space-between; gap: 1em; align-items: center; }
+.alert-line { font-size: 1.25em; padding: .6em 1em; border-radius: .6em; border: 1px solid var(--red); background: #2a0d10; color: #ffb3b6; }
+.pop { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1) both; } @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+.mins { display: flex; gap: 1em; flex-wrap: wrap; justify-content: center; } .mins label { display: grid; gap: .2em; font-size: .85em; color: var(--muted); }
+.yg { width: min(100%, 46em); text-align: left; } .yg-row { display: flex; gap: .8em; align-items: center; padding: .4em 0; border-bottom: 1px solid #22282e; } .yg-row .sp { flex: 1; }
+.btn.danger { border-color: var(--red); color: #ffb3b6; }
+.tally { display: flex; gap: .5em; flex-wrap: wrap; justify-content: center; }
+.timeline { display: grid; gap: .4em; text-align: left; width: min(100%, 44em); }
+.timeline div { padding: .4em .8em; border-radius: .5em; background: #0c0f12; border: 1px solid #22282e; }
+</style>
+</head>
+<body>
+<div id="app" class="tv"><p class="hint">Loading…</p></div>
+<script src="vendor/firebase.js?v=303"></script>
+<script src="vendor/qrcode.js?v=303"></script>
+<script src="killswitch-engine.js?v=303"></script>
+<script src="killswitch.js?v=303"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
+const isHost = () => S.G && S.G.host === myUid;
+const myGames = () => { let l = []; try { l = JSON.parse(LS.get("ks-games") || "[]"); } catch (e) {} return (Array.isArray(l) ? l : []).filter(g => g && typeof g.gid === "string").slice(0, 20); };
+const saveGames = l => LS.set("ks-games", JSON.stringify(l.slice(0, 20)));
+const joinUrl = gid => new URL(`killswitch.html?g=${gid}${EMU ? "&emu=1" : ""}`, location.href).href;
+const qrSvg = (url, cell) => { try { const q = qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({ cellSize: cell, margin: 1, scalable: true }); } catch (e) { return ""; } };
+const upd = patch => FB.updateDoc(kref(S.gid), patch);
+const plainObj = x => JSON.parse(JSON.stringify(x));   // (Firestore can't store "undefined")
+
+/* ---------- Starting ---------- */
+async function start() {
+  try { await fbStart(); } catch (e) { $("app").innerHTML = `<p class="bad">Couldn't connect. Check the internet and reload.</p>`; return; }
+  if (!S.gid) return render();
+  FB.onSnapshot(kref(S.gid), s => { const had = !!S.G; S.G = s.exists() ? s.data() : null;
+    if (S.G && S.G.deleteReq) S.G = null, S.err = "🗑️ This game has been deleted.";
+    else if (!S.G) S.err = had || S.err.startsWith("🗑️") ? "🗑️ This game has been deleted." : "There's no game with that code.";
+    if (S.G && isHost() && !S.subs) hostStart(); render(); }, () => { S.err = "Couldn't open the game."; render(); });
+}
+// The host's own listeners: people asking to join, the votes, and the answer (so a reload carries on where it left off)
+async function hostStart() {
+  S.subs = true;
+  try { const s = await FB.getDoc(kref(S.gid, "host", "state")); if (s.exists()) S.st = JSON.parse(s.data().st); } catch (e) {}
+  FB.onSnapshot(kcol(S.gid, "joins"), q => { q.docs.forEach(d => S.joins[d.id] = d.data()); seatJoiners(); });
+  FB.onSnapshot(kcol(S.gid, "votes"), q => { S.votes = {}; q.docs.forEach(d => S.votes[d.id] = d.data()); render(); });
+}
+// Give everyone who asked a seat (any time before the end: latecomers get clues from the next round), and keep names up to date
+let seating = false;
+async function seatJoiners() {
+  const G = S.G; if (!G || seating || G.status === "over") return;
+  const seats = (G.seats || []).map(s => ({ ...s })), uids = { ...(G.uids || {}) }, byUid = Object.fromEntries(Object.entries(uids).map(([p, u]) => [u, p]));
+  let changed = false, n = seats.reduce((m, s) => Math.max(m, +s.id.slice(1) || 0), 0);
+  for (const [uid, j] of Object.entries(S.joins)) {
+    const name = String(j.name || "").slice(0, 20).trim() || "Player";
+    if (byUid[uid]) { const s = seats.find(x => x.id === byUid[uid]); if (s && s.name !== name) { s.name = name; changed = true; } continue; }
+    if (seats.length >= MAX_P || (G.kicked || []).includes(uid)) continue;
+    const id = "p" + (++n); seats.push({ id, name }); uids[id] = uid; changed = true;
+  }
+  if (!changed) return;
+  seating = true; try { await upd({ seats, uids }); } catch (e) {} seating = false;
+}
+async function newGame(from) {
+  for (let i = 0; i < 5; i++) {
+    const gid = newCode();
+    try {
+      await FB.setDoc(kref(gid), { host: myUid, code: gid, status: "lobby", phase: "lobby", seats: [], uids: {}, created: Date.now(), level: from ? from.level : "normal", mins: from ? minsOf(from) : DEFAULT_MINS });
+      saveGames([{ gid, at: Date.now() }, ...myGames().filter(g => g.gid !== gid)]);
+      if (from && isHost()) await upd({ next: gid }).catch(() => {});
+      location.href = `killswitch-tv.html?g=${gid}${EMU ? "&emu=1" : ""}`; return;
+    } catch (e) {}
+  }
+  S.err = "Couldn't create a game. Check the internet."; render();
+}
+
+/* ---------- Running the game (only the host's TV does this) ---------- */
+const saveState = () => FB.setDoc(kref(S.gid, "host", "state"), { st: JSON.stringify(S.st), at: Date.now() });
+// Deal this round's clues: the most useful "security scan" goes on the TV for everyone, the rest are shared out among the phones
+function dealRound() {
+  const st = S.st, got = KS.dealClues(st, R01), ids = seatIds(S.G);
+  const pubI = Math.max(0, got.findIndex(c => c.src == null)), pub = got.length ? got[pubI] : null, priv = got.filter(c => c !== pub);
+  st.own = st.own || {};
+  if (pub) pub.pub = 1;
+  const owners = priv.map(() => []);
+  if (priv.length && ids.length) {
+    if (ids.length >= priv.length) ids.forEach((p, i) => owners[i % priv.length].push(p));
+    else priv.forEach((c, j) => owners[j].push(ids[j % ids.length]));
+  }
+  priv.forEach((c, j) => st.own[c.n0] = owners[j]);
+  return { pub, priv };
+}
+async function writeClues() {
+  const st = S.st, ids = seatIds(S.G), by = {};
+  ids.forEach(p => by[p] = []);
+  st.clues.forEach(c => (st.own[c.n0] || []).forEach(p => by[p] && by[p].push(plainObj(c))));
+  await Promise.all(ids.map(p => FB.setDoc(kref(S.gid, "clues", p), { list: by[p], r: st.round })));
+}
+// The clues everyone can see on the TV: the TV's own, the scans, and (once a round is over) everyone's private clues
+function publicClues() {
+  const st = S.st, G = S.G, done = st.round - (st.over ? 0 : 1);
+  return st.clues.filter(c => c.pub || c.r <= done || st.over).map(c => plainObj({ ...c, by: (st.own[c.n0] || []).map(p => nameOf(G, p)) }));
+}
+async function startGame() {
+  if (S.busy) return; S.busy = true;
+  try {
+    S.st = KS.newGame(S.G.level || "normal", R01); S.st.own = {};
+    dealRound();
+    await saveState(); await writeClues();
+    const lv = KS.LEVELS[S.st.level];
+    await upd({ status: "running", phase: "talk", round: 1, links: S.st.links, live: S.st.live, health: S.st.health, maxHealth: lv.health, pub: publicClues(), ev: [], result: null,
+      ends: Date.now() + minsOf(S.G).talk * 60000, paused: null, started: Date.now() });
+  } catch (e) { S.err = "Couldn't start: " + e.message; }
+  S.busy = false; render();
+}
+function tally() {
+  const G = S.G, t = {};
+  for (const p of seatIds(G)) { const v = S.votes[p]; if (v && v.r === G.round && v.of) t[v.of] = (t[v.of] || 0) + 1; }
+  return t;
+}
+const votedCount = () => seatIds(S.G).filter(p => S.votes[p] && S.votes[p].r === S.G.round).length;
+async function countVotes() {
+  if (S.busy || !S.st) return; S.busy = true;
+  try {
+    const st = S.st, G = S.G, t = tally(), ks = Object.keys(t).sort((a, b) => t[b] - t[a]);
+    const top = ks[0], tie = ks.length > 1 && t[ks[1]] === t[top];
+    let choice = !top || tie ? "none" : top;
+    if (choice !== "none" && choice !== "scan" && !KS.has(st.live, +choice)) choice = "none";
+    let scanned = 0;
+    let scanIds = [];
+    if (choice === "scan") { const extra = KS.dealClues(st, R01, 2); extra.forEach(c => c.pub = 1); scanned = extra.length; scanIds = extra.map(c => c.n0); }
+    const r = st.round, ev = KS.endRound(st, choice === "none" || choice === "scan" ? null : +choice, R01);
+    const pubEv = { r, del: ev.del ?? null, was: ev.del != null ? !!ev.was : null, spread: ev.spread ?? null };
+    const result = { r, choice, tie: !!tie, tally: t, scanned, scanIds, ...pubEv };
+    await saveState();
+    const patch = { phase: "result", ends: null, paused: null, live: st.live, health: st.health, ev: [...(G.ev || []), pubEv], result, pub: publicClues() };
+    if (st.over) {
+      const spreads = st.events.filter(e => e.to != null).map(e => ({ r: e.r, from: e.from, to: e.to }));
+      Object.assign(patch, { status: "over", overAt: Date.now(), over: { ...st.over, start: KS.idx(st.masks[0]), spreads, left: KS.idx(st.mask & st.live) } });
+    }
+    await upd(patch);
+  } catch (e) { S.err = "Couldn't count the votes: " + e.message; }
+  S.busy = false; render();
+}
+async function nextRound() {
+  if (S.busy || !S.st || S.st.over) return; S.busy = true;
+  try { dealRound(); await saveState(); await writeClues();
+    await upd({ phase: "talk", round: S.st.round, result: null, pub: publicClues(), ends: Date.now() + minsOf(S.G).talk * 60000, paused: null });
+  } catch (e) { S.err = e.message; }
+  S.busy = false; render();
+}
+async function go(patch) { if (S.busy) return; S.busy = true; try { await upd(patch); } catch (e) { S.err = e.message; render(); } S.busy = false; }
+const toVote = () => go({ phase: "vote", paused: null, ends: Date.now() + minsOf(S.G).vote * 60000 });
+const NEXT = { talk: toVote, vote: countVotes };
+const pause = () => S.G.paused != null ? go({ paused: null, ends: Date.now() + S.G.paused }) : go({ paused: Math.max(0, S.G.ends - Date.now()) });
+const addMin = () => S.G.paused != null ? go({ paused: S.G.paused + 60000 }) : go({ ends: Math.max(Date.now(), S.G.ends || 0) + 60000 });
+
+/* ---------- The screen ---------- */
+function render() {
+  const app = $("app"), G = S.G;
+  if (!S.gid) { app.className = "tv wide"; app.innerHTML = topBar(["⚡", "Standing by", "Ready"]) + `<main class="main panel"><h3 class="plabel">Main screen</h3>${startScreen()}</main><footer class="ctl panel"></footer>`; return; }
+  if (!G) { app.className = "tv wide"; app.innerHTML = topBar(["📡", "Standing by", "Connecting"]) + `<main class="main panel"><div class="stage"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="killswitch-tv.html${EMU ? "?emu=1" : ""}">Back</a></div></main><footer class="ctl panel"></footer>`; return; }
+  const key = G.status === "over" ? "over" : G.status === "running" ? G.phase : "lobby", p = PHASES[key] || PHASES.lobby;
+  const wide = G.status !== "running";
+  const lv = KS.LEVELS[G.level] || KS.LEVELS.normal;
+  const sub = G.status === "running" ? `Round ${G.round} · ${lv.name}` : G.status === "over" ? "The end" : "Getting ready";
+  app.className = "tv" + (wide ? " wide" : "");
+  app.innerHTML = topBar([p[0], key === "talk" ? `Round ${G.round}: the clues are in` : p[1], sub], G) + `<main class="main panel"><h3 class="plabel">Main screen</h3>${stage()}</main>`
+    + `<aside class="side panel"><h3 class="plabel">Network status</h3>${status()}</aside>`
+    + `<footer class="ctl panel">${isHost() ? controls() : `<span class="hint">Viewing only: the host's screen runs the game.</span>`}</footer>`;
+  tick();
+}
+function topBar([ic, name, sub], G) {
+  return `<header class="top panel">${wordmark()}<div class="readout"><span class="ic">${ic}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></div>
+    ${G && G.code ? `<div class="codebox"><small>Game code</small><b>${esc(G.code)}</b></div>` : ""}</header>`;
+}
+function startScreen() {
+  loadHome();
+  const list = myGames().filter(g => S.home[g.gid] !== null);
+  return `<div class="stage">${bigLogo("tv")}<p class="lead">2 a.m. The company network has been hacked. Something in the network is lying. Find it before it spreads.</p>
+    <p class="lead">Put this screen where everyone can see it. Everyone joins on their phone (1 to 10 players), and you all play as one team.</p>
+    <div class="row" style="justify-content:center"><button class="btn primary" data-act="new">⚡ Start a new game</button><a class="btn" href="killswitch-home.html">📖 How to play</a></div>
+    ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}
+    ${list.length ? `<div class="yg"><h3 class="plabel">Your games</h3>${list.map(g => `<div class="yg-row"><b class="tl mono">${esc(g.gid)}</b><span>${gameLine(g.gid)}</span><span class="sp"></span>
+      ${S.home[g.gid] ? `<a class="btn small" href="killswitch-tv.html?g=${esc(g.gid)}${EMU ? "&emu=1" : ""}">Open</a>` : ""}
+      ${S.delAsk === g.gid ? `<button class="btn small danger" data-act="del-yes" data-gid="${esc(g.gid)}">🗑️ Yes, delete it</button><button class="btn small" data-act="del-no">Keep it</button>`
+        : `<button class="btn small" data-act="del" data-gid="${esc(g.gid)}">🗑️ Delete</button>`}</div>`).join("")}
+      <p class="hint">Deleting a game removes it and everything in it for good. (Games are also deleted by themselves after a week.)</p></div>` : ""}</div>`;
+}
+function loadHome() {
+  for (const g of myGames()) { if (g.gid in S.home) continue; S.home[g.gid] = undefined;
+    FB.getDoc(kref(g.gid)).then(s => { const G = s.exists() ? s.data() : null; S.home[g.gid] = G && !G.deleteReq ? G : null; if (!S.home[g.gid]) saveGames(myGames().filter(x => x.gid !== g.gid)); render(); }).catch(() => { S.home[g.gid] = false; render(); }); }
+}
+function gameLine(gid) {
+  const G = S.home[gid]; if (G === undefined) return `<span class="hint">Checking…</span>`; if (!G) return `<span class="hint">Couldn't check it</span>`;
+  const n = (G.seats || []).length, st = G.status === "over" ? (G.over && G.over.win ? "🏁 Network saved" : "🏁 Network lost") : G.status === "running" ? `▶️ Round ${G.round || 1}` : "👥 Getting ready";
+  return `${st} · ${n} player${n === 1 ? "" : "s"}${G.created ? ` · <span class="hint">${esc(new Date(G.created).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>` : ""}`;
+}
+async function delGame(gid) { S.delAsk = ""; try { await FB.updateDoc(kref(gid), { deleteReq: Date.now() }); S.home[gid] = null; saveGames(myGames().filter(g => g.gid !== gid)); } catch (e) { S.err = `Couldn't delete ${gid}.`; } render(); }
+
+// The network map: the programmes on a ring, with their links. Deleted ones show what they were.
+function netSvg(G, opts = {}) {
+  const W = 600, cx = 300, cy = 300, Rr = 230, pos = KS.PROGS.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / KS.N; return [cx + Rr * Math.cos(a), cy + Rr * Math.sin(a)]; });
+  const live = G.live ?? (1 << KS.N) - 1, links = G.links || [], del = {};
+  (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e; });
+  const hit = new Set(opts.reveal || []), just = G.phase === "result" && G.result ? G.result.del : null;
+  let lines = "";
+  for (let a = 0; a < KS.N; a++) for (let b = a + 1; b < KS.N; b++) if (KS.has(links[a] || 0, b)) {
+    const dead = !KS.has(live, a) || !KS.has(live, b);
+    lines += `<line class="${dead ? "dead" : ""}" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}"/>`;
+  }
+  const nodes = KS.PROGS.map(([k, em, nm], i) => {
+    const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
+    const tag = d ? (d.was ? "☠️ INFECTED" : "✔ CLEAN") : hit.has(i) ? "☠️ INFECTED" : "";
+    return `<g class="${cls}" transform="translate(${x},${y})"><rect x="-62" y="-40" width="124" height="${tag ? 92 : 80}" rx="12"/><text class="em" y="-6">${em}</text><text class="nm" y="22">${esc(nm)}</text>${tag ? `<text class="tag" y="42">${tag}</text>` : ""}</g>`;
+  }).join("");
+  return `<svg class="net" viewBox="-20 -20 640 650" role="img" aria-label="The network">${lines}${nodes}</svg>`;
+}
+const healthHtml = G => `<span class="health">${Array.from({ length: G.maxHealth || 3 }, (_, i) => `<i class="${i < (G.health ?? 3) ? "" : "gone"}"></i>`).join("")}</span>`;
+function stage() {
+  const G = S.G, ph = G.phase, k = (G.seats || []).length;
+  if (G.status === "lobby") return `<div class="stage"><div class="lobby-grid"><div class="qr">${qrSvg(joinUrl(G.code), 8)}</div>
+    <div><div class="big">Scan to join the team</div><p class="lead">or open <b>${esc(joinUrl("").replace(/\?.*$/, "").replace(/^https?:\/\//, ""))}</b> and type <b class="tl mono">${esc(G.code)}</b></p>
+      <p class="lead">${k} on the team${k ? `: ${esc(listJoin(G.seats.map(s => s.name)))}` : ""}.</p>${G.err ? `<p class="bad">${esc(G.err)}</p>` : ""}</div></div>
+    <p class="lead">${RULES_SHORT}</p><p class="hint">Each phone gets its own clues. Read yours out: the team can only work it out together.</p></div>`;
+  if (G.status === "over") return overStage();
+  const pubNow = (G.pub || []).filter(c => c.r === G.round && c.pub);
+  if (ph === "talk" || ph === "vote") {
+    const vc = votedCount(), lv = KS.LEVELS[G.level];
+    return `<div class="play"><div>${netSvg(G)}</div><div class="round-clue">
+      <div class="huge ${ph === "vote" ? "" : ""}" id="timer"></div>
+      ${ph === "talk" ? `<h3 class="plabel">On the TV this round</h3>${pubNow.length ? pubNow.map(c => clueHtml(c)).join("") : `<p class="hint">No new scan this round: the clues so far should be enough to work it out.</p>`}
+        <p class="lead">📱 Everyone has their own clue on their phone. <b>Read yours out loud</b>, then work it out together.</p><p class="hint">${RULES_SHORT}</p>`
+      : `<div class="big">🗳️ Vote on your phones</div><p class="lead">Which programme do you delete? Or 🔍 scan for 2 more clues instead.</p><p class="lead"><b>${vc}</b> of ${k} voted.</p>`}
+      ${G.round % lv.every === 0 ? `<p class="alert-line">⚠️ The malware spreads at the end of this round.</p>` : ""}</div></div>`;
+  }
+  if (ph === "result") {
+    const r = G.result || {}, lv = KS.LEVELS[G.level];
+    const what = r.choice === "none" ? `<div class="big">🤷 No decision</div><p class="lead">${r.tie ? "The vote was tied" : "Nobody voted"}, so nothing was deleted.</p>`
+      : r.choice === "scan" ? `<div class="big">🔍 Deep scan</div><p class="lead">Nothing deleted. ${r.scanned ? `${r.scanned} new scan result${r.scanned > 1 ? "s" : ""}:` : "The scan found nothing new."}</p><div class="round-clue">${(G.pub || []).filter(c => (r.scanIds || []).includes(c.n0)).map(c => clueHtml(c)).join("")}</div>`
+      : `<div class="big pop">${r.was ? `☠️ ${esc(progName(r.del))} was <span class="rd">infected</span>!` : `😬 ${esc(progName(r.del))} was <span class="tl">clean</span>.`}</div>
+         <p class="lead">${r.was ? "Deleted. One less infected programme in the network." : "A clean programme deleted by mistake: the system is damaged."}</p>`;
+    const spread = r.spread === true ? `<p class="alert-line pop" style="animation-delay:1.2s">⚠️ The malware has spread to a programme linked to an infected one!</p>`
+      : r.spread === false ? `<p class="lead pop" style="animation-delay:1.2s">🛡️ The malware tried to spread, but nothing infected is linked to anything clean.</p>` : "";
+    const t = r.tally || {};
+    return `<div class="play"><div>${netSvg(G)}</div><div class="stage">${what}${spread}
+      ${Object.keys(t).length ? `<div class="tally">${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="chip">${o === "scan" ? "🔍 Scan" : esc(progName(+o))}: ${n}</span>`).join("")}</div>` : ""}
+      <p class="hint">Everyone's clues from this round are now in the log on the right.</p></div></div>`;
+  }
+  return "";
+}
+function overStage() {
+  const G = S.G, o = G.over || {}, why = { clean: "Every infected programme has been deleted. The network is safe.", crash: "Too many clean programmes were deleted: the system has crashed.", takeover: "The malware now outnumbers the clean programmes: it has taken over the network." }[o.why] || "";
+  return `<div class="play"><div>${netSvg(G, { reveal: o.left || [] })}</div><div class="stage">
+    <div class="big">${o.win ? "🛡️ Network saved!" : "☠️ Network lost"}</div><p class="lead">${why}</p>
+    <div class="timeline">
+      <div>🦠 Infected at the start: <b>${esc(listJoin((o.start || []).map(progName)))}</b></div>
+      ${(o.spreads || []).map(s => `<div>⚠️ End of round ${s.r}: spread from ${esc(progName(s.from))} to <b>${esc(progName(s.to))}</b></div>`).join("")}
+      ${(o.left || []).length ? `<div class="rd">☠️ Still infected: <b>${esc(listJoin(o.left.map(progName)))}</b></div>` : ""}
+      <div>Rounds: ${G.round} · Mistakes: ${(G.maxHealth || 3) - (G.health ?? 3)}</div></div></div></div>`;
+}
+function status() {
+  const G = S.G, lv = KS.LEVELS[G.level] || KS.LEVELS.normal, pub = (G.pub || []).slice().sort((a, b) => b.r - a.r || a.n0 - b.n0);
+  const rounds = [...new Set(pub.map(c => c.r))];
+  return `<div class="statbox"><div><span>System health</span>${healthHtml(G)}</div><div><span>Level</span><b>${esc(lv.name)}</b></div>
+    <div><span>The malware spreads</span><b>${G.phase === "result" && G.round % lv.every === 0 ? `after round ${G.round + lv.every}` : G.round % lv.every === 0 ? "this round" : `after round ${spreadNext(G)}`}</b></div>
+    <div><span>Programmes deleted</span><b>${(G.ev || []).filter(e => e.del != null).length}</b></div></div>
+    <h3 class="plabel" style="margin-top:.6em">Clue log</h3><div class="log">${rounds.map(r => `<h4>ROUND ${r}</h4><div class="clues">${pub.filter(c => c.r === r).map(c => clueHtml(c, { by: c.by && c.by.length ? listJoin(c.by) : "" })).join("")}</div>`).join("") || `<p class="hint">No clues yet.</p>`}</div>`;
+}
+function controls() {
+  const G = S.G, ph = G.phase, n = (G.seats || []).length, m = minsOf(G);
+  if (G.status === "lobby") {
+    const opt = (k, xs, label) => `<label>${label}<span class="row">${xs.map(x => `<button class="btn small" data-act="mins" data-k="${k}" data-v="${x}" aria-pressed="${m[k] === x}">${x}</button>`).join("")}</span></label>`;
+    return `<div class="mins"><label>Level<span class="row">${Object.entries(KS.LEVELS).map(([k, l]) => `<button class="btn small" data-act="level" data-v="${k}" aria-pressed="${(G.level || "normal") === k}">${l.name}</button>`).join("")}</span></label>
+      ${opt("talk", [2, 3, 5, 8], "💬 Talking")}${opt("vote", [1, 2], "🗳️ Vote")}</div><span class="hint">minutes</span>
+      ${n ? `<details><summary class="hint">Remove a player</summary><div class="row">${G.seats.map(s => `<button class="btn small" data-act="kick" data-pid="${s.id}">✕ ${esc(s.name)}</button>`).join("")}</div></details>` : ""}
+      <button class="btn primary" data-act="start" ${n < MIN_P || S.busy ? "disabled" : ""}>⚡ Start${n ? ` (${n} player${n === 1 ? "" : "s"})` : ""}</button>`;
+  }
+  if (G.status === "over") return `<button class="btn primary" data-act="again">🔁 New game${G.next ? " (players have been invited)" : ""}</button><a class="btn" href="killswitch-home.html">Done</a>`;
+  const clock = ph === "talk" || ph === "vote";
+  return `${clock ? `<button class="btn" data-act="pause">${G.paused != null ? "▶️ Resume" : "⏸ Pause"}</button><button class="btn" data-act="plus">+1 min</button>` : ""}
+    ${ph === "talk" ? `<button class="btn primary" data-act="next">🗳️ Go to the vote</button><span class="hint">When the time's up, it's the vote.</span>` : ""}
+    ${ph === "vote" ? `<button class="btn primary" data-act="next">⚡ Count the votes</button><span class="hint">It counts when everyone's voted, or the time's up.</span>` : ""}
+    ${ph === "result" ? `<button class="btn primary" data-act="round">🔍 Round ${G.round + 1}</button>` : ""}`;
+}
+
+/* ---------- The clock ---------- */
+function tick() {
+  const G = S.G; if (!G) return;
+  const t = $("timer"); if (t) { const ms = leftMs(G); t.textContent = (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", ms < 15000); }
+  if (!isHost() || G.status !== "running" || G.paused != null || S.busy || !NEXT[G.phase]) return;
+  if (G.phase === "vote" && votedCount() >= seatIds(G).length && G.ends && G.ends - Date.now() > 4000) { upd({ ends: Date.now() + 3000 }); return; }
+  if (G.ends && Date.now() >= G.ends) NEXT[G.phase]();
+}
+setInterval(tick, 250);
+
+/* ---------- Taps ---------- */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, G = S.G;
+  if (a === "new") return newGame(null);
+  if (a === "del") { S.delAsk = b.dataset.gid; return render(); }
+  if (a === "del-no") { S.delAsk = ""; return render(); }
+  if (a === "del-yes") return delGame(b.dataset.gid);
+  if (!isHost()) return;
+  if (a === "mins") return upd({ mins: { ...minsOf(G), [b.dataset.k]: +b.dataset.v } });
+  if (a === "level") return upd({ level: b.dataset.v });
+  if (a === "kick") { if (!confirm(`Remove ${nameOf(G, b.dataset.pid)}?`)) return; const uids = { ...G.uids }, uid = uids[b.dataset.pid]; delete uids[b.dataset.pid];
+    return upd({ seats: G.seats.filter(s => s.id !== b.dataset.pid), uids, kicked: [...(G.kicked || []), uid] }); }
+  if (a === "start") return startGame();
+  if (a === "next" && NEXT[G.phase]) return NEXT[G.phase]();
+  if (a === "round") return nextRound();
+  if (a === "pause") return pause();
+  if (a === "plus") return addMin();
+  if (a === "again") return newGame(G);
+});
+start();
+</script>
+</body>
+</html>
