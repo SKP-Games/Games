@@ -54,12 +54,16 @@ const progName = i => KS.nm(i);
 const liveIdx = G => KS.idx(G.live || 0);
 const spreadNext = G => { const e = KS.LEVELS[G.level].every; return Math.ceil(G.round / e) * e; };   // the malware spreads at the end of this round
 // A clue, ready to show: who says it, and what
+// (opts.say: add a 🔊 button that reads it out loud, on the phones)
 function clueHtml(c, opts = {}) {
   const s = KS.say(c);
-  return `<div class="clue ${s.sys ? "sys" : "rep"}"><div class="who">${esc(s.who)}${opts.r ? ` <small>· round ${c.r}</small>` : ""}${opts.by ? ` <small>· ${esc(opts.by)}'s clue</small>` : ""}</div><div class="what">${esc(s.text)}</div></div>`;
+  const say = opts.say ? `<button class="say-btn" data-act="say" data-t="${esc(speakable(`${s.who}: ${s.text}`))}" aria-label="Read it out loud">🔊</button>` : "";
+  return `<div class="clue ${s.sys ? "sys" : "rep"}">${say}<div class="who">${esc(s.who)}${opts.r ? ` <small>· round ${c.r}</small>` : ""}${opts.mine ? ` <small>· your clue</small>` : opts.by ? ` <small>· ${esc(opts.by)}'s clue</small>` : ""}</div><div class="what">${esc(s.text)}</div></div>`;
 }
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=305" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=305" alt="Kill Switch" width="600" height="292"></span>`;
+// Text for the phone's voice: without the emoji (which it would read out as their names)
+const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=306" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=306" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=305" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=305" alt="Kill Switch" width="760" height="766">`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=306" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=306" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Infected systems lie. 🛡️ Security scans are always true.`;
