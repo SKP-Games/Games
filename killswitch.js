@@ -1,0 +1,63 @@
+// Kill Switch: shared by the TV (killswitch-tv.html, the host) and the phones (killswitch.html).
+// A co-operative game: a company network has been hacked. The team must find and delete the infected programmes before the
+// malware spreads. Clean programmes tell the truth in their reports, infected ones lie; security scans are always true.
+// Each phone gets its own private clues, so everyone has to share what they know, out loud.
+// The puzzle itself is in killswitch-engine.js. The TV runs the game and keeps the answer in ks/{gid}/host/state.
+
+/* ---------- Firebase ---------- */
+// This config is public by design: it only says which Firebase project to talk to. The rules protect the data.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDhlGMiD-rkqUfXQaVGuyhqi-FuZWqOeKg",
+  authDomain: "clocktower-daily.firebaseapp.com",
+  projectId: "clocktower-daily",
+  storageBucket: "clocktower-daily.firebasestorage.app",
+  messagingSenderId: "660092089498",
+  appId: "1:660092089498:web:ff0ce62e1872c84b049b23"
+};
+const EMU = new URLSearchParams(location.search).has("emu");
+let fbApp, fbAuth, db, myUid = "";
+function fbStart() {
+  fbApp = FB.initializeApp(EMU ? { ...FIREBASE_CONFIG, projectId: "demo-ct", apiKey: "demo-key" } : FIREBASE_CONFIG);
+  fbAuth = FB.getAuth(fbApp);
+  db = FB.initializeFirestore(fbApp, {});
+  if (EMU) { FB.connectAuthEmulator(fbAuth, "http://127.0.0.1:9099", { disableWarnings: true }); FB.connectFirestoreEmulator(db, "127.0.0.1", 8085); }
+  return new Promise((ok, bad) => {
+    const off = FB.onAuthStateChanged(fbAuth, u => { if (u) { off(); myUid = u.uid; ok(u.uid); } else FB.signInAnonymously(fbAuth).catch(bad); });
+  });
+}
+const kref = (gid, ...p) => FB.doc(db, "ks", gid, ...p);
+const kcol = (gid, ...p) => FB.collection(db, "ks", gid, ...p);
+
+/* ---------- Little helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const R01 = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newCode = () => Array.from({ length: 6 }, () => CODE_ABC[rnd(32)]).join("");
+const nameOf = (G, pid) => ((G.seats || []).find(s => s.id === pid) || {}).name || "Someone";
+const seatIds = G => (G.seats || []).map(s => s.id);
+const mmss = ms => { ms = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(ms / 60)}:${String(ms % 60).padStart(2, "0")}`; };
+const leftMs = G => G.paused != null ? G.paused : G.ends ? G.ends - Date.now() : 0;
+const listJoin = xs => xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+/* ---------- The game ---------- */
+const MIN_P = 1, MAX_P = 10;
+const DEFAULT_MINS = { talk: 3, vote: 1 };
+const minsOf = G => ({ ...DEFAULT_MINS, ...(G.mins || {}) });
+const PHASES = {
+  lobby: ["👥", "Waiting for the team"], talk: ["🔍", "Clues are in"], vote: ["🗳️", "Which programme do we delete?"],
+  result: ["⚡", "The result"], over: ["🏁", "Game over"]
+};
+const progName = i => KS.nm(i);
+const liveIdx = G => KS.idx(G.live || 0);
+const spreadNext = G => { const e = KS.LEVELS[G.level].every; return Math.ceil(G.round / e) * e; };   // the malware spreads at the end of this round
+// A clue, ready to show: who says it, and what
+function clueHtml(c, opts = {}) {
+  const s = KS.say(c);
+  return `<div class="clue ${s.sys ? "sys" : "rep"}"><div class="who">${esc(s.who)}${opts.r ? ` <small>· round ${c.r}</small>` : ""}${opts.by ? ` <small>· ${esc(opts.by)}'s clue</small>` : ""}</div><div class="what">${esc(s.text)}</div></div>`;
+}
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=303" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=303" alt="Kill Switch" width="600" height="294"></span>`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=303" alt="Kill Switch" width="760" height="764">`;
+const RULES_SHORT = `Clean programmes tell the truth. Infected programmes lie. 🛡️ Security scans are always true.`;

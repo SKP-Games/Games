@@ -511,5 +511,40 @@ service cloud.firestore {
           && str(D().text, 140) && D().d == S().day && D().ph == S().phase && D().at is int;
       }
     }
+
+    // ---------- Kill Switch: co-operative, so the TV (the host) runs the game and keeps the answer (ks/{gid}/host/...) ----------
+    match /ks/{gid} {
+      function K() { return get(/databases/$(db)/documents/ks/$(gid)).data; }
+      function isHost() { return signedIn() && K().host == request.auth.uid; }
+      function kmine(pid) { return signedIn() && K().uids.get(pid, '') == request.auth.uid; }
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid && request.resource.data.code == gid
+        && request.resource.data.status == 'lobby' && request.resource.data.seats.size() == 0 && request.resource.data.uids.size() == 0;
+      allow update: if signedIn() && resource.data.host == request.auth.uid && request.resource.data.host == resource.data.host && request.resource.data.code == gid;
+      allow delete: if signedIn() && resource.data.host == request.auth.uid;
+      // Asking to join: the TV reads these and gives each player a seat
+      match /joins/{uid} {
+        allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['name', 'at']) && str(request.resource.data.name, 20);
+        allow get: if signedIn() && (request.auth.uid == uid || isHost());
+        allow list: if isHost();
+      }
+      // The answer, and everything the TV needs to carry on after a reload: only the TV
+      match /host/{doc} {
+        allow read, write: if isHost();
+      }
+      // Each player's private clues: only them (the TV writes them)
+      match /clues/{pid} {
+        allow get: if kmine(pid) || isHost();
+        allow write: if isHost();
+      }
+      // The vote: which programme to delete ('scan' to scan instead)
+      match /votes/{pid} {
+        allow get: if kmine(pid) || isHost();
+        allow list: if isHost();
+        allow create, update: if kmine(pid) && K().status == 'running' && K().phase == 'vote'
+          && request.resource.data.keys().hasOnly(['of', 'r', 'at']) && request.resource.data.r == K().round
+          && request.resource.data.of is string && request.resource.data.of.size() <= 10;
+      }
+    }
   }
 }

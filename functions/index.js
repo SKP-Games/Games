@@ -6,6 +6,7 @@ const esp = require("./esp");
 const imp = require("./imp");
 const ali = require("./ali");
 const stn = require("./stn");
+const ks = require("./ks");
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -14,6 +15,7 @@ esp.init(db);
 imp.init(db);
 ali.init(db);
 stn.init(db);
+ks.init(db);
 lib.init(db, process.env.FUNCTIONS_EMULATOR === "true" ? async (sub, payload) => { await db.collection("pushtest").add({ endpoint: sub.endpoint, ...payload, at: Date.now() }); } : undefined);
 
 const R = functions.region("europe-west2");
@@ -22,7 +24,7 @@ const doc = path => R.firestore.document(path);
 // Every 5 minutes: dawn, nominations open, voting closing, the execution, night actions, the end
 exports.tick = R.pubsub.schedule("every 5 minutes").onRun(() => lib.tick(Date.now()));
 // Every 6 hours: delete games that ended 30 days ago (see lib.js)
-exports.cleanup = R.pubsub.schedule("every 6 hours").onRun(async () => { await lib.cleanup(Date.now()); await esp.cleanup(Date.now()); await imp.cleanup(Date.now()); await ali.cleanup(Date.now()); await stn.cleanup(Date.now()); });
+exports.cleanup = R.pubsub.schedule("every 6 hours").onRun(async () => { await lib.cleanup(Date.now()); await esp.cleanup(Date.now()); await imp.cleanup(Date.now()); await ali.cleanup(Date.now()); await stn.cleanup(Date.now()); await ks.cleanup(Date.now()); });
 // The Storyteller deleted a game: remove everything in it
 exports.onGameUpdate = doc("games/{gid}").onUpdate((ch, c) => lib.onGameUpdate(c.params.gid, ch.before.data(), ch.after.data()));
 // A welcome as soon as a device turns notifications on
@@ -63,4 +65,5 @@ exports.stnJoin = doc("stn/{gid}/joins/{uid}").onWrite((ch, c) => ch.after.exist
 exports.stnUpdate = doc("stn/{gid}").onUpdate((ch, c) => stn.onUpdate(c.params.gid, ch.before.data(), ch.after.data()));
 exports.stnMove = doc("stn/{gid}/moves/{pid}").onWrite((ch, c) => ch.after.exists ? stn.onMove(c.params.gid, c.params.pid, ch.after.data()) : null);
 exports.stnAct = doc("stn/{gid}/acts/{pid}").onWrite((ch, c) => ch.after.exists ? stn.onAct(c.params.gid, c.params.pid, ch.after.data()) : null);
+exports.ksUpdate = doc("ks/{gid}").onUpdate((ch, c) => ks.onUpdate(c.params.gid, ch.before.data(), ch.after.data()));
 exports.stnVote = doc("stn/{gid}/votes/{pid}").onWrite((ch, c) => ch.after.exists ? stn.onVote(c.params.gid, c.params.pid, ch.after.data()) : null);

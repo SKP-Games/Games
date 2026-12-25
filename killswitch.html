@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kill Switch</title>
+<link rel="icon" type="image/png" href="img/ks-icon-64.png">
+<link rel="apple-touch-icon" href="img/ks-icon-180.png">
+<script>window.APP_V = 303;</script>
+<script src="update.js?v=303"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="killswitch.css?v=303">
+<style>
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.top .wordmark { font-size: 13px; }
+.readout { text-align: right; font-weight: 700; color: var(--steel); font-size: .95rem; }
+.readout small { display: block; color: var(--muted); font-weight: 400; }
+.big-logo.ph { width: min(230px, 60vw); margin: 4px auto 6px; }
+.myclue .clue .what { font-size: 1.2rem; }
+.say { font-size: 1.05rem; }
+.timer { font-family: "IBM Plex Mono", monospace; font-size: 1.6rem; color: var(--steel); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="hint">Loading…</p></div>
+<script src="vendor/firebase.js?v=303"></script>
+<script src="killswitch-engine.js?v=303"></script>
+<script src="killswitch.js?v=303"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const S = { gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
+
+async function start() {
+  try { await fbStart(); } catch (e) { $("app").innerHTML = `<p class="bad">Couldn't connect. Check the internet and reload.</p>`; return; }
+  if (S.gid) open(S.gid); else render();
+}
+function open(gid) {
+  S.subs.forEach(f => f()); S.subs = []; S.gid = gid; S.G = null; S.pid = ""; S.err = ""; LS.set("ks-game", gid);
+  S.subs.push(FB.onSnapshot(kref(gid), s => {
+    S.G = s.exists() && !s.data().deleteReq ? s.data() : null;
+    if (!S.G) S.err = s.exists() ? "🗑️ This game has been deleted." : "There's no game with that code.";
+    const mine = S.G ? Object.entries(S.G.uids || {}).find(([, u]) => u === myUid) : null, was = S.pid;
+    S.pid = mine ? mine[0] : "";
+    if (S.pid && S.pid !== was) watchMine();
+    render();
+  }, () => { S.err = "Couldn't open the game."; render(); }));
+}
+function watchMine() {
+  S.subs.push(FB.onSnapshot(kref(S.gid, "clues", S.pid), s => { S.clues = s.exists() ? (s.data().list || []) : []; render(); }, () => {}));
+  S.subs.push(FB.onSnapshot(kref(S.gid, "votes", S.pid), s => { S.vote = s.exists() ? s.data() : null; render(); }, () => {}));
+}
+async function join() {
+  const name = ($("name").value || "").trim().slice(0, 20); if (!name) return;
+  LS.set("ks-name", name); S.joined = true; render();
+  try { await FB.setDoc(kref(S.gid, "joins", myUid), { name, at: Date.now() }); } catch (e) { S.err = "Couldn't join: " + e.message; S.joined = false; render(); }
+}
+async function vote(of) {
+  try { await FB.setDoc(kref(S.gid, "votes", S.pid), { of, r: S.G.round, at: Date.now() }); } catch (e) { S.err = "Couldn't vote: " + e.message; render(); }
+}
+
+/* ---------- The screen ---------- */
+function bar() {
+  const G = S.G, p = G ? PHASES[G.status === "running" ? G.phase : G.status === "over" ? "over" : "lobby"] : null;
+  return `<header class="top">${wordmark()}<div class="readout">${G && G.status === "running" ? `${p[0]} Round ${G.round}<small>${esc(nameOf(G, S.pid))}</small>` : G ? `Game <span class="tl mono">${esc(S.gid)}</span>` : ""}</div></header>`;
+}
+let lastHtml = "";
+function render() {
+  const h = view(); if (h === lastHtml) return; lastHtml = h;
+  const keep = document.activeElement && document.activeElement.id === "name" ? $("name").value : null;
+  $("app").innerHTML = h;
+  if (keep != null && $("name")) { $("name").value = keep; $("name").focus(); }
+}
+function view() {
+  const G = S.G;
+  if (!S.gid) return bar() + `${bigLogo("ph")}<section class="card"><h2>Join the team</h2><p>Type the code on the TV.</p>
+    <div class="row"><input id="code" maxlength="6" autocomplete="off" placeholder="CODE" style="text-transform:uppercase;flex:1"><button class="btn primary" data-act="code">Go</button></div></section>`;
+  if (!G) return bar() + `<section class="card"><p class="${S.err ? "bad" : "hint"}">${esc(S.err || "Connecting…")}</p><a class="btn" href="killswitch.html?new=1${EMU ? "&emu=1" : ""}">Join another game</a></section>`;
+  if (!S.pid) {
+    if (G.status === "over") return bar() + `<section class="card"><p class="bad">This game has finished.</p>${G.next ? `<a class="btn primary" href="killswitch.html?g=${esc(G.next)}${EMU ? "&emu=1" : ""}">Join the next game</a>` : ""}</section>`;
+    if ((G.kicked || []).includes(myUid)) return bar() + `<section class="card"><p class="bad">The host has taken you out of this game.</p></section>`;
+    if (S.joined) return bar() + `<section class="card"><p>Joining…</p>${(G.seats || []).length >= MAX_P ? `<p class="bad">The team is full (${MAX_P} players).</p>` : ""}</section>`;
+    return bar() + `${bigLogo("ph")}<section class="card"><h2>Join the team</h2><p>Game <b class="tl mono">${esc(S.gid)}</b>${G.status === "running" ? ` (already started: you'll get clues from the next round)` : ""}.</p>
+      <label><span class="label">Your name</span><input id="name" maxlength="20" autocomplete="name" value="${esc(LS.get("ks-name"))}"></label>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="join">⚡ Join</button></div>${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>`;
+  }
+  if (G.status === "lobby") return bar() + `<section class="card alert"><h2>You're on the team</h2><p>Waiting for the host to start. ${(G.seats || []).length} on the team.</p>
+      <div class="row"><input id="name" maxlength="20" value="${esc(nameOf(G, S.pid))}" style="flex:1"><button class="btn small" data-act="join">Change name</button></div></section>${rules()}`;
+  if (G.status === "over") return bar() + overCard() + myClues(true);
+  const ph = G.phase, now = S.clues.filter(c => c.r === G.round);
+  if (ph === "talk") return bar() + `<section class="card alert myclue"><h2>🔍 Your clue${now.length > 1 ? "s" : ""}: round ${G.round}</h2>
+      ${now.length ? `<div class="clues">${now.map(c => clueHtml(c)).join("")}</div><p class="say"><b>📣 Read ${now.length > 1 ? "them" : "it"} out loud to the team.</b></p>`
+        : `<p>No clue for you this round${S.clues.length ? "" : " (you'll get one from the next round)"}. Listen to the others, and help work it out.</p>`}
+      <p class="hint">${RULES_SHORT}</p></section>${myClues()}`;
+  if (ph === "vote") {
+    const pick = S.vote && S.vote.r === G.round ? S.vote.of : "";
+    return bar() + `<section class="card alert"><h2>🗳️ Which programme do we delete?</h2><div class="grid-btns">
+      ${liveIdx(G).map(i => `<button class="btn" data-act="vote" data-v="${i}" aria-pressed="${pick === String(i)}">${esc(progName(i))}</button>`).join("")}
+      <button class="btn" data-act="vote" data-v="scan" aria-pressed="${pick === "scan"}">🔍 Scan instead</button></div>
+      <p class="hint">${pick ? "✔ Voted. You can change it until the vote closes." : "Agree it out loud first: the most votes wins, and a tie means nothing happens."} Scanning gives 2 more clues, but deletes nothing.</p></section>${myClues()}`;
+  }
+  if (ph === "result") {
+    const r = G.result || {};
+    return bar() + `<section class="card ${r.was ? "alert" : r.del != null ? "danger" : ""}"><h2>⚡ Look at the TV</h2><p class="say">${r.choice === "none" ? "No decision this round." : r.choice === "scan" ? "🔍 A deep scan: the new results are on the TV."
+      : r.was ? `☠️ ${esc(progName(r.del))} was infected. Deleted!` : `😬 ${esc(progName(r.del))} was clean.`}</p>
+      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Everyone's clues from this round are now in the log on the TV.</p></section>${myClues()}`;
+  }
+  return bar();
+}
+function myClues(all) {
+  const G = S.G, old = S.clues.filter(c => all || c.r < G.round).sort((a, b) => b.r - a.r);
+  return old.length ? `<details class="card"><summary><b>📋 My earlier clues</b></summary><div class="clues" style="margin-top:8px">${old.map(c => clueHtml(c, { r: true })).join("")}</div></details>` : "";
+}
+function overCard() {
+  const G = S.G, o = G.over || {};
+  return `<section class="card ${o.win ? "alert" : "danger"}" style="text-align:center"><h2 style="font-size:1.5rem">${o.win ? "🛡️ Network saved!" : "☠️ Network lost"}</h2>
+    <p>${{ clean: "Every infected programme was deleted.", crash: "Too many clean programmes were deleted.", takeover: "The malware took over the network." }[o.why] || ""}</p>
+    <p class="hint">The full story is on the TV.</p>
+    ${G.next ? `<a class="btn primary" href="killswitch.html?g=${esc(G.next)}${EMU ? "&emu=1" : ""}">Join the next game</a>` : `<p class="hint">If the host starts a new game, it'll show here.</p>`}</section>`;
+}
+function rules() {
+  return `<details class="card"><summary><b>📖 How to play</b></summary><p>The company network has been hacked. Some of its programmes are infected with malware, and you all play together to find them.</p>
+    <p>Each round, the TV shows a security scan, and each phone gets its own clue. <b>Read yours out loud.</b> ${RULES_SHORT}</p>
+    <p>Then vote to delete one programme (or scan for more clues). Delete all the infected programmes to win. But every few rounds the malware spreads to a programme linked to an infected one, and deleting clean programmes damages the system.</p></details>`;
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (a === "code") { const c = ($("code").value || "").trim().toUpperCase(); if (c) { history.replaceState(null, "", `?g=${c}${EMU ? "&emu=1" : ""}`); open(c); } }
+  if (a === "join") join();
+  if (a === "vote") vote(b.dataset.v);
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "name") join(); if (e.key === "Enter" && e.target.id === "code") document.querySelector('[data-act="code"]').click(); });
+start();
+</script>
+</body>
+</html>
