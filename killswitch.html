@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 314;</script>
-<script src="update.js?v=314"></script>
+<script>window.APP_V = 315;</script>
+<script src="update.js?v=315"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=314">
+<link rel="stylesheet" href="killswitch.css?v=315">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -21,6 +21,19 @@
 .myclue .clue .what { font-size: 1.2rem; }
 .say { font-size: 1.05rem; }
 .timer { font-family: "IBM Plex Mono", monospace; font-size: 1.6rem; color: var(--steel); }
+/* The story at the start: rolling credits */
+.story { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at center, #0c120a, #000 75%); overflow: hidden; cursor: pointer; }
+.story[hidden] { display: none; } .story.out { animation: flout .8s ease-in both; }
+.story::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, transparent 18%, transparent 82%, #000 100%); }
+.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 42s) linear forwards; }
+@keyframes roll { to { transform: translate(-50%, -100%); } }
+.story-roll p { margin: 0 auto 1.1em; line-height: 1.45; }
+.story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
+.story-roll .st-h { font-family: "IBM Plex Mono", monospace; letter-spacing: .3em; color: #ffc24a; margin: 1.6em 0 .7em; }
+.story-roll .story-wm { display: inline-flex; margin-bottom: 1.4em; }
+.story .skip { position: absolute; z-index: 2; bottom: 18px; right: 18px; }
+.story-roll { width: 86vw; font-size: 1.15rem; } .story-roll .st-t { font-size: 1.9rem; } .story-roll .st-h { font-size: .95rem; } .story-roll .story-wm { font-size: 22px; }
+@keyframes flout { to { opacity: 0; } }
 /* Full-screen alerts */
 .flash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; animation: flin .35s ease-out both; cursor: pointer; }
 .flash[hidden] { display: none; } .flash.out { animation: flout .6s ease-in both; }
@@ -46,9 +59,10 @@
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
-<script src="vendor/firebase.js?v=314"></script>
-<script src="killswitch-engine.js?v=314"></script>
-<script src="killswitch.js?v=314"></script>
+<div id="story" class="story" hidden></div>
+<script src="vendor/firebase.js?v=315"></script>
+<script src="killswitch-engine.js?v=315"></script>
+<script src="killswitch.js?v=315"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -80,6 +94,10 @@ async function join() {
   LS.set("ks-name", name); S.joined = true; render();
   try { await FB.setDoc(kref(S.gid, "joins", myUid), { name, at: Date.now() }); } catch (e) { S.err = "Couldn't join: " + e.message; S.joined = false; render(); }
 }
+async function ready() {
+  S.asked = S.G.round; lastHtml = ""; render();
+  try { await FB.setDoc(kref(S.gid, "ready", S.pid), { r: S.G.round, at: Date.now() }); } catch (e) { S.asked = 0; S.err = "Couldn't start the next round: " + e.message; render(); }
+}
 async function vote(of) {
   try { await FB.setDoc(kref(S.gid, "votes", S.pid), { of, r: S.G.round, at: Date.now() }); } catch (e) { S.err = "Couldn't vote: " + e.message; render(); }
 }
@@ -94,7 +112,9 @@ const defcon = G => G.status === "over" ? (G.over && G.over.win ? 5 : 1) : Math.
 const AL = { d: null, gid: "", over: "", timer: 0 };
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 function alerts(G) {
-  if (AL.gid !== S.gid) { AL.gid = S.gid; AL.d = null; AL.over = ""; }
+  if (AL.gid !== S.gid) { AL.gid = S.gid; AL.d = null; AL.over = ""; AL.story = false; }
+  // The story, once, as the game starts (the same one that rolls on the TV)
+  if (G.status === "running" && G.round === 1 && G.phase === "talk" && !AL.story && S.pid) { AL.story = true; if (Date.now() - (G.started || 0) < STORY_MS - 3000) showStory(G); }
   if (G.status === "running") {
     const d = defcon(G);
     if (AL.d != null && d !== AL.d) {
@@ -115,6 +135,13 @@ function alerts(G) {
     }
   } else AL.d = null;
 }
+function showStory(G) {
+  const el = $("story"), left = Math.max(5000, STORY_MS - (Date.now() - (G.started || Date.now())));
+  el.innerHTML = storyHtml() + `<button class="btn small skip">Skip ⏭</button>`; el.hidden = false; el.classList.remove("out");
+  const roll = el.querySelector(".story-roll"); roll.style.setProperty("--roll", STORY_MS / 1000 + "s"); roll.style.animationDelay = -(STORY_MS - left) / 1000 + "s";
+  clearTimeout(AL.st); AL.st = setTimeout(storyOff, left);
+}
+function storyOff() { const el = $("story"); clearTimeout(AL.st); if (el.hidden) return; el.classList.add("out"); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 800); }
 function flash(cls, html, ms, delay = 0, sound = null) {
   const f = $("flash"); clearTimeout(AL.timer);
   AL.timer = setTimeout(() => { if (sound) sound();
@@ -164,7 +191,9 @@ function view() {
     const r = G.result || {};
     return bar() + `<section class="card ${r.was ? "alert" : r.del != null ? "danger" : ""}"><h2>⚡ Look at the TV</h2><p class="say">${r.choice === "none" ? "No decision this round." : r.choice === "scan" ? "🔍 A deep scan: the new results are on the TV."
       : r.was ? `☠️ ${esc(progName(r.del))} was rogue. Shut down!` : `😬 ${esc(progName(r.del))} was clean.`}</p>
-      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Update your 🧩 logic grid with what you've learned.</p></section>${myClues()}`;
+      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Update your 🧩 logic grid with what you've learned.</p>
+      ${S.asked === G.round ? `<p class="say">⏳ Starting round ${G.round + 1}…</p>` : `<div class="row"><button class="btn primary" data-act="ready">▶️ Next round</button></div><p class="hint">When the team's ready, anyone can tap it to start round ${G.round + 1}.</p>`}
+      ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>${myClues()}`;
   }
   return bar();
 }
@@ -227,12 +256,14 @@ function rules() {
 }
 
 document.addEventListener("click", e => {
+  if (e.target.closest("#story")) { storyOff(); return; }
   if (e.target.closest("#flash")) { flashOff(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act;
   if (a === "code") { const c = ($("code").value || "").trim().toUpperCase(); if (c) { history.replaceState(null, "", `?g=${c}${EMU ? "&emu=1" : ""}`); open(c); } }
   if (a === "join") join();
   if (a === "vote") vote(b.dataset.v);
+  if (a === "ready") ready();
   if (a === "say") speak(b.dataset.t);
   if (a === "auto-read") { LS.set("ks-read", b.checked ? "on" : "off"); if (b.checked) speak("Okay. I'll read each new clue out loud."); }
   if (a === "note") { const m = notes(), i = b.dataset.i; if (b.dataset.v === "u") delete m[i]; else m[i] = b.dataset.v; LS.set(notesKey(), JSON.stringify(m)); lastHtml = ""; render(); }

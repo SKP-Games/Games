@@ -19,9 +19,9 @@
   const badOf = (lv, n) => lv.bad + (n - 10) / 2;   // one more rogue for every 2 more programmes
   // clues: how many clues the team gets each round (one on the TV, the rest shared out among the phones)
   const LEVELS = {
-    easy: { name: "Easy", bad: 3, every: 3, clues: 4, health: 3 },
-    normal: { name: "Normal", bad: 3, every: 2, clues: 3, health: 3 },
-    hard: { name: "Hard", bad: 4, every: 2, clues: 3, health: 3 }
+    easy: { name: "Easy", bad: 3, every: 3, clues: 4, health: 3, lie: .4 },
+    normal: { name: "Normal", bad: 3, every: 2, clues: 3, health: 3, lie: .5 },
+    hard: { name: "Hard", bad: 4, every: 2, clues: 3, health: 3, lie: .55 }
   };
   const bit = i => 1 << i, has = (m, i) => (m >> i) & 1, pop = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
   const idx = m => { const o = []; for (let i = 0; i < 16; i++) if (has(m, i)) o.push(i); return o; };
@@ -147,7 +147,9 @@
       for (let j = 0; j < n; j++) {
         const cand = P.filter(c => (kind === "sys") === (c.src == null) && !seen.has(keyC(c)));
         const fresh = kind === "rep" ? cand.filter(c => !srcs.has(c.src)) : cand;
-        const from = fresh.length ? fresh : cand;
+        let from = fresh.length ? fresh : cand;
+        // The rogue systems get their say: about half the reports (lv.lie) come from one, so there's real misinformation to untangle
+        if (kind === "rep") { const liar = R() < (lv.lie ?? .5), side = from.filter(c => !!has(st.mask, c.src) === liar); if (side.length) from = side; }
         let scored = from.map(c => ({ c, cut: 1 - fits(H, c, st.links).length / H.length }));
         const useful = scored.filter(x => x.cut > 0);
         if (useful.length) scored = useful; else if (kind === "sys") break;   // a scan that says nothing new isn't worth showing

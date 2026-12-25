@@ -13,5 +13,5 @@ domain on Wikimedia Commons. Thank you to them all.
 | launch.mp3 | Bleak Terminal | Ruskerdax | https://opengameart.org/content/bleak-terminal |
 | siren.mp3, siren-long.mp3 | Civil defense siren (wavering), St. Paul, Minnesota | Techtonic (recording) | https://commons.wikimedia.org/wiki/File:Civil-defense-siren-waver.ogg |
 
-The files were re-encoded (MP3, 112 kbps) and evened out in loudness; the siren was cut into a 5-second and a 10-second clip. The clues track is kept a little quieter, so you
+The files were re-encoded (MP3, 112 kbps) and evened out in loudness; the siren was cut into a 5-second and an 11-second clip, from where it is at full volume. The clues track is kept a little quieter, so you
 can hear each other read your reports over it.

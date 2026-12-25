@@ -537,6 +537,13 @@ service cloud.firestore {
         allow get: if kmine(pid) || isHost();
         allow write: if isHost();
       }
+      // A player asking for the next round, once the result is in (the TV then starts it)
+      match /ready/{pid} {
+        allow get: if kmine(pid) || isHost();
+        allow list: if isHost();
+        allow create, update: if kmine(pid) && K().status == 'running' && K().phase == 'result'
+          && request.resource.data.keys().hasOnly(['r', 'at']) && request.resource.data.r == K().round;
+      }
       // The vote: which programme to delete ('scan' to scan instead)
       match /votes/{pid} {
         allow get: if kmine(pid) || isHost();
