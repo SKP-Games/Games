@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/stn-icon-64.png">
 <link rel="apple-touch-icon" href="img/stn-icon-180.png">
 <title>Deep Station</title>
-<script>window.APP_V = 301;</script>
-<script src="update.js?v=301"></script>
+<script>window.APP_V = 302;</script>
+<script src="update.js?v=302"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="station.css?v=301">
+<link rel="stylesheet" href="station.css?v=302">
 <style>
 /* The phone: one card at a time, the top bar always there */
 .top { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
@@ -27,8 +27,8 @@
 </head>
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=301"></script>
-<script src="station.js?v=301"></script>
+<script src="vendor/firebase.js?v=302"></script>
+<script src="station.js?v=302"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -116,8 +116,8 @@ function roleCard() {
     <p><b style="color:${inf ? "var(--inf)" : "var(--crew)"}">${inf ? "🦠 Infected" : "🧑‍🚀 Crew"}</b></p></div></div>
     <p>${esc(r[2])}</p>
     ${turned ? `<p class="bad">🦠 You've been infected${s.infectedOn ? ` (night ${s.infectedOn})` : ""}. Your power still works, but now you're on the infection's side: help it take over the station.</p>` : ""}
-    ${inf ? `<p>${hive ? `The infection: ${hive}` : "You're on your own, for now."}</p><p class="hint">The infection wins if there are ever more of you free than crew, or if the 🫧 Oxygen fails. The crew wins if they lock up <b>the Host</b>, or hold out until the rescue ship docks after day ${G.rescue}.</p>`
-      : `<p class="hint">The crew wins by locking <b>the Host</b> in the brig, or by holding out until the rescue ship docks after day ${G.rescue}. The infection wins if there are ever more infected free than crew, or if the 🫧 Oxygen fails.</p>`}
+    ${inf ? `<p>${hive ? `The infection: ${hive}` : "You're on your own, for now."}</p><p class="hint">The infection wins if there are ever more of you free than crew${G.enemies > 1 ? ", or if the 🫧 Oxygen fails" : ""}. The crew wins if they lock up <b>the Host</b>, or hold out until the rescue ship docks after day ${G.rescue}.</p>`
+      : `<p class="hint">The crew wins by locking <b>the Host</b> in the brig, or by holding out until the rescue ship docks after day ${G.rescue}. The infection wins if there are ever more infected free than crew${G.enemies > 1 ? ", or if the 🫧 Oxygen fails" : ""}.</p>`}
     ${G.captain ? `<p>⭐ The Captain is <b>${G.captain === S.pid ? "you" : esc(nameOf(G, G.captain))}</b>.</p>` : ""}</section>`;
 }
 function brigCard() { const b = S.G.brig[S.pid];
@@ -202,7 +202,7 @@ function verdictCard() {
     ${x.captain ? `<p>⭐ The new Captain is <b>${x.captain === S.pid ? "you" : esc(nameOf(G, x.captain))}</b>.</p>` : ""}</section>`;
 }
 function hiveCard() {
-  if (!isInf()) return "";
+  if (!isInf() || (!(S.sec.hive || []).length && !S.hive.length)) return "";   // (nobody to talk to yet: a Host on their own)
   const G = S.G, can = !inBrig(G, S.pid);
   const unread = S.hive.filter(m => m.from !== S.pid && (m.at || 0) > (+LS.get(`stn-read-${S.gid}`) || 0)).length;
   // (closed until you open it, so a glance at your phone gives nothing away)
@@ -223,7 +223,7 @@ function overCard() {
 }
 function rules() {
   return `<details class="card"><summary><b>📖 How to play</b></summary><p>Hidden among the crew is an infection: <b class="rd">the Host</b> and their helpers. Each night everyone goes to a module of the station; most powers only work on whoever is there with you.</p>
-    <p>Each day, talk it over and vote someone into the brig. The crew wins by locking up the Host, or holding out until the rescue ship docks. The infection wins if they ever outnumber the free crew, or the Oxygen fails.</p></details>`;
+    <p>Each day, talk it over and vote someone into the brig. The crew wins by locking up the Host, or holding out until the rescue ship docks. The infection wins if they ever outnumber the free crew${S.G && S.G.enemies > 1 ? ", or the Oxygen fails" : ""}.</p></details>`;
 }
 
 /* ---------- Taps ---------- */
