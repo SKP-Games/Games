@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 312;</script>
-<script src="update.js?v=312"></script>
+<script>window.APP_V = 313;</script>
+<script src="update.js?v=313"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=312">
+<link rel="stylesheet" href="killswitch.css?v=313">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -21,13 +21,34 @@
 .myclue .clue .what { font-size: 1.2rem; }
 .say { font-size: 1.05rem; }
 .timer { font-family: "IBM Plex Mono", monospace; font-size: 1.6rem; color: var(--steel); }
+/* Full-screen alerts */
+.flash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; animation: flin .35s ease-out both; cursor: pointer; }
+.flash[hidden] { display: none; } .flash.out { animation: flout .6s ease-in both; }
+@keyframes flin { from { opacity: 0; transform: scale(1.06); } } @keyframes flout { to { opacity: 0; } }
+.fl-in { display: grid; justify-items: center; gap: 10px; padding: 24px; }
+.flash small { font: 700 13px "IBM Plex Mono", monospace; letter-spacing: .25em; }
+.flash p { font-size: 1.15rem; margin: 0; line-height: 1.35; max-width: 22em; }
+.flash .fl-tap { font-size: .85rem; opacity: .7; margin-top: 14px; }
+.fl-word { font: 400 15vw "Russo One", sans-serif; letter-spacing: .12em; line-height: 1; }
+.fl-num { font: 400 60vw "Russo One", sans-serif; line-height: .85; text-shadow: 0 0 12vw currentColor; }
+.fl-head { font: 400 13vw "Russo One", sans-serif; line-height: 1.05; }
+.flash.defcon.d4 { background: radial-gradient(circle, #3c4a1e, #141a08); color: #e4f0b8; }
+.flash.defcon.d3 { background: radial-gradient(circle, #7a5200, #2a1a00); color: #ffd36b; }
+.flash.defcon.d2 { background: radial-gradient(circle, #8a2c00, #2e0c00); color: #ffb38a; } .flash.defcon.d2 .fl-num { animation: blink .8s steps(2) infinite; }
+.flash.defcon.d5 { background: radial-gradient(circle, #0f5a36, #021a0e); color: #b8ffd9; }
+.flash.final.won { background: radial-gradient(circle, #13703f, #03200f); color: #c8ffe0; } .flash.final.won .fl-head { text-shadow: 0 0 8vw #3fd68a; }
+.flash.final.lost { background: radial-gradient(circle, #a3121a, #2a0204); color: #fff; animation: flin .35s ease-out both, redflash 1s steps(2) 6; }
+.flash.final.lost.out { animation: flout .6s ease-in both; }
+@keyframes redflash { 50% { background: radial-gradient(circle, #ff2a35, #5a0408); } }
+@keyframes blink { 50% { opacity: .35; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=312"></script>
-<script src="killswitch-engine.js?v=312"></script>
-<script src="killswitch.js?v=312"></script>
+<div id="flash" class="flash" hidden></div>
+<script src="vendor/firebase.js?v=313"></script>
+<script src="killswitch-engine.js?v=313"></script>
+<script src="killswitch.js?v=313"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -68,8 +89,44 @@ function bar() {
   const G = S.G, p = G ? PHASES[G.status === "running" ? G.phase : G.status === "over" ? "over" : "lobby"] : null;
   return `<header class="top">${wordmark()}<div class="readout">${G && G.status === "running" ? `${p[0]} Round ${G.round}<small>${esc(nameOf(G, S.pid))}</small>` : G ? `Game <span class="tl mono">${esc(S.gid)}</span>` : ""}</div></header>`;
 }
+/* ---------- Full-screen alerts: when the DEFCON level changes, and the final result (as on the TV) ---------- */
+const defcon = G => G.status === "over" ? (G.over && G.over.win ? 5 : 1) : Math.max(2, Math.min(4, (G.health ?? 3) + 1));
+const AL = { d: null, gid: "", over: "", timer: 0 };
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+function alerts(G) {
+  if (AL.gid !== S.gid) { AL.gid = S.gid; AL.d = null; AL.over = ""; }
+  if (G.status === "running") {
+    const d = defcon(G);
+    if (AL.d != null && d !== AL.d) {
+      const down = d < AL.d;
+      flash(`flash defcon d${d}`, `<small>${down ? "⚠️ ALERT LEVEL RAISED" : "ALERT LEVEL LOWERED"}</small><b class="fl-word">DEFCON</b><span class="fl-num">${d}</span>
+        <p>${down ? `A clean system was shut down by mistake.${d === 2 ? " <b>One more mistake and the missile launches.</b>" : ""}` : "The base is safer."}</p><p class="fl-tap">Tap to close</p>`, 5200, 1800,
+        down ? () => { siren(3, .18); buzz([300, 150, 300, 150, 300]); } : null);
+    }
+    AL.d = d;
+  } else if (G.status === "over") {
+    const key = `${S.gid}:${G.round}`;
+    if (AL.over !== key) {
+      AL.over = key; const o = G.over || {}, live = AL.d != null;
+      if (live) flash(`flash final ${o.win ? "won" : "lost"}`, o.win
+        ? `<small>DEFCON 5 · ALL CLEAR</small><b class="fl-head">🛡️ LAUNCH ABORTED</b><p>Every rogue system has been shut down. Well done, team!</p><p class="fl-tap">Tap to close</p>`
+        : `<small>DEFCON 1 · LAUNCH CONTROL SEIZED</small><b class="fl-head">🚀 MISSILE LAUNCHED</b><p>The malware has launched the missile.</p><p class="fl-tap">Tap to close</p>`,
+        15000, 1200, o.win ? () => buzz([120, 80, 120]) : () => { siren(5, .18); buzz([600, 200, 600, 200, 600]); });
+    }
+  } else AL.d = null;
+}
+function flash(cls, html, ms, delay = 0, sound = null) {
+  const f = $("flash"); clearTimeout(AL.timer);
+  AL.timer = setTimeout(() => { if (sound) sound();
+    f.className = cls; f.innerHTML = `<div class="fl-in">${html}</div>`; f.hidden = false;
+    AL.timer = setTimeout(flashOff, ms);
+  }, delay);
+}
+function flashOff() { const f = $("flash"); clearTimeout(AL.timer); if (f.hidden) return; f.classList.add("out"); AL.timer = setTimeout(() => { f.hidden = true; f.className = "flash"; }, 600); }
+
 let lastHtml = "";
 function render() {
+  if (S.G) alerts(S.G);
   const h = view(); if (h === lastHtml) return; lastHtml = h;
   const keep = document.activeElement && document.activeElement.id === "name" ? $("name").value : null;
   $("app").innerHTML = h;
@@ -170,6 +227,7 @@ function rules() {
 }
 
 document.addEventListener("click", e => {
+  if (e.target.closest("#flash")) { flashOff(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
   const a = b.dataset.act;
   if (a === "code") { const c = ($("code").value || "").trim().toUpperCase(); if (c) { history.replaceState(null, "", `?g=${c}${EMU ? "&emu=1" : ""}`); open(c); } }

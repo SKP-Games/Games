@@ -62,8 +62,26 @@ function clueHtml(c, opts = {}) {
 }
 // Text for the phone's voice: without the emoji (which it would read out as their names)
 const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=312" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=312" alt="Kill Switch" width="600" height="292"></span>`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=313" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=313" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=312" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=312" alt="Kill Switch" width="760" height="766">`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=313" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=313" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
+
+// ---------- The alarm siren, for when the alert level goes up (made by the browser itself: no sound file) ----------
+let sirenCtx = null;
+function sirenUnlock() {
+  try { sirenCtx = sirenCtx || new (window.AudioContext || window.webkitAudioContext)(); if (sirenCtx.state === "suspended") sirenCtx.resume(); } catch (e) {}
+}
+["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, sirenUnlock, { passive: true }));
+function siren(cycles = 3, vol = .22) {
+  try {
+    sirenUnlock(); const c = sirenCtx; if (!c) return;
+    const t0 = c.currentTime + .05, step = .32, end = t0 + cycles * step * 2;
+    const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = "sawtooth"; f.type = "lowpass"; f.frequency.value = 1800;
+    for (let i = 0; i < cycles * 2; i++) { o.frequency.setValueAtTime(i % 2 ? 620 : 880, t0 + i * step); o.frequency.linearRampToValueAtTime(i % 2 ? 700 : 820, t0 + (i + 1) * step - .02); }
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .04); g.gain.setValueAtTime(vol, end - .15); g.gain.linearRampToValueAtTime(0, end);
+    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t0); o.stop(end + .05);
+  } catch (e) {}
+}
