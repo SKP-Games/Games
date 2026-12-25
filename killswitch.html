@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 316;</script>
-<script src="update.js?v=316"></script>
+<script>window.APP_V = 317;</script>
+<script src="update.js?v=317"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=316">
+<link rel="stylesheet" href="killswitch.css?v=317">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -25,7 +25,7 @@
 .story { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at center, #0c120a, #000 75%); overflow: hidden; cursor: pointer; }
 .story[hidden] { display: none; } .story.out { animation: flout .8s ease-in both; }
 .story::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, transparent 18%, transparent 82%, #000 100%); }
-.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 42s) linear forwards; }
+.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 52s) linear forwards; }
 @keyframes roll { to { transform: translate(-50%, -100%); } }
 .story-roll p { margin: 0 auto 1.1em; line-height: 1.45; }
 .story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
@@ -60,9 +60,9 @@
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=316"></script>
-<script src="killswitch-engine.js?v=316"></script>
-<script src="killswitch.js?v=316"></script>
+<script src="vendor/firebase.js?v=317"></script>
+<script src="killswitch-engine.js?v=317"></script>
+<script src="killswitch.js?v=317"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };

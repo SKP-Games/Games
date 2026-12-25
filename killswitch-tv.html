@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 316;</script>
-<script src="update.js?v=316"></script>
+<script>window.APP_V = 317;</script>
+<script src="update.js?v=317"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=316">
+<link rel="stylesheet" href="killswitch.css?v=317">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -96,7 +96,7 @@ body { font-size: 1rem; overflow: hidden; }
 .story { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at center, #0c120a, #000 75%); overflow: hidden; cursor: pointer; }
 .story[hidden] { display: none; } .story.out { animation: flout .8s ease-in both; }
 .story::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, transparent 18%, transparent 82%, #000 100%); }
-.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 42s) linear forwards; }
+.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 52s) linear forwards; }
 @keyframes roll { to { transform: translate(-50%, -100%); } }
 .story-roll p { margin: 0 auto 1.1em; line-height: 1.45; }
 .story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
@@ -132,11 +132,11 @@ body { font-size: 1rem; overflow: hidden; }
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=316"></script>
-<script src="vendor/qrcode.js?v=316"></script>
-<script src="killswitch-engine.js?v=316"></script>
-<script src="killswitch.js?v=316"></script>
-<script src="music.js?v=316"></script>
+<script src="vendor/firebase.js?v=317"></script>
+<script src="vendor/qrcode.js?v=317"></script>
+<script src="killswitch-engine.js?v=317"></script>
+<script src="killswitch.js?v=317"></script>
+<script src="music.js?v=317"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -279,7 +279,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 316 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 317 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -395,7 +395,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=316" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=317" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;

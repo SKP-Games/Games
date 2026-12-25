@@ -62,10 +62,10 @@ function clueHtml(c, opts = {}) {
 }
 // Text for the phone's voice: without the emoji (which it would read out as their names)
 const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=316" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=316" alt="Kill Switch" width="600" height="292"></span>`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=317" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=317" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=316" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=316" alt="Kill Switch" width="760" height="766">`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=317" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=317" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
 
 // ---------- The alarm siren, for when the alert level goes up: a real air raid siren recording (public domain: see audio/ks/CREDITS.md) ----------
@@ -102,7 +102,7 @@ async function siren(long = false, vol = .8) {
 window.addEventListener("load", () => setTimeout(() => { sirenUnlock(); sirenLoad("siren"); sirenLoad("siren-long"); }, 1500));
 
 // ---------- The story, rolled up the screen like film credits when a game starts ----------
-const STORY_MS = 42000;
+const STORY_MS = 52000;
 const STORY = [
   ["t", "02:00 HOURS"],
   ["p", "A military base, deep underground. The night shift is quiet."],
