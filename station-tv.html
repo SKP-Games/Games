@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/stn-icon-64.png">
 <link rel="apple-touch-icon" href="img/stn-icon-180.png">
 <title>Deep Station: the screen</title>
-<script>window.APP_V = 318;</script>
-<script src="update.js?v=318"></script>
+<script>window.APP_V = 319;</script>
+<script src="update.js?v=319"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="station.css?v=318">
+<link rel="stylesheet" href="station.css?v=319">
 <style>
 /* The TV: the host's screen. It never knows who's infected until they're locked up, or the game ends. */
 html { font-size: clamp(15px, 1.1vw, 28px); }
@@ -79,10 +79,10 @@ body.moving .back { opacity: 1; }
 <body>
 <a class="btn small back" href="station-home.html">← Back</a>
 <div class="tv" id="app"><p class="hint">Loading…</p></div>
-<script src="vendor/firebase.js?v=318"></script>
-<script src="vendor/qrcode.js?v=318"></script>
-<script src="station.js?v=318"></script>
-<script src="music.js?v=318"></script>
+<script src="vendor/firebase.js?v=319"></script>
+<script src="vendor/qrcode.js?v=319"></script>
+<script src="station.js?v=319"></script>
+<script src="music.js?v=319"></script>
 <script>
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -132,7 +132,7 @@ const TRACKS = { lobby: ["lobby", "Infiltration"], role: ["role", "Singularity (
   "crew-win": ["crew-win", "Victory Road"], "infected-win": ["infected-win", "Claimed by the Void"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/stn/", tracks: TRACKS, store: "stn", side: "right", accent: "#ffb020", once: ["crew-win", "infected-win"], v: 318 });
+  music = music || gameMusic({ dir: "audio/stn/", tracks: TRACKS, store: "stn", side: "right", accent: "#ffb020", once: ["crew-win", "infected-win"], v: 319 });
   const G = S.G;
   const key = !G || G.status === "lobby" || G.status === "deal" ? "lobby" : G.status === "over" ? (G.winner === "crew" ? "crew-win" : "infected-win")
     : { role: "role", move: "night", act: "night", resolve: "night", dawn: "dawn", day: "talk", vote: "vote", verdict: "vote" }[G.phase] || "lobby";
