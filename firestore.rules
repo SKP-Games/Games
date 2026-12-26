@@ -528,6 +528,14 @@ service cloud.firestore {
         allow create, update: if kmine(pid) && K().status == 'running' && K().phase == 'result'
           && request.resource.data.keys().hasOnly(['r', 'at']) && request.resource.data.r == K().round;
       }
+      // Ready to vote early, during the talking ({r: the round}): when every player is, the vote starts.
+      // Everyone in the game can see who's ready; only that player can say so (or take it back).
+      match /early/{pid} {
+        allow read: if isHost() || (signedIn() && request.auth.uid in K().uids.values());
+        allow create, update: if kmine(pid) && K().status == 'running' && K().phase == 'talk'
+          && request.resource.data.keys().hasOnly(['r', 'at']) && request.resource.data.r == K().round;
+        allow delete: if kmine(pid);
+      }
       // The vote: which programme to delete ('scan' to scan instead)
       match /votes/{pid} {
         allow get: if kmine(pid) || isHost();

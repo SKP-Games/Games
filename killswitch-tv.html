@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 318;</script>
-<script src="update.js?v=318"></script>
+<script>window.APP_V = 319;</script>
+<script src="update.js?v=319"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=318">
+<link rel="stylesheet" href="killswitch.css?v=319">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -44,6 +44,8 @@ body { font-size: 1rem; overflow: hidden; }
 .tcount { background: var(--teal); color: #10140a; border-radius: 99px; padding: .05em .7em; font-size: 1.3em; }
 .team-names { display: flex; flex-wrap: wrap; justify-content: center; gap: .8vw; }
 .tname { font: 700 2vw "Russo One", sans-serif; letter-spacing: .02em; background: #1a2112; border: 2px solid var(--teal); color: #eef1f4; border-radius: .6vw; padding: .35vw 1.1vw; }
+.early-line, .next-line { font-size: 1.25em; background: #0b0e10; border: 2px solid #363d27; border-radius: .7vw; padding: .4vw 1vw; }
+.next-line #timer { font-family: "IBM Plex Mono", monospace; color: var(--teal); }
 .lobby-grid { display: grid; grid-template-columns: auto 1fr; gap: 2.4vw; align-items: center; text-align: left; }
 .big-logo.tv { width: min(40vh, 32vw); height: auto; }
 /* The network */
@@ -136,11 +138,11 @@ body { font-size: 1rem; overflow: hidden; }
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=318"></script>
-<script src="vendor/qrcode.js?v=318"></script>
-<script src="killswitch-engine.js?v=318"></script>
-<script src="killswitch.js?v=318"></script>
-<script src="music.js?v=318"></script>
+<script src="vendor/firebase.js?v=319"></script>
+<script src="vendor/qrcode.js?v=319"></script>
+<script src="killswitch-engine.js?v=319"></script>
+<script src="killswitch.js?v=319"></script>
+<script src="music.js?v=319"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -170,6 +172,8 @@ async function hostStart() {
   // Any player can ask for the next round from their phone, once the result is in
   FB.onSnapshot(kcol(S.gid, "ready"), q => { const G = S.G;
     if (G && G.status === "running" && G.phase === "result" && q.docs.some(d => d.data().r === G.round && seatIds(G).includes(d.id))) nextRound(); });
+  // Ready to vote early: when every player has said so during the talking, the vote starts
+  FB.onSnapshot(kcol(S.gid, "early"), q => { S.early = {}; q.docs.forEach(d => S.early[d.id] = d.data()); render(); earlyCheck(); });
 }
 // Give everyone who asked a seat (any time before the end: latecomers get clues from the next round), and keep names up to date
 let seating = false;
@@ -262,7 +266,7 @@ async function countVotes() {
     const pubEv = { r, del: ev.del ?? null, was: ev.del != null ? !!ev.was : null, spread: ev.spread ?? null };
     const result = { r, choice, tie: !!tie, tally: t, scanned, scanIds, ...pubEv };
     await saveState();
-    const patch = { phase: "result", ends: null, paused: null, live: st.live, health: st.health, ev: [...(G.ev || []), pubEv], result, pub: publicClues() };
+    const patch = { phase: "result", ends: Date.now() + RESULT_MS, paused: null, live: st.live, health: st.health, ev: [...(G.ev || []), pubEv], result, pub: publicClues() };
     if (st.over) {
       const spreads = st.events.filter(e => e.to != null).map(e => ({ r: e.r, from: e.from, to: e.to }));
       Object.assign(patch, { status: "over", overAt: Date.now(), over: { ...st.over, start: KS.idx(st.masks[0]), spreads, left: KS.idx(st.mask & st.live) } });
@@ -279,8 +283,11 @@ async function nextRound() {
   S.busy = false; render();
 }
 async function go(patch) { if (S.busy) return; S.busy = true; try { await upd(patch); } catch (e) { S.err = e.message; render(); } S.busy = false; }
+const earlyN = G => seatIds(G).filter(p => (S.early || {})[p] && S.early[p].r === G.round).length;
+function earlyCheck() { const G = S.G; if (isHost() && G && G.status === "running" && G.phase === "talk" && seatIds(G).length && earlyN(G) === seatIds(G).length) toVote(); }
 const toVote = () => go({ phase: "vote", paused: null, ends: Date.now() + minsOf(S.G).vote * 60000 });
-const NEXT = { talk: toVote, vote: countVotes };
+const NEXT = { talk: toVote, vote: countVotes, result: nextRound };
+const RESULT_MS = 10000;   // the next round starts by itself, 10 seconds after the result
 const pause = () => S.G.paused != null ? go({ paused: null, ends: Date.now() + S.G.paused }) : go({ paused: Math.max(0, S.G.ends - Date.now()) });
 const addMin = () => S.G.paused != null ? go({ paused: S.G.paused + 60000 }) : go({ ends: Math.max(Date.now(), S.G.ends || 0) + 60000 });
 
@@ -289,7 +296,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 318 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 319 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -424,7 +431,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=318" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=319" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
@@ -449,7 +456,8 @@ function stage() {
     return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="round-clue">
       <div class="huge ${ph === "vote" ? "" : ""}" id="timer"></div>
       ${ph === "talk" ? `<h3 class="plabel">On the TV this round</h3>${pubNow.length ? `<div class="round-clue${pubNow.length > 1 ? " many" : ""}">${pubNow.map(c => clueHtml(c)).join("")}</div>` : `<p class="hint">No new scan this round: the clues so far should be enough to work it out.</p>`}
-        <p class="lead">📱 Everyone has their own clue on their phone. <b>Read yours out loud</b>, then work it out together.</p><p class="hint">${RULES_SHORT}</p>`
+        <p class="lead">📱 Everyone has their own clue on their phone. <b>Read yours out loud</b>, then work it out together.</p>
+        <p class="early-line">✋ <b>${earlyN(G)}</b> of ${k} ready to vote${earlyN(G) ? "" : `: tap <b>Ready to vote</b> on your phone to vote early`}</p><p class="hint">${RULES_SHORT}</p>`
       : `<div class="big">🗳️ Vote on your phones</div><p class="lead">Which system do you shut down? Or 🔍 scan for 2 more clues instead.</p><p class="lead"><b>${vc}</b> of ${k} voted.</p>`}
       ${G.round % lv.every === 0 ? `<p class="alert-line">⚠️ The malware spreads at the end of this round.</p>` : ""}</div></div>`;
   }
@@ -462,7 +470,7 @@ function stage() {
     const spread = r.spread === true ? `<p class="alert-line pop" style="animation-delay:1.2s">⚠️ The malware has spread to a system linked to a rogue one!</p>`
       : r.spread === false ? `<p class="lead pop" style="animation-delay:1.2s">🛡️ The malware tried to spread, but nothing rogue is linked to anything clean.</p>` : "";
     const t = r.tally || {};
-    return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="stage">${what}${spread}
+    return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="stage"><p class="next-line">${G.paused != null ? `⏸ Round ${G.round + 1} is on hold` : `Round ${G.round + 1} starts in <b id="timer"></b>`}</p>${what}${spread}
       ${Object.keys(t).length ? `<div class="tally">${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="chip">${o === "scan" ? "🔍 Scan" : esc(progName(+o))}: ${n}</span>`).join("")}</div>` : ""}
       <p class="hint">📱 Update your logic grids on your phones.</p></div></div>`;
   }
@@ -499,17 +507,17 @@ function controls() {
       <button class="btn primary" data-act="start" ${n < MIN_P || S.busy ? "disabled" : ""}>⚡ Start${n ? ` (${n} player${n === 1 ? "" : "s"})` : ""}</button>`;
   }
   if (G.status === "over") return `<button class="btn primary" data-act="again">🔁 New game${G.next ? " (players have been invited)" : ""}</button><a class="btn" href="killswitch-home.html">Done</a>`;
-  const clock = ph === "talk" || ph === "vote";
+  const clock = ph === "talk" || ph === "vote" || ph === "result";
   return `${clock ? `<button class="btn" data-act="pause">${G.paused != null ? "▶️ Resume" : "⏸ Pause"}</button><button class="btn" data-act="plus">+1 min</button>` : ""}
     ${ph === "talk" ? `<button class="btn primary" data-act="next">🗳️ Go to the vote</button><span class="hint">When the time's up, it's the vote.</span>` : ""}
     ${ph === "vote" ? `<button class="btn primary" data-act="next">⚡ Count the votes</button><span class="hint">It counts when everyone's voted, or the time's up.</span>` : ""}
-    ${ph === "result" ? `<button class="btn primary" data-act="round">🔍 Round ${G.round + 1}</button><span class="hint">Or anyone can start it from their phone.</span>` : ""}`;
+    ${ph === "result" ? `<button class="btn primary" data-act="round">🔍 Round ${G.round + 1} now</button><span class="hint">It starts by itself in a few seconds, or anyone can start it from their phone. ⏸ Pause to wait.</span>` : ""}`;
 }
 
 /* ---------- The clock ---------- */
 function tick() {
   const G = S.G; if (!G) return;
-  const t = $("timer"); if (t) { const ms = leftMs(G); t.textContent = (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", ms < 15000); }
+  const t = $("timer"); if (t) { const ms = leftMs(G); t.textContent = G.phase === "result" ? `${Math.max(0, Math.ceil(ms / 1000))} s` : (G.paused != null ? "⏸ " : "") + mmss(ms); t.classList.toggle("low", G.phase !== "result" && ms < 15000); }
   if (!isHost() || G.status !== "running" || G.paused != null || S.busy || !NEXT[G.phase]) return;
   if (G.phase === "vote" && votedCount() >= seatIds(G).length && G.ends && G.ends - Date.now() > 4000) { upd({ ends: Date.now() + 3000 }); return; }
   if (G.ends && Date.now() >= G.ends) NEXT[G.phase]();

@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 318;</script>
-<script src="update.js?v=318"></script>
+<script>window.APP_V = 319;</script>
+<script src="update.js?v=319"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=318">
+<link rel="stylesheet" href="killswitch.css?v=319">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -60,9 +60,9 @@
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=318"></script>
-<script src="killswitch-engine.js?v=318"></script>
-<script src="killswitch.js?v=318"></script>
+<script src="vendor/firebase.js?v=319"></script>
+<script src="killswitch-engine.js?v=319"></script>
+<script src="killswitch.js?v=319"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -89,6 +89,13 @@ function watchMine() {
     const G = S.G, now = G ? S.clues.filter(c => c.r === G.round) : [];
     if (autoRead() && now.length && G.phase === "talk" && readRound !== G.round) { readRound = G.round; speak("Your clue. " + clueSpeech(now)); } }, () => {}));
   S.subs.push(FB.onSnapshot(kref(S.gid, "votes", S.pid), s => { S.vote = s.exists() ? s.data() : null; render(); }, () => {}));
+  S.subs.push(FB.onSnapshot(kcol(S.gid, "early"), q => { S.early = {}; q.docs.forEach(d => S.early[d.id] = d.data()); render(); }, () => {}));
+}
+// Ready to vote early (or not, after all)
+const earlyOf = (G, p) => !!(S.early && S.early[p] && S.early[p].r === G.round);
+async function early(on) {
+  try { if (on) await FB.setDoc(kref(S.gid, "early", S.pid), { r: S.G.round, at: Date.now() }); else await FB.deleteDoc(kref(S.gid, "early", S.pid)); }
+  catch (e) { S.err = "Couldn't save that: " + e.message; render(); }
 }
 async function join(again) {
   const name = (again || ($("name") || {}).value || "").trim().slice(0, 20); if (!name) return;
@@ -104,6 +111,15 @@ async function vote(of) {
 }
 
 /* ---------- The screen ---------- */
+// During the talking: ready to vote early? When everyone is, the vote starts.
+function earlyCard(G) {
+  const ids = (G.seats || []).map(x => x.id), n = ids.filter(p => earlyOf(G, p)).length, me = earlyOf(G, S.pid);
+  return `<section class="card early"><h2>✋ Ready to vote?</h2>
+    ${me ? `<p class="say">✅ You're ready. ${n} of ${ids.length} ready.</p><p class="hint">When everyone's ready, the vote starts straight away.</p><div class="row"><button class="btn" data-act="early" data-v="0">↩️ Not yet</button></div>`
+      : `<p>${n} of ${ids.length} ready. When everyone's ready, the vote starts early.</p><div class="row"><button class="btn primary" data-act="early" data-v="1">✋ Ready to vote</button></div>`}</section>`;
+}
+// The seconds until the next round, ticking without redrawing the page
+setInterval(() => { for (const e of document.querySelectorAll("[data-count]")) { const s = Math.max(0, Math.ceil((+e.dataset.count - Date.now()) / 1000)); e.textContent = `${s} second${s === 1 ? "" : "s"}`; } }, 250);
 function bar() {
   const G = S.G, p = G ? PHASES[G.status === "running" ? G.phase : G.status === "over" ? "over" : "lobby"] : null;
   return `<header class="top">${wordmark()}<div class="readout">${G && G.status === "running" ? `${p[0]} Round ${G.round}<small>${esc(nameOf(G, S.pid))}</small>` : G ? `Game <span class="tl mono">${esc(S.gid)}</span>` : ""}</div></header>`;
@@ -182,7 +198,7 @@ function view() {
   if (ph === "talk") return bar() + `<section class="card alert myclue"><h2>🔍 Your clue${now.length > 1 ? "s" : ""}: round ${G.round}</h2>
       ${now.length ? `<div class="clues">${now.map(c => clueHtml(c, { say: 1 })).join("")}</div>${readBtns(now)}<p class="say"><b>📣 Read ${now.length > 1 ? "them" : "it"} out loud to the team.</b></p>`
         : `<p>No clue for you this round${S.clues.length ? "" : " (you'll get one from the next round)"}. Listen to the others, and help work it out.</p>`}
-      <p class="hint">${RULES_SHORT}</p></section>${myClues()}`;
+      <p class="hint">${RULES_SHORT}</p></section>${earlyCard(G)}${myClues()}`;
   if (ph === "vote") {
     const pick = S.vote && S.vote.r === G.round ? S.vote.of : "";
     return bar() + `<section class="card alert"><h2>🗳️ Which system do we shut down?</h2><div class="grid-btns badges">
@@ -195,7 +211,7 @@ function view() {
     return bar() + `<section class="card ${r.was ? "alert" : r.del != null ? "danger" : ""}"><h2>⚡ Look at the TV</h2><p class="say">${r.choice === "none" ? "No decision this round." : r.choice === "scan" ? "🔍 A deep scan: the new results are on the TV."
       : r.was ? `☠️ ${esc(progName(r.del))} was rogue. Shut down!` : `😬 ${esc(progName(r.del))} was clean.`}</p>
       ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Update your 🧩 logic grid with what you've learned.</p>
-      ${S.asked === G.round ? `<p class="say">⏳ Starting round ${G.round + 1}…</p>` : `<div class="row"><button class="btn primary" data-act="ready">▶️ Next round</button></div><p class="hint">When the team's ready, anyone can tap it to start round ${G.round + 1}.</p>`}
+      ${S.asked === G.round ? `<p class="say">⏳ Starting round ${G.round + 1}…</p>` : `<p class="say">${G.paused != null ? `⏸ Round ${G.round + 1} is on hold.` : `Round ${G.round + 1} starts in <b data-count="${G.ends || 0}"></b>.`}</p><div class="row"><button class="btn primary" data-act="ready">▶️ Start it now</button></div>`}
       ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>${myClues()}`;
   }
   return bar();
@@ -265,6 +281,7 @@ document.addEventListener("click", e => {
   const a = b.dataset.act;
   if (a === "code") { const c = ($("code").value || "").trim().toUpperCase(); if (c) { history.replaceState(null, "", `?g=${c}${EMU ? "&emu=1" : ""}`); open(c); } }
   if (a === "join") join();
+  if (a === "early") early(b.dataset.v === "1");
   if (a === "rejoin") join(nameOf(S.G, S.had) || LS.get("ks-name"));
   if (a === "vote") vote(b.dataset.v);
   if (a === "ready") ready();
