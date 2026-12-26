@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 317;</script>
-<script src="update.js?v=317"></script>
+<script>window.APP_V = 318;</script>
+<script src="update.js?v=318"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=317">
+<link rel="stylesheet" href="killswitch.css?v=318">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -96,15 +96,19 @@ body { font-size: 1rem; overflow: hidden; }
 .story { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at center, #0c120a, #000 75%); overflow: hidden; cursor: pointer; }
 .story[hidden] { display: none; } .story.out { animation: flout .8s ease-in both; }
 .story::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, transparent 18%, transparent 82%, #000 100%); }
-.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 52s) linear forwards; }
+.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 95s) linear forwards; }
+.rejoin { display: grid; grid-template-columns: auto 1fr; gap: .8vw; align-items: center; background: #0b0e10; border: 2px solid #363d27; border-radius: .8vw; padding: .7vw; }
+.rejoin .qr { padding: .45vw; border-radius: .5vw; } .rejoin .qr svg { width: clamp(90px, 7.5vw, 190px); }
+.rejoin b { display: block; font-family: "Russo One", sans-serif; font-weight: 400; font-size: 1.15em; } .rejoin .code { color: var(--teal); font-family: "IBM Plex Mono", monospace; letter-spacing: .15em; }
 @keyframes roll { to { transform: translate(-50%, -100%); } }
 .story-roll p { margin: 0 auto 1.1em; line-height: 1.45; }
 .story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
 .story-roll .st-h { font-family: "IBM Plex Mono", monospace; letter-spacing: .3em; color: #ffc24a; margin: 1.6em 0 .7em; }
 .story-roll .story-wm { display: inline-flex; margin-bottom: 1.4em; }
-.story .skip { position: absolute; z-index: 2; bottom: 18px; right: 18px; }
+.story .story-btns { position: absolute; z-index: 2; bottom: 18px; right: 18px; display: flex; gap: 10px; }
+.story .story-btns [aria-pressed="true"] { background: var(--teal); color: #10140a; }
 .story-roll { width: 62vw; font-size: 2.3vw; } .story-roll .st-t { font-size: 4.2vw; } .story-roll .st-h { font-size: 2vw; } .story-roll .story-wm { font-size: 3.2vw; }
-.story .skip { font-size: 1.2vw; }
+.story .story-btns .btn { font-size: 1.2vw; }
 /* Full-screen alerts */
 .flash { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; animation: flin .35s ease-out both; cursor: pointer; }
 .flash[hidden] { display: none; } .flash.out { animation: flout .6s ease-in both; }
@@ -132,11 +136,11 @@ body { font-size: 1rem; overflow: hidden; }
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=317"></script>
-<script src="vendor/qrcode.js?v=317"></script>
-<script src="killswitch-engine.js?v=317"></script>
-<script src="killswitch.js?v=317"></script>
-<script src="music.js?v=317"></script>
+<script src="vendor/firebase.js?v=318"></script>
+<script src="vendor/qrcode.js?v=318"></script>
+<script src="killswitch-engine.js?v=318"></script>
+<script src="killswitch.js?v=318"></script>
+<script src="music.js?v=318"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -173,10 +177,16 @@ async function seatJoiners() {
   const G = S.G; if (!G || seating || G.status === "over") return;
   const seats = (G.seats || []).map(s => ({ ...s })), uids = { ...(G.uids || {}) }, byUid = Object.fromEntries(Object.entries(uids).map(([p, u]) => [u, p]));
   let changed = false, n = seats.reduce((m, s) => Math.max(m, +s.id.slice(1) || 0), 0);
-  for (const [uid, j] of Object.entries(S.joins)) {
+  const nameKey = t => String(t || "").trim().toLowerCase(), joinAt = uid => (S.joins[uid] || {}).at || 0;
+  for (const [uid, j] of Object.entries(S.joins).sort((a, b) => (a[1].at || 0) - (b[1].at || 0))) {
     const name = String(j.name || "").slice(0, 20).trim() || "Player";
-    if (byUid[uid]) { const s = seats.find(x => x.id === byUid[uid]); if (s && s.name !== name) { s.name = name; changed = true; } continue; }
-    if (seats.length >= MAX_P || (G.kicked || []).includes(uid)) continue;
+    if (byUid[uid]) { const s = seats.find(x => x.id === byUid[uid]); if (s && s.name !== name && !seats.some(x => x !== s && nameKey(x.name) === nameKey(name))) { s.name = name; changed = true; } continue; }
+    if ((G.kicked || []).includes(uid)) continue;
+    // Back on another phone (or browser), with the same name: they get their seat back, and their clues.
+    // (The latest to join with that name has the seat: the old phone can take it back by joining again.)
+    const same = seats.find(x => nameKey(x.name) === nameKey(name));
+    if (same) { if (joinAt(uid) > joinAt(uids[same.id])) { delete byUid[uids[same.id]]; uids[same.id] = uid; byUid[uid] = same.id; changed = true; } continue; }
+    if (seats.length >= MAX_P) continue;
     const id = "p" + (++n); seats.push({ id, name }); uids[id] = uid; changed = true;
   }
   if (!changed) return;
@@ -279,7 +289,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 317 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 318 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -329,14 +339,33 @@ function alerts(G) {
 }
 function showStory(G) {
   const el = $("story"), left = Math.max(5000, STORY_MS - (Date.now() - (G.started || Date.now())));
-  el.innerHTML = storyHtml() + `<button class="btn small skip" data-act="story-skip">Skip ⏭</button>`; el.hidden = false; el.classList.remove("out");
+  el.innerHTML = storyHtml() + `<div class="story-btns">${canSpeak ? `<button class="btn small" id="storyRead" aria-pressed="${readOn()}">🔊 Read it aloud</button>` : ""}<button class="btn small" data-act="story-skip">Skip ⏭</button></div>`;
+  el.hidden = false; el.classList.remove("out");
   const roll = el.querySelector(".story-roll"); roll.style.setProperty("--roll", STORY_MS / 1000 + "s"); roll.style.animationDelay = -(STORY_MS - left) / 1000 + "s";
   clearTimeout(AL.st); AL.st = setTimeout(storyOff, left);
+  AL.storyAt = Date.now() - (STORY_MS - left); if (readOn()) storyRead();
 }
+/* ---------- Reading the story aloud ----------
+   Each line is read as it comes up into view, near the bottom of the screen. The roll moves from just below the screen
+   (100vh) to just above it (its own height up), at a steady speed, so the time a line gets there is known. */
+const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+const readOn = () => LS.get("ks-tv-read") === "1";
+let sayTimers = [];
+function storyRead() {
+  storyHush(); const el = $("story"), roll = el && el.querySelector(".story-roll"); if (!roll || el.hidden) return;
+  const vh = el.clientHeight, H = roll.offsetHeight, now = Date.now();
+  const voice = speechSynthesis.getVoices().find(v => /^en(-|_)GB/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
+  for (const line of roll.querySelectorAll("[data-line]")) {
+    const at = AL.storyAt + STORY_MS * (0.12 * vh + line.offsetTop) / (vh + H), wait = at - now;
+    if (wait < -1500) continue;   // already gone by
+    sayTimers.push(setTimeout(() => { const u = new SpeechSynthesisUtterance(storySay(+line.dataset.line)); if (voice) u.voice = voice; u.lang = voice ? voice.lang : "en-GB"; u.rate = 0.92; speechSynthesis.speak(u); }, Math.max(0, wait)));
+  }
+}
+function storyHush() { sayTimers.forEach(clearTimeout); sayTimers = []; if (canSpeak) speechSynthesis.cancel(); }
 // When the story ends (or is skipped), round 1's clock starts from the full time
 function storyOff(skipped) {
   const el = $("story"); clearTimeout(AL.st); if (el.hidden) return;
-  el.classList.add("out"); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 800);
+  storyHush(); el.classList.add("out"); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 800);
   const G = S.G;
   if (skipped && isHost() && G && G.round === 1 && G.phase === "talk" && G.paused == null) go({ ends: Date.now() + minsOf(G).talk * 60000 });
 }
@@ -395,7 +424,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=317" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=318" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
@@ -457,7 +486,8 @@ function status() {
     <div class="statbox"><div><span>Base defences</span>${healthHtml(G)}</div><div><span>Level</span><b>${esc(lv.name)}</b></div>
     <div><span>The malware spreads</span><b>${G.phase === "result" && G.round % lv.every === 0 ? `after round ${G.round + lv.every}` : G.round % lv.every === 0 ? "this round" : `after round ${spreadNext(G)}`}</b></div>
     <div><span>Systems shut down</span><b>${(G.ev || []).filter(e => e.del != null).length}</b></div></div>
-    <p class="hint">📱 Listen to each other's clues, and keep track on the logic grid on your phone.</p>`;
+    <p class="hint">📱 Listen to each other's clues, and keep track on the logic grid on your phone.</p>
+    ${G.status === "running" ? `<div class="rejoin"><div class="qr">${qrSvg(joinUrl(G.code), 4)}</div><div><b>📶 Lost connection?</b>Scan to rejoin, with the same name as before. Code <span class="code">${esc(G.code)}</span></div></div>` : ""}`;
 }
 function controls() {
   const G = S.G, ph = G.phase, n = (G.seats || []).length, m = minsOf(G);
@@ -488,6 +518,7 @@ setInterval(tick, 250);
 
 /* ---------- Taps ---------- */
 document.addEventListener("click", async e => {
+  if (e.target.closest("#storyRead")) { const on = !readOn(); LS.set("ks-tv-read", on ? "1" : ""); e.target.closest("#storyRead").setAttribute("aria-pressed", on); if (on) storyRead(); else storyHush(); return; }
   if (e.target.closest("#story")) { storyOff(true); return; }
   if (e.target.closest("#flash")) { flashOff(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
