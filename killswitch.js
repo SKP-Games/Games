@@ -62,10 +62,10 @@ function clueHtml(c, opts = {}) {
 }
 // Text for the phone's voice: without the emoji (which it would read out as their names)
 const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=317" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=317" alt="Kill Switch" width="600" height="292"></span>`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=318" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=318" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=317" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=317" alt="Kill Switch" width="760" height="766">`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=318" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=318" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
 
 // ---------- The alarm siren, for when the alert level goes up: a real air raid siren recording (public domain: see audio/ks/CREDITS.md) ----------
@@ -102,9 +102,9 @@ async function siren(long = false, vol = .8) {
 window.addEventListener("load", () => setTimeout(() => { sirenUnlock(); sirenLoad("siren"); sirenLoad("siren-long"); }, 1500));
 
 // ---------- The story, rolled up the screen like film credits when a game starts ----------
-const STORY_MS = 52000;
+const STORY_MS = 95000;
 const STORY = [
-  ["t", "02:00 HOURS"],
+  ["t", "02:00 HOURS", "Oh two hundred hours."],
   ["p", "A military base, deep underground. The night shift is quiet."],
   ["p", "Then the screens flicker."],
   ["p", "Someone has broken into the base's network. Malware has slipped past the firewall, and it is moving from system to system."],
@@ -119,4 +119,6 @@ const STORY = [
   ["t", "STOP THE LAUNCH."],
   ["p", "Good luck."]
 ];
-const storyHtml = () => `<div class="story-roll">${wordmark("story-wm")}${STORY.map(([k, t]) => k === "t" ? `<h2 class="st-t">${t}</h2>` : k === "h" ? `<h3 class="st-h">${t}</h3>` : `<p>${t}</p>`).join("")}</div>`;
+const storyHtml = () => `<div class="story-roll">${wordmark("story-wm")}${STORY.map(([k, t], i) => k === "t" ? `<h2 class="st-t" data-line="${i}">${t}</h2>` : k === "h" ? `<h3 class="st-h" data-line="${i}">${t}</h3>` : `<p data-line="${i}">${t}</p>`).join("")}</div>`;
+// What to say for each line, when the story is read aloud (no emoji or HTML)
+const storySay = i => { const [, t, say] = STORY[i]; return say || speakable(t.replace(/<[^>]+>/g, "")); };

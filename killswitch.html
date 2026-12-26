@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 317;</script>
-<script src="update.js?v=317"></script>
+<script>window.APP_V = 318;</script>
+<script src="update.js?v=318"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=317">
+<link rel="stylesheet" href="killswitch.css?v=318">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -25,7 +25,7 @@
 .story { position: fixed; inset: 0; z-index: 60; background: radial-gradient(ellipse at center, #0c120a, #000 75%); overflow: hidden; cursor: pointer; }
 .story[hidden] { display: none; } .story.out { animation: flout .8s ease-in both; }
 .story::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, transparent 18%, transparent 82%, #000 100%); }
-.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 52s) linear forwards; }
+.story-roll { position: absolute; left: 50%; top: 0; transform: translate(-50%, 100vh); text-align: center; color: #dfe8c8; animation: roll var(--roll, 95s) linear forwards; }
 @keyframes roll { to { transform: translate(-50%, -100%); } }
 .story-roll p { margin: 0 auto 1.1em; line-height: 1.45; }
 .story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
@@ -60,9 +60,9 @@
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=317"></script>
-<script src="killswitch-engine.js?v=317"></script>
-<script src="killswitch.js?v=317"></script>
+<script src="vendor/firebase.js?v=318"></script>
+<script src="killswitch-engine.js?v=318"></script>
+<script src="killswitch.js?v=318"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -79,6 +79,7 @@ function open(gid) {
     const mine = S.G ? Object.entries(S.G.uids || {}).find(([, u]) => u === myUid) : null, was = S.pid;
     S.pid = mine ? mine[0] : "";
     if (S.pid && S.pid !== was) watchMine();
+    if (S.pid) { S.had = S.pid; S.joined = false; } else if (was) S.moved = true;   // (its seat has gone to another phone)
     render();
   }, () => { S.err = "Couldn't open the game."; render(); }));
 }
@@ -89,8 +90,8 @@ function watchMine() {
     if (autoRead() && now.length && G.phase === "talk" && readRound !== G.round) { readRound = G.round; speak("Your clue. " + clueSpeech(now)); } }, () => {}));
   S.subs.push(FB.onSnapshot(kref(S.gid, "votes", S.pid), s => { S.vote = s.exists() ? s.data() : null; render(); }, () => {}));
 }
-async function join() {
-  const name = ($("name").value || "").trim().slice(0, 20); if (!name) return;
+async function join(again) {
+  const name = (again || ($("name") || {}).value || "").trim().slice(0, 20); if (!name) return;
   LS.set("ks-name", name); S.joined = true; render();
   try { await FB.setDoc(kref(S.gid, "joins", myUid), { name, at: Date.now() }); } catch (e) { S.err = "Couldn't join: " + e.message; S.joined = false; render(); }
 }
@@ -167,8 +168,10 @@ function view() {
   if (!S.pid) {
     if (G.status === "over") return bar() + `<section class="card"><p class="bad">This game has finished.</p>${G.next ? `<a class="btn primary" href="killswitch.html?g=${esc(G.next)}${EMU ? "&emu=1" : ""}">Join the next game</a>` : ""}</section>`;
     if ((G.kicked || []).includes(myUid)) return bar() + `<section class="card"><p class="bad">The host has taken you out of this game.</p></section>`;
+    if (S.moved && !S.joined && G.status === "running") return bar() + `<section class="card alert"><h2>📱 You're playing on another phone</h2><p>Someone joined with your name on another phone (or browser), so your seat and your clues moved there.</p>
+      <p class="hint">Is this the phone you want to play on? Take your seat back here.</p><div class="row"><button class="btn primary" data-act="rejoin">↩️ Play on this phone</button></div></section>`;
     if (S.joined) return bar() + `<section class="card"><p>Joining…</p>${(G.seats || []).length >= MAX_P ? `<p class="bad">The team is full (${MAX_P} players).</p>` : ""}</section>`;
-    return bar() + `${bigLogo("ph")}<section class="card"><h2>Join the team</h2><p>Game <b class="tl mono">${esc(S.gid)}</b>${G.status === "running" ? ` (already started: you'll get clues from the next round)` : ""}.</p>
+    return bar() + `${bigLogo("ph")}<section class="card"><h2>Join the team</h2><p>Game <b class="tl mono">${esc(S.gid)}</b>${G.status === "running" ? ` (already started: you'll get clues from the next round)` : ""}.</p>${G.status === "running" ? `<p class="hint">📶 Lost connection? Join with the same name as before to get your seat and your clues back.</p>` : ""}
       <label><span class="label">Your name</span><input id="name" maxlength="20" autocomplete="name" value="${esc(LS.get("ks-name"))}"></label>
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="join">⚡ Join</button></div>${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>`;
   }
@@ -262,6 +265,7 @@ document.addEventListener("click", e => {
   const a = b.dataset.act;
   if (a === "code") { const c = ($("code").value || "").trim().toUpperCase(); if (c) { history.replaceState(null, "", `?g=${c}${EMU ? "&emu=1" : ""}`); open(c); } }
   if (a === "join") join();
+  if (a === "rejoin") join(nameOf(S.G, S.had) || LS.get("ks-name"));
   if (a === "vote") vote(b.dataset.v);
   if (a === "ready") ready();
   if (a === "say") speak(b.dataset.t);

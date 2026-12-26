@@ -7,12 +7,12 @@
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
 <title>Kill Switch</title>
-<script>window.APP_V = 317;</script>
-<script src="update.js?v=317"></script>
+<script>window.APP_V = 318;</script>
+<script src="update.js?v=318"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=317">
+<link rel="stylesheet" href="killswitch.css?v=318">
 <style>
 .hero { text-align: center; padding: 16px 0 6px; }
 .hero p { color: var(--muted); }
@@ -28,7 +28,7 @@ ul { padding-left: 1.2em; margin: .3em 0; } li { margin: .3em 0; }
 <body>
 <main class="wrap">
   <a class="back" href="index.html">← Game Night</a>
-  <div class="hero"><img class="big-logo" src="img/ks-logo.webp?v=317" alt="Kill Switch" width="760" height="766"><p>Something on the base is lying. Find it before it reaches Launch Control.</p></div>
+  <div class="hero"><img class="big-logo" src="img/ks-logo.webp?v=318" alt="Kill Switch" width="760" height="766"><p>Something on the base is lying. Find it before it reaches Launch Control.</p></div>
   <a class="card choice" href="killswitch-tv.html"><span class="ico" aria-hidden="true">📺</span><h2>Host on the TV</h2><p>Open this on a TV or laptop everyone can see. It runs the game. 🎵 With music.</p></a>
   <a class="card choice" href="killswitch.html"><span class="ico" aria-hidden="true">📱</span><h2>Join on your phone</h2><p>Scan the code on the screen, or type it in.</p></a>
   <section class="card"><h2>How to play</h2>
@@ -43,6 +43,7 @@ ul { padding-left: 1.2em; margin: .3em 0; } li { margin: .3em 0; }
       <li><b>📱 On your phone:</b> your own clue for each round (your earlier ones are kept in 📋 My earlier clues), but not anyone else's, so listen carefully. Keep track on your 🧩 <b>logic grid</b>: a row for each system, where you tick ☠️ rogue, ✔ clean, ⚠️ possible or ? unsure (only you can see it). Tap 🔊 to have your clue read out loud.</li>
       <li><b>🗳️ Then you vote</b> on your phones: which system to shut down. It's revealed as rogue or clean. Or you can 🔍 scan instead: 2 more clues, but nothing shut down.</li>
       <li><b>▶️ When you're ready,</b> anyone can start the next round from their phone (or the host can, on the TV).</li>
+      <li><b>📶 Lost connection?</b> Scan the code on the TV again (it's there all game) and join with the same name: you get your seat and your clues back.</li>
       <li><b>⚠️ Every few rounds, the malware spreads</b> to a system linked to a rogue one. From then on, that system lies too (its earlier reports, from before it was rogue, were true).</li>
     </ul>
     <p><b>🛡️ You win</b> when every rogue system has been shut down: the launch is aborted.</p>
@@ -52,9 +53,9 @@ ul { padding-left: 1.2em; margin: .3em 0; } li { margin: .3em 0; }
     <p class="hint">Tip: look at the links on the TV's network map. The malware can only spread along them, and some scans count the rogue systems linked to one system.</p></section>
   <footer class="small">An original, unofficial, fan-made party game. <a href="privacy.html">Privacy notice</a></footer>
 </main>
-<script src="killswitch-engine.js?v=317"></script>
+<script src="killswitch-engine.js?v=318"></script>
 <script>
-document.getElementById("progs").innerHTML = KS.PROGS.map(p => `<img class="sys-img" src="img/ks-sys/${p[0]}.webp?v=317" alt="${p[2]}" width="244" height="222" loading="lazy">`).join("");
+document.getElementById("progs").innerHTML = KS.PROGS.map(p => `<img class="sys-img" src="img/ks-sys/${p[0]}.webp?v=318" alt="${p[2]}" width="244" height="222" loading="lazy">`).join("");
 document.getElementById("levels").innerHTML = Object.values(KS.LEVELS).map(l =>
   `<li><b>${l.name}</b>: ${l.bad} rogue at the start (one more for each 2 extra systems); the malware spreads every ${l.every} rounds; at least ${l.clues - 1} reports a round (one each, with more players); ${l.health} mistakes and the missile launches.</li>`).join("");
 </script>
