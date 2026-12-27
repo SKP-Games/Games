@@ -275,6 +275,8 @@ SCRIPTS.wai = { name: "Who Am I? (by Ravin)", roles: Object.fromEntries(Object.e
     minion: ["Poisoner", "Baron", "Scarlet Woman", "Devil's Advocate"],
     demon: ["Imp"] }).map(([t, ns]) => [t, ns.map(findChar)])),
   loric: SCRIPTS.co.loric,
+  // Said to a player when the Storyteller shows them their real character, once they've died
+  deadNote: "Remember: you still play for the town, and win or lose with everyone else.",
   rules: [
     "Demon and Minion characters still count as evil for every ability, but their players are on the town's team and win or lose with everyone else.",
     "Minion and Demon players are woken and make their own choices at night, without knowing what those choices do.",
@@ -292,7 +294,7 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   // Drawn for Who Am I?
   "Dreamer", "Seamstress", "Sweetheart", "Tinker"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=321" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=322" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };

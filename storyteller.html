@@ -113,7 +113,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=321) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=322) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -121,6 +121,7 @@ label.field { display: grid; gap: 6px; }
 .ability { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; max-width: 460px; font-size: 1.05rem; }
 .ability small { display: block; color: var(--muted); margin-top: 6px; font-size: .85rem; }
 .al-good { color: var(--good); font-weight: 800; } .al-evil { color: var(--evil); font-weight: 800; }
+.draw[class*="tint-"] .al-good { color: #a9d8ff; } /* readable on the blue night screens */
 
 /* Storyteller's list */
 .who { display: grid; gap: 8px; }
@@ -133,9 +134,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=321) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=322) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=321) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=322) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -324,12 +325,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 321;</script>
-<script src="update.js?v=321"></script>
-<script src="characters.js?v=321"></script>
+<script>window.APP_V = 322;</script>
+<script src="update.js?v=322"></script>
+<script src="characters.js?v=322"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=321"></script>
+<script src="net.js?v=322"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -771,7 +772,13 @@ function buildNight(after = -1) {
   const evilInfo = tCount() >= 7 || S.evilAlways !== false, steps = [];
   nightOrder().forEach((k, ki) => {
     if (ki <= after) return;
-    if (k === "TOLD") { for (const pid of S.toTell || []) if (!torHidden(pid)) steps.push({ key: k, pid }); return; }
+    if (k === "TOLD") {
+      for (const pid of S.toTell || []) if (!torHidden(pid)) steps.push({ key: k, pid });
+      // ❔ Tor, on a script where the dead learn their character: wake each player who has died since, to show them
+      // their real character and side (unless their own phone has shown them already)
+      for (const pid of torDeadToTell()) if (!steps.some(x => x.pid === pid)) steps.push({ key: k, pid, dead: true });
+      return;
+    }
     // ❔ Tor: nobody knows their side, so the evil team doesn't meet
     if (torOn() && ["MINION", "DEMON"].includes(k)) return;
     if (k === "Lunatic" && S.n === 1 && torOn()) return;
@@ -908,6 +915,7 @@ function stepStart() {
   const why = unreliable(st.pid);
   N.cur = { truth: !why.length, picks: [], char: "", done: false, info: makeInfo(st, !why.length) };
   if (st.key === "TOLD") S.toTell = (S.toTell || []).filter(q => q !== st.pid);
+  if (st.dead) (S.torTold = S.torTold || {})[st.pid] = true;
 }
 // The Cannibal gains the ability of the player executed today (and is poisoned while that ability is an evil one)
 function cannibalEats() {
@@ -1006,7 +1014,7 @@ function nightHtml() {
       <div class="row"><button class="btn" data-act="night-back">← Back</button><span class="spacer"></span><button class="btn primary" data-act="night-dawn">Start Day ${S.n} →</button></div></section>`;
   } else {
     const a = actOf(st.key), why = unreliable(st.pid), c = N.cur, name = esc(nameOf(st.pid));
-    const who = st.key === "MINION" ? `the Minions: ${esc(names(awareMinions()))}` : st.key === "DEMON" ? `${name}, the Demon` : st.key === "TOLD" ? `${name}: their character changed` : `${name}, the ${esc(wakesAs(st.pid))}${wakesAs(st.pid) !== roleOf(st.pid) ? ` (really the ${esc(roleOf(st.pid))})` : ""}`;
+    const who = st.key === "MINION" ? `the Minions: ${esc(names(awareMinions()))}` : st.key === "DEMON" ? `${name}, the Demon` : st.key === "TOLD" ? (st.dead ? `${name}: they're dead, so show them their real character and side` : `${name}: their character changed`) : `${name}, the ${esc(wakesAs(st.pid))}${wakesAs(st.pid) !== roleOf(st.pid) ? ` (really the ${esc(roleOf(st.pid))})` : ""}`;
     const head = `<p class="hint">Night ${S.n} · ${N.i + 1} of ${N.steps.length}</p><h2>${a.st ? "" : "Wake "}${a.st ? `${name}, the ${esc(roleOf(st.pid))}` : who}</h2>`;
     if (c.done && c.kills) card = `<section class="card">${head}${killHtml(st, c)}
       <div class="row"><button class="btn" data-act="night-show">← Show them again</button><span class="spacer"></span><button class="btn primary" data-act="night-apply">Next →</button></div></section>`;
@@ -1167,6 +1175,7 @@ function nightPlayerHtml(phone) {
   const a = !tor ? a0 : { ...a0, say: a0.info ? "The Storyteller shows you" : `Choose ${pickN(a0) === 1 ? "a player" : `${pickN(a0)} players`}${a0.chars ? " and a character" : ""}.` };
   const seen = st.key === "MINION" ? "" : st.key === "TOLD" ? roleOf(st.pid) : roleOf(st.pid) === "Lunatic" ? shownOf(st.pid) : wakesAs(st.pid), ch = CHAR[seen] || { icon: "" };
   const head = st.key === "MINION" ? `<h1>Minions</h1><p class="lead">Open your eyes, ${esc(names(minions()))}</p>`
+    : st.key === "TOLD" && st.dead ? `<p class="lead">${esc(nameOf(st.pid))}</p><h1>💀 You are dead</h1>`
     : st.key === "TOLD" ? `<p class="lead">${esc(nameOf(st.pid))}</p><h1>Your character has changed</h1>`
     : tor ? `<p class="lead">${esc(nameOf(st.pid))}</p><h1>🌙 Wake up</h1>`
     : `<p class="lead">${esc(nameOf(st.pid))}${st.key === "Evil Twin" ? ` and ${esc(nameOf(I.pid))}` : ""}</p><h1>${ch.icon} ${esc(seen)}</h1>`;
@@ -1176,6 +1185,7 @@ function nightPlayerHtml(phone) {
   const done = phone && stCloses() ? `<p class="lead">😴 Close your eyes when the Storyteller tells you.</p>` : `<button class="btn primary huge" data-act="night-done">Close your eyes</button>`;
   let body;
   if (N.exorcised === st.pid && a.kill) body = `<p class="lead">The Exorcist chose you. The Exorcist is</p>${nameList([N.exorcisedBy])}<p class="lead">You don't act tonight.</p>${done}`;
+  else if (a.info === "told" && st.dead) body = `${tokenHtml(roleOf(st.pid), "", sideOf(st.pid)).replace("You are the", "You were really the")}${SCRIPTS[S.script].deadNote ? `<p class="lead">${esc(SCRIPTS[S.script].deadNote)}</p>` : ""}${done}`;
   else if (a.info === "told") body = `${tokenHtml(roleOf(st.pid), shownOf(st.pid), sideOf(st.pid)).replace("You are the", "You are now the")}${done}`;
   else if (a.info === "number") body = `<p class="lead">${esc(sayOf(a))}:</p><div class="answer">${I.n}</div>${done}`;
   else if (a.info === "yesno") body = `<p class="lead">${esc(sayOf(a))}</p><div class="answer">${I.yes ? "Yes" : "No"}</div>${done}`;
@@ -1361,6 +1371,7 @@ function nextStep(logIt) {
     const rec = { n: S.n, key: st.key, pid: st.pid, role: roleOf(st.pid), seen: st.key === "TOLD" ? roleOf(st.pid) : wakesAs(st.pid), why: unreliable(st.pid), picks: c.picks, char: c.char, truth: c.truth, skipped: !!c.skipped, info: c.info, answer: c.answer, roles: Object.fromEntries(inPlay().map(q => [q, roleOf(q)])) };
     applyChoice(st, c);
     if (c.kills) rec.kills = c.kills.map(k => ({ ...k, died: !!S.dead[k.instead || k.pid], newRole: roleOf(k.pid) }));
+    if (st.dead) rec.dead = true;
     if (st.key === "TOLD" || (c.kills || []).some(k => k.jump)) rec.now = roleOf(st.pid);
     if (c.stKilled) rec.stKilled = c.stTarget;
     if (c.starpass && c.kills && c.kills.some(k => k.pid === st.pid && k.dies)) rec.starpass = c.starpass;
@@ -1454,6 +1465,8 @@ function resetGrim() {
 // (as they believe it: the Drunk sees their Townsfolk, the Lunatic their Demon)
 // ❔ Tor (a Loric): players don't learn their character or side, until they die (if the script allows that)
 const torOn = () => !!(SCRIPTS[S.script] && (SCRIPTS[S.script].loric || []).some(l => l[0] === "Tor"));
+// ❔ The dead who haven't yet been shown their real character, on a Tor script where the dead learn it
+const torDeadToTell = () => torOn() && SCRIPTS[S.script].torReveal !== false ? Object.keys(S.drawn || {}).filter(q => (S.dead || {})[q] && !(S.torTold || {})[q] && teamOf(roleOf(q)) !== "traveller") : [];
 const torHidden = pid => torOn() && !((S.dead || {})[pid] && SCRIPTS[S.script].torReveal !== false) && teamOf(((S.drawn || {})[pid] || {}).role) !== "traveller";
 const torTokenHtml = () => `<p class="lead">Your token</p><div class="answer">❔</div><p class="lead">Tor is in play: you don't learn your character or your side.</p>`;
 function sendToken(pid) {
@@ -1888,6 +1901,7 @@ function SAVE_WORDS(why) {
 // What an evil player did on a night, told later as part of their unmasking: [["poisoned", "Sophie"]]
 function evilDeed(r) {
   const a = (r.n > 1 && ACT_LATER[r.key]) || ACT[r.key] || {}, names = qs => listJoin((qs || []).map(q => `<b>${esc(nameOf(q))}</b>`));
+  if (r.key === "TOLD" && r.dead) return [[`was shown they were the ${esc(r.now || r.role)}`, ""]];
   if (r.key === "TOLD") return [[`became the ${esc(r.now || r.role)}`, ""]];
   if (a.info === "grim") return [["looked at the Grimoire", ""]];
   if (a.info === "trav") return [];
@@ -1926,6 +1940,7 @@ function storyStep(r, ref, nm) {
   const refs = qs => listJoin((qs || []).map(nm));
   if (r.key === "MINION") return "The Minions opened their eyes, and saw who their Demon was.";
   if (r.key === "DEMON") return bluffsOn() ? `In turn, the Demon learnt who their Minions were, and was given three characters to bluff as: ${chars(bluffList())}.` : "In turn, the Demon learnt who their Minions were.";
+  if (r.key === "TOLD" && r.dead) return `In the dark, ${esc(nameOf(r.pid))}, who had died, was woken and shown they were really the ${esc(r.now || r.role)}.`;
   if (r.key === "TOLD") return `In the dark, ${ref(r.pid, { ...R, [r.pid]: S.start && S.start[r.pid] || r.role })} was woken and told they were now the ${esc(r.now || r.role)}.`;
   if (a.info === "lunatic") return `${cap(ref(r.pid, { ...R, [r.pid]: r.seen }))} woke, and was shown their Minions${bluffsOn() ? " and their bluffs" : ""}.`;
   if (a.info === "number") {
