@@ -267,6 +267,20 @@ for (const [key, name, roles, travellers] of [
     demon: ["Imp", "No Dashii"] },
     ["Bureaucrat", "Bone Collector", "Apprentice", "Judge", "Beggar"]]
 ]) SCRIPTS[key] = { name, roles: Object.fromEntries(Object.entries(roles).map(([t, ns]) => [t, ns.map(findChar)])), ...(travellers ? { travellers: travellers.map(findChar) } : {}) };
+// A homebrew script by Ravin, with its own special rules: Tor (nobody knows their character or side until they die),
+// and everyone plays for the town, the Minions and Demon included
+SCRIPTS.wai = { name: "Who Am I? (by Ravin)", roles: Object.fromEntries(Object.entries({
+    townsfolk: ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Undertaker", "Monk", "Virgin", "Slayer", "Dreamer", "Seamstress", "Fool"],
+    outsider: ["Drunk", "Sweetheart", "Recluse", "Tinker"],
+    minion: ["Poisoner", "Baron", "Scarlet Woman", "Devil's Advocate"],
+    demon: ["Imp"] }).map(([t, ns]) => [t, ns.map(findChar)])),
+  loric: SCRIPTS.co.loric,
+  rules: [
+    "Demon and Minion characters still count as evil for every ability, but their players are on the town's team and win or lose with everyone else.",
+    "Minion and Demon players are woken and make their own choices at night, without knowing what those choices do.",
+    "Everyone wins together if the Demon dies. Everyone loses if only two players are left alive.",
+    "When a player dies, the Storyteller shows them their real character and alignment, and reminds them they still play for the town."
+  ] };
 // Our own character icons, drawn for these apps: Trouble Brewing, its Travellers, and the characters of the extra scripts. Good characters are blue,
 // evil ones red, and Travellers (who can be either) half and half. They sit on parchment, like a real token.
 // Other characters keep their symbols. Each character's .emoji is a symbol for plain-text places (a <select>).
@@ -274,9 +288,11 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   "Butler", "Drunk", "Recluse", "Saint", "Poisoner", "Spy", "Scarlet Woman", "Baron", "Imp", "Scapegoat", "Gunslinger", "Beggar", "Bureaucrat", "Thief",
   // Drawn for Trouble with Violets, Strings Pulling, Everyone Can Play and Double Brewing
   "Clockmaker", "Grandmother", "Gambler", "Artist", "Fool", "Innkeeper", "Moonchild", "Klutz", "Evil Twin", "Witch", "Cerenovus", "Pit-Hag", "Marionette",
-  "Assassin", "Devil's Advocate", "Godfather", "Fang Gu", "Vigormortis", "No Dashii", "Vortox", "Bone Collector", "Apprentice", "Judge"];
+  "Assassin", "Devil's Advocate", "Godfather", "Fang Gu", "Vigormortis", "No Dashii", "Vortox", "Bone Collector", "Apprentice", "Judge",
+  // Drawn for Who Am I?
+  "Dreamer", "Seamstress", "Sweetheart", "Tinker"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=319" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=320" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
