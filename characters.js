@@ -284,6 +284,13 @@ SCRIPTS.wai = { name: "Who Am I? (by Ravin)", roles: Object.fromEntries(Object.e
     "When a player dies, the Storyteller shows them their real character and alignment, and reminds them they still play for the town.",
     "If a Minion becomes the Demon (through the Scarlet Woman or an Imp star-pass), the Storyteller does not tell them. They are woken as normal, and their choices now count as the Demon's."
   ] };
+// Its Teensyville version (for 5 or 6 players), with the same Loric and the first four rules
+SCRIPTS.wait = { name: "Who Am I? Teensy (by Ravin)", roles: Object.fromEntries(Object.entries({
+    townsfolk: ["Washerwoman", "Librarian", "Empath", "Fortune Teller", "Slayer", "Fool"],
+    outsider: ["Moonchild", "Recluse"],
+    minion: ["Poisoner", "Devil's Advocate"],
+    demon: ["Imp"] }).map(([t, ns]) => [t, ns.map(findChar)])),
+  loric: SCRIPTS.wai.loric, deadNote: SCRIPTS.wai.deadNote, rules: SCRIPTS.wai.rules.slice(0, 4) };
 // Our own character icons, drawn for these apps: Trouble Brewing, its Travellers, and the characters of the extra scripts. Good characters are blue,
 // evil ones red, and Travellers (who can be either) half and half. They sit on parchment, like a real token.
 // Other characters keep their symbols. Each character's .emoji is a symbol for plain-text places (a <select>).
