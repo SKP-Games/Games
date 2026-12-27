@@ -271,16 +271,26 @@ for (const [key, name, roles, travellers] of [
 // and everyone plays for the town, the Minions and Demon included
 SCRIPTS.wai = { name: "Who Am I? (by Ravin)", roles: Object.fromEntries(Object.entries({
     townsfolk: ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Undertaker", "Monk", "Virgin", "Slayer", "Dreamer", "Seamstress", "Fool"],
-    outsider: ["Drunk", "Sweetheart", "Recluse", "Tinker"],
+    outsider: ["Moonchild", "Sweetheart", "Recluse", "Tinker"],
     minion: ["Poisoner", "Baron", "Scarlet Woman", "Devil's Advocate"],
     demon: ["Imp"] }).map(([t, ns]) => [t, ns.map(findChar)])),
   loric: SCRIPTS.co.loric,
+  // Said to a player when the Storyteller shows them their real character, once they've died
+  deadNote: "Remember: you still play for the town, and win or lose with everyone else.",
   rules: [
     "Demon and Minion characters still count as evil for every ability, but their players are on the town's team and win or lose with everyone else.",
     "Minion and Demon players are woken and make their own choices at night, without knowing what those choices do.",
     "Everyone wins together if the Demon dies. Everyone loses if only two players are left alive.",
-    "When a player dies, the Storyteller shows them their real character and alignment, and reminds them they still play for the town."
+    "When a player dies, the Storyteller shows them their real character and alignment, and reminds them they still play for the town.",
+    "If a Minion becomes the Demon (through the Scarlet Woman or an Imp star-pass), the Storyteller does not tell them. They are woken as normal, and their choices now count as the Demon's."
   ] };
+// Its Teensyville version (for 5 or 6 players), with the same Loric and the first four rules
+SCRIPTS.wait = { name: "Who Am I? Teensy (by Ravin)", roles: Object.fromEntries(Object.entries({
+    townsfolk: ["Washerwoman", "Librarian", "Empath", "Fortune Teller", "Slayer", "Fool"],
+    outsider: ["Moonchild", "Recluse"],
+    minion: ["Poisoner", "Devil's Advocate"],
+    demon: ["Imp"] }).map(([t, ns]) => [t, ns.map(findChar)])),
+  loric: SCRIPTS.wai.loric, deadNote: SCRIPTS.wai.deadNote, rules: SCRIPTS.wai.rules.slice(0, 4) };
 // Our own character icons, drawn for these apps: Trouble Brewing, its Travellers, and the characters of the extra scripts. Good characters are blue,
 // evil ones red, and Travellers (who can be either) half and half. They sit on parchment, like a real token.
 // Other characters keep their symbols. Each character's .emoji is a symbol for plain-text places (a <select>).
@@ -292,7 +302,7 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   // Drawn for Who Am I?
   "Dreamer", "Seamstress", "Sweetheart", "Tinker"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=321" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=322" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
