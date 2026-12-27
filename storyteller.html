@@ -113,7 +113,7 @@ label.field { display: grid; gap: 6px; }
 .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; width: 100%; }
 .bag-tok { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--brass); background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface) 70%); color: var(--brass); font-family: var(--font-display); font-size: 2rem; box-shadow: 0 3px 10px rgba(0,0,0,.35); transition: transform .12s ease; }
 .bag-tok:hover, .bag-tok:focus-visible { transform: scale(1.06); }
-.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=320) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
+.big-tok { --size: min(270px, 72vw); width: var(--size); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=321) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 0; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 12%; text-align: center; font-family: var(--font-display); line-height: 1.05; box-shadow: 0 6px 22px rgba(0,0,0,.45); animation: flip .4s ease; }
 .big-tok .ico { font-size: calc(var(--size) * .27); line-height: 1.1; }
 .big-tok .nm { font-size: calc(var(--size) * var(--fs, .12)); }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
@@ -133,9 +133,9 @@ label.field { display: grid; gap: 6px; }
 .grim-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .grim-wrap { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); } }
 .side { display: grid; gap: 16px; }
-.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=320) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
+.circle { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1; container-type: inline-size; border-radius: 50%; background: url(img/circle-ring.svg?v=321) center / 100% 100% no-repeat, var(--felt); border: 1px solid var(--line); }
 .seat { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; background: none; border: 0; padding: 0; width: var(--tok); color: inherit; z-index: 1; }
-.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=320) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
+.disc { width: var(--tok); aspect-ratio: 1; border-radius: 50%; background: url(img/token-parchment.webp?v=321) center / 100% 100% no-repeat, var(--parch); color: var(--parch-ink); border: 4px solid var(--good); display: grid; place-content: center; justify-items: center; text-align: center; padding: 6%; box-shadow: 0 2px 6px rgba(0,0,0,.35); overflow: hidden; font-family: var(--font-display); line-height: 1.02; }
 .seat.evil .disc { border-color: var(--evil); }
 .seat.sel .disc { outline: 4px solid var(--brass); outline-offset: 2px; }
 .seat.dead .disc { filter: grayscale(1) brightness(.65); }
@@ -244,6 +244,14 @@ label.field { display: grid; gap: 6px; }
 .draw[class*="tint-"] .chars { max-width: 620px; margin-left: auto; margin-right: auto; }
 .draw[class*="tint-"] .chars .charchip { flex: 0 1 calc((100% - 20px) / 3); min-width: 0; padding: 10px 4px; font-size: clamp(.95rem, 4vw, 1.5rem); line-height: 1.15; text-align: center; overflow-wrap: break-word; }
 .draw[class*="tint-"] .chars .charchip .ico { font-size: clamp(2.2rem, 10vw, 3.6rem); }
+/* On a phone: the row of characters spans the screen, so each card keeps its width (and holds its picture and name),
+   and nothing on the screen is ever wider than the phone */
+.draw[class*="tint-"] .chars { width: 100%; }
+.draw[class*="tint-"] .chars .charchip { flex: 0 1 150px; min-width: 88px; max-width: 46%; }
+.draw[class*="tint-"] .chars:has(> .charchip:nth-child(3)) .charchip { max-width: calc((100% - 20px) / 3); }
+.draw[class*="tint-"] .chars .charchip .ico .ri { display: block; margin: 0 auto; }
+.draw[class*="tint-"] .draw-inner > * { max-width: 100%; }
+.draw[class*="tint-"] .answer.word { font-size: clamp(3.4rem, 16vw, 8rem); overflow-wrap: anywhere; }
 .draw[class*="tint-"] .pickgrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
 .draw[class*="tint-"] .pick { min-height: 90px; font-size: clamp(1.5rem, 3.6vw, 2rem); }
 .draw[class*="tint-"] .answer { font-size: clamp(6rem, 24vw, 10rem); }
@@ -316,12 +324,12 @@ document.getElementById("homeBtn").addEventListener("click", e => {
 <div id="qrBig" class="qr-big" hidden role="dialog" aria-modal="true" aria-label="Scan to join"></div>
 <div id="draw" class="draw" hidden role="dialog" aria-modal="true" aria-label="Draw your character"></div>
 
-<script>window.APP_V = 320;</script>
-<script src="update.js?v=320"></script>
-<script src="characters.js?v=320"></script>
+<script>window.APP_V = 321;</script>
+<script src="update.js?v=321"></script>
+<script src="characters.js?v=321"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="net.js?v=320"></script>
+<script src="net.js?v=321"></script>
 <script>
 /* ---------- Helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -1245,6 +1253,8 @@ function workResult(st, c) {
 const N_isExorcised = st => S.night.exorcised === st.pid;
 // Wake a player tonight (or next night) to tell them their new character
 function tell(pid) {
+  // ❔ Tor: nobody knows their character while they're alive, so a new one isn't told either (the Scarlet Woman isn't told she's the Imp)
+  if (torHidden(pid)) return;
   const N = S.night;
   if (N) {
     const at = N.steps.findIndex((s, k) => k > N.i && s.key === "TOLD" && s.pid === pid);
@@ -1254,7 +1264,7 @@ function tell(pid) {
 function resultHtml(st, c) {
   const a = actOf(st.key);
   if (a.result === "ft") return `<div class="answer ${c.answer ? "evil-t" : ""}">${c.answer ? "Yes" : "No"}</div><p class="lead">${c.answer ? "One of them is the Demon." : "Neither of them is the Demon."}</p>`;
-  if (a.result === "seam") return `<div class="answer">${c.answer ? "Same" : "Different"}</div><p class="lead">${c.answer ? "They are the same alignment." : "They are different alignments."}</p>`;
+  if (a.result === "seam") return `<div class="answer word">${c.answer ? "Same" : "Different"}</div><p class="lead">${c.answer ? "They are the same alignment." : "They are different alignments."}</p>`;
   if (a.result === "chamber") return `<div class="answer">${c.answer}</div><p class="lead">of them woke tonight because of their own ability.</p>`;
   if (a.result === "raven") return `<p class="lead">${esc(nameOf(c.picks[0]))} is the</p><div class="chars"><span class="charchip t-${teamOf(c.answer)}"><span class="ico">${CHAR[c.answer].icon}</span>${esc(c.answer)}</span></div>`;
   if (a.result === "dream") return `<p class="lead">One of these is ${esc(nameOf(c.picks[0]))}'s character:</p><div class="chars">${c.answer.map(r => `<span class="charchip t-${teamOf(r)}"><span class="ico">${CHAR[r].icon}</span>${esc(r)}</span>`).join("")}</div>`;
@@ -1412,7 +1422,7 @@ function endNotes(pid, died) {
   if (role === "Saint" && died) notes.push(unreliable(pid).length ? "The Saint was executed, but they are drunk or poisoned: the game goes on." : "The Saint was executed: <b>evil wins</b>.");
   if (teamOf(role) === "demon" && died) {
     const sw = inPlay().find(q => roleOf(q) === "Scarlet Woman" && alive(q));
-    if (sw && left + 1 >= 5) notes.push(`The Demon was executed, but there were 5 or more alive: <b>${esc(nameOf(sw))}, the Scarlet Woman, becomes the ${esc(role)}</b>. Wake them tonight to tell them.`);
+    if (sw && left + 1 >= 5) notes.push(`The Demon was executed, but there were 5 or more alive: <b>${esc(nameOf(sw))}, the Scarlet Woman, becomes the ${esc(role)}</b>. ${torOn() ? "Tor is in play: don't tell them." : "Wake them tonight to tell them."}`);
     else if (inPlay().some(q => roleOf(q) === "Mastermind" && alive(q))) notes.push("The Demon was executed, but the Mastermind is alive: play one more day.");
     else notes.push("The Demon was executed: <b>good wins</b>.");
   }
