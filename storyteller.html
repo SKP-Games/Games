@@ -1665,7 +1665,8 @@ function exileHtml(d) {
     <div class="row"><button class="btn" data-act="nom-cancel">Cancel</button></div></section>`;
 }
 // The Moonchild, once they learn they died, publicly chooses an alive player; that night, if it was a good player, they die
-const mcWaiting = () => inPlay().filter(q => roleOf(q) === "Moonchild" && S.dead[q] && !(S.mcUsed || {})[q]);
+// (❔ with Tor, they only learn it once they've been shown their real character)
+const mcWaiting = () => inPlay().filter(q => roleOf(q) === "Moonchild" && S.dead[q] && !(S.mcUsed || {})[q] && !(torOn() && !(S.torTold || {})[q]));
 function moonchildHtml() {
   const D = S.day, mine = S.mc && S.mc.day === D.n ? S.mc : null, w = mcWaiting()[0];
   if (mine && mine.pick) return `<section class="card"><p class="notice">🌙 <b>${esc(nameOf(mine.by))}</b>, the Moonchild, chose <b>${esc(nameOf(mine.pick))}</b>. Tonight, if they're good, they die. <button class="x-inline" data-act="mc-undo" aria-label="Undo the Moonchild's choice">×</button></p></section>`;
