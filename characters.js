@@ -302,7 +302,7 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   // Drawn for Who Am I?
   "Dreamer", "Seamstress", "Sweetheart", "Tinker"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=323" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=324" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
@@ -325,13 +325,31 @@ if (typeof document !== "undefined") document.head.insertAdjacentHTML("beforeend
   .hue { display: inline-block; } .hue-tf { filter: url(#hue-tf); } .ri.hue-tf { filter: url(#hue-tf); } .hue-os { filter: url(#hue-os); } .hue-ev { filter: url(#hue-ev); }
   /* A token face: a big character picture (no white circle), with the name curved along the bottom edge */
   .tf.tf { position: relative; container-type: inline-size; padding: 0; flex-shrink: 0; }
-  .tf > .ico.tf-ico { font-size: 43cqi; line-height: 1; transform: translateY(-10cqi); }
+  .tf > .ico.tf-ico { font-size: 40cqi; line-height: 1; transform: translateY(-7cqi); }
   .tf > .ico.tf-ico .ri { background: none; padding: 0; width: 1.3em; height: 1.3em; vertical-align: top; filter: drop-shadow(0 .6cqi .5cqi rgba(60, 40, 10, .35)); }
   .tf > .ico.tf-ico .ri.hue-tf { filter: url(#hue-tf) drop-shadow(0 .6cqi .5cqi rgba(60, 40, 10, .35)); }
+  .tf > .tf-leaves { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 .4cqi .4cqi rgba(60, 40, 10, .35)); }
+  @container (max-width: 44px) { .tf-leaves { display: none; } }
   .tf > .tf-name { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .tf-name text { fill: currentColor; font-family: var(--font-display), "IM Fell English SC", Georgia, serif; font-weight: 700; letter-spacing: .03em; }
 </style>`);
 // The character's picture and its name curved along the bottom of a round token (the token gets class "tf")
+// The night order: who wakes on the first night, and on the other nights (the Storyteller app follows it)
+const FIRST_NIGHT = ["TOLD", "TRAVEL", "Philosopher", "Barista", "Bureaucrat", "Thief", "Apprentice", "MINION", "Lunatic", "DEMON", "Sailor", "Preacher", "Lleech", "Courtier", "Poisoner", "Snake Charmer", "Godfather", "Devil's Advocate", "Evil Twin", "Witch", "Cerenovus", "Pukka", "Pixie", "Washerwoman", "Librarian", "Investigator", "Chef", "Empath", "Fortune Teller", "Butler", "Grandmother", "Clockmaker", "Dreamer", "Seamstress", "Noble", "Spy", "Ogre", "Chambermaid", "Mathematician"];
+const OTHER_NIGHTS = ["TOLD", "Philosopher", "Barista", "Bureaucrat", "Thief", "Bone Collector", "Poisoner", "Sailor", "Preacher", "Courtier", "Innkeeper", "Gambler", "Snake Charmer", "Monk", "Devil's Advocate", "Witch", "Cerenovus", "Pit-Hag", "Exorcist", "Lunatic", "Imp", "Zombuul", "Pukka", "Shabaloth", "Po", "Fang Gu", "No Dashii", "Vortox", "Vigormortis", "Lleech", "Moonchild", "Harlot", "Assassin", "Godfather", "Gossip", "Tinker", "Sage", "Professor", "Ravenkeeper", "Empath", "Fortune Teller", "Undertaker", "Dreamer", "Flowergirl", "Town Crier", "Oracle", "Seamstress", "Juggler", "Butler", "Spy", "Chambermaid", "Mathematician"];
+// A token's leaves, along its top edge, as on a real token: the first night (left), a change to the game's setup (middle),
+// the other nights (right)
+const SETUP_CHARS = ["Drunk", "Lunatic"];
+const leavesOf = role => { const c = CHAR[role]; if (!c) return null;
+  return { first: FIRST_NIGHT.includes(role), setup: /\[[^\]]+\]/.test(c.text) || SETUP_CHARS.includes(role), other: OTHER_NIGHTS.includes(role) }; };
+const LEAF = (x, y, rot, fill, ink) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(1.3)"><path d="M0 -.6 C 5 2 5.6 8 .3 12.6 C -.2 12.9 -.5 12.9 -.6 12.5 C -5 8 -4.6 2.2 0 -.6 Z" fill="${fill}" stroke="${ink}" stroke-width=".8"/><path d="M0 .4 C .3 4 .2 8 -.1 11.6 M0 4.4 L 2.2 3 M0 7.2 L -2.2 5.6 M0 9.6 L 1.8 8.4" fill="none" stroke="${ink}" stroke-width=".5" opacity=".75"/><path d="M-1.6 2.6 C -2.6 4.6 -2.6 6.6 -1.8 8.4" fill="none" stroke="#fff" stroke-width=".7" opacity=".45"/></g>`;
+function leavesSvg(role) {
+  const L = leavesOf(role); if (!L || !(L.first || L.setup || L.other)) return "";
+  const at = deg => { const r = deg * Math.PI / 180; return [50 + 47.5 * Math.sin(r), 50 - 47.5 * Math.cos(r)]; };
+  const leaf = (deg, fill, ink) => { const [x, y] = at(deg); return LEAF(x.toFixed(1), y.toFixed(1), deg, fill, ink); };
+  const tip = [L.first && "wakes on the first night", L.setup && "changes the setup", L.other && "wakes on other nights"].filter(Boolean).join(", ");
+  return `<svg class="tf-leaves" viewBox="0 0 100 100" aria-hidden="true"><title>${tip}</title>${L.first ? leaf(-40, "#86b552", "#2f4a17") : ""}${L.setup ? leaf(0, "#e8a043", "#6b3a0c") : ""}${L.other ? leaf(40, "#86b552", "#2f4a17") : ""}</svg>`;
+}
 let tfN = 0;
 // side "good" on an evil character (the Recluse who caught the Imp's star pass): its picture turns blue
 function goodIcon(icon, role) {
@@ -342,7 +360,7 @@ function tokenFace(role, label, side) {
   const c0 = CHAR[role] || {}, c = side === "good" && c0.icon && alignOf(role) === "evil" ? { ...c0, icon: goodIcon(c0.icon, role) } : c0, name = label || role || "", id = "tfa" + (++tfN);
   const fs = Math.min(22, 125 / Math.max(5, name.length * .55)).toFixed(1);
   const safe = name.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
-  return `${c.icon ? `<span class="ico tf-ico" aria-hidden="true">${c.icon}</span>` : ""}<svg class="tf-name" viewBox="0 0 100 100" role="img" aria-label="${safe}"><path id="${id}" d="M 8 50 A 42 42 0 0 0 92 50" fill="none"/><text font-size="${fs}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${safe}</textPath></text></svg>`;
+  return `${leavesSvg(role)}${c.icon ? `<span class="ico tf-ico" aria-hidden="true">${c.icon}</span>` : ""}<svg class="tf-name" viewBox="0 0 100 100" role="img" aria-label="${safe}"><path id="${id}" d="M 8 50 A 42 42 0 0 0 92 50" fill="none"/><text font-size="${fs}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${safe}</textPath></text></svg>`;
 }
 const TEAMS = ["townsfolk", "outsider", "minion", "demon"];
 const TEAM_LABEL = { townsfolk: "Townsfolk", outsider: "Outsiders", minion: "Minions", demon: "Demon", traveller: "Travellers" };
