@@ -302,7 +302,7 @@ const ROLE_ART = ["Washerwoman", "Librarian", "Investigator", "Chef", "Empath", 
   // Drawn for Who Am I?
   "Dreamer", "Seamstress", "Sweetheart", "Tinker"];
 const EMOJI = {};
-const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=324" alt="" draggable="false">`;
+const roleArt = n => `<img class="ri" src="img/roles/${n.toLowerCase().replace(/'/g, "").replace(/ /g, "-")}.svg?v=325" alt="" draggable="false">`;
 // Characters without our own drawing keep their symbol, tinted in their team's colour: blue for Townsfolk,
 // light blue for Outsiders, red for Minions and Demons (Travellers keep their natural colours)
 const HUE = { townsfolk: "tf", outsider: "os", minion: "ev", demon: "ev" };
@@ -358,7 +358,10 @@ function goodIcon(icon, role) {
 }
 function tokenFace(role, label, side) {
   const c0 = CHAR[role] || {}, c = side === "good" && c0.icon && alignOf(role) === "evil" ? { ...c0, icon: goodIcon(c0.icon, role) } : c0, name = label || role || "", id = "tfa" + (++tfN);
-  const fs = Math.min(22, 125 / Math.max(5, name.length * .55)).toFixed(1);
+  // The name keeps to the bottom of the token (about 65° either side of the middle), so a long name stays clear of the picture:
+  // (in this lettering, a letter is about .54 of the font size wide; W and M are wider, i, l, t and spaces narrower)
+  const wide = [...name].reduce((n, ch) => n + (/[WMwm]/.test(ch) ? .8 : /[iljtfI' .\-]/.test(ch) ? .34 : .54), 0);
+  const fs = Math.min(22, 90 / Math.max(1.6, wide)).toFixed(1);
   const safe = name.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
   return `${leavesSvg(role)}${c.icon ? `<span class="ico tf-ico" aria-hidden="true">${c.icon}</span>` : ""}<svg class="tf-name" viewBox="0 0 100 100" role="img" aria-label="${safe}"><path id="${id}" d="M 8 50 A 42 42 0 0 0 92 50" fill="none"/><text font-size="${fs}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${safe}</textPath></text></svg>`;
 }
