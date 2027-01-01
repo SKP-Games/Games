@@ -62,10 +62,10 @@ function clueHtml(c, opts = {}) {
 }
 // Text for the phone's voice: without the emoji (which it would read out as their names)
 const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=330" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=330" alt="Kill Switch" width="600" height="292"></span>`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=331" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=331" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=330" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=330" alt="Kill Switch" width="760" height="766">`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=331" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=331" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
 
 // ---------- The alarm siren, for when the alert level goes up: a real air raid siren recording (public domain: see audio/ks/CREDITS.md) ----------
@@ -132,3 +132,37 @@ const STORY = [
 const storyHtml = () => `<div class="story-roll">${wordmark("story-wm")}${STORY.map(([k, t], i) => k === "t" ? `<h2 class="st-t" data-line="${i}">${t}</h2>` : k === "h" ? `<h3 class="st-h" data-line="${i}">${t}</h3>` : `<p data-line="${i}">${t}</p>`).join("")}</div>`;
 // What to say for each line, when the story is read aloud (no emoji or HTML)
 const storySay = i => { const [, t, say] = STORY[i]; return say || speakable(t.replace(/<[^>]+>/g, "")); };
+
+/* ---------- The network map ---------- */
+// A player's marks on their own map: ☠️ rogue (red), ⚠️ possible (amber), ✔ clean (green). A tap moves to the next one.
+const MARKS = { x: ["☠️", "rogue"], p: ["⚠️", "possible"], c: ["✔", "clean"] };
+const MARK_NEXT = { "": "x", x: "p", p: "c", c: "" };
+// The network map: the programmes on a ring, with their links. Shut down ones show what they were.
+// On the TV, and on the phones (opts.marks: each player's own marks, which they tap to change: rogue, possible, clean).
+// The layout for each size of network: an oval, with the badges as big as they can be without touching (worked out in advance)
+const LAYOUT = { 10: { RX: 420, RY: 445, T: 230 }, 12: { RX: 345, RY: 230, T: 119 }, 14: { RX: 515, RY: 405, T: 168 } };
+function netSvg(G, opts = {}) {
+  const n = G.n || 10, Lo = LAYOUT[n] || LAYOUT[10], T = Lo.T, H = Math.round(T / 1.1);
+  const pos = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [Lo.RX * Math.cos(a), Lo.RY * Math.sin(a)]; });
+  const live = G.live ?? KS.allOf(n), links = G.links || [], del = {};
+  (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e; });
+  const hit = new Set(opts.reveal || []), marks = opts.marks || null, just = G.phase === "result" && G.result ? G.result.del : null;
+  let lines = "";
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (KS.has(links[a] || 0, b)) {
+    const dead = !KS.has(live, a) || !KS.has(live, b);
+    lines += `<line class="${dead ? "dead" : ""}" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" style="stroke-width:${T / 40}"/>`;
+  }
+  const fs = Math.round(T * .1);
+  const nodes = KS.PROGS.slice(0, n).map(([k, em, nm], i) => {
+    const d = del[i], [x, y] = pos[i], m = !d && marks ? marks[i] || "" : "";
+    const cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : "", m ? "mark-" + m : ""].join(" ");
+    const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
+    const tap = marks && !d ? ` data-act="mark" data-i="${i}" role="button" tabindex="0" aria-label="${esc(nm)}: ${MARKS[m] ? MARKS[m][1] : "not marked"}. Tap to change."` : "";
+    return `<g class="${cls}" transform="translate(${x},${y})"${tap}><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"${m ? ` style="stroke-width:${(T / 16).toFixed(1)}"` : ""}/>
+      <image href="img/ks-sys/${k}.webp?v=331" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      ${m ? `<rect class="tint" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}" rx="${T * .08}"/><circle class="dot" cx="${T / 2 - T * .12}" cy="${-H / 2 + T * .12}" r="${T * .17}"/><text class="dot-ic" x="${T / 2 - T * .12}" y="${-H / 2 + T * .12}" style="font-size:${Math.round(T * .2)}px">${MARKS[m][0]}</text>` : ""}
+      ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
+  }).join("");
+  const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
+  return `<svg class="net" viewBox="${x0} ${y0} ${2 * (Lo.RX + T / 2 + pad)} ${2 * (Lo.RY + H / 2 + pad)}" role="img" aria-label="The base's network">${lines}${nodes}</svg>`;
+}

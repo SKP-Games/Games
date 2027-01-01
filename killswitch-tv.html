@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 330;</script>
-<script src="update.js?v=330"></script>
+<script>window.APP_V = 331;</script>
+<script src="update.js?v=331"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=330">
+<link rel="stylesheet" href="killswitch.css?v=331">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -53,14 +53,6 @@ body { font-size: 1rem; overflow: hidden; }
 .play.bignet { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); }
 .play > div:first-child { height: 100%; min-height: 0; display: grid; place-items: center; }
 .net { width: 100%; height: 100%; max-height: calc(100vh - 13vw); }
-.net line { stroke: #6b7782; } .net line.dead { stroke: #2a2f34; stroke-dasharray: 8 8; }
-.net .node .ring { fill: none; stroke: none; stroke-width: 5; }
-.net .node.dead image { opacity: .32; filter: grayscale(1); }
-.net .node.dead.was .ring { stroke: var(--red); stroke-dasharray: 10 7; } .net .node.dead.clean .ring { stroke: var(--teal); stroke-dasharray: 10 7; }
-.net .node.hit .ring { stroke: var(--red); stroke-width: 7; filter: drop-shadow(0 0 12px #e3262f); }
-.net .node.just .ring { animation: pulse 1.2s ease-in-out 3; } @keyframes pulse { 50% { stroke-width: 12; } }
-.net .node .pill { fill: #0b0d0fe6; stroke-width: 2; } .net .node.was .pill, .net .node.hit .pill { stroke: var(--red); } .net .node.clean .pill { stroke: var(--teal); }
-.net .node .tag { font-family: "IBM Plex Mono", monospace; font-weight: 700; text-anchor: middle; } .net .node.was .tag, .net .node.hit .tag { fill: #ff6b70; } .net .node.clean .tag { fill: var(--teal); }
 .round-clue { width: 100%; text-align: left; display: grid; gap: .8em; }
 .round-clue .clue .what { font-size: 1.35em; }
 /* the security scan: big, so the whole room can read it */
@@ -145,11 +137,11 @@ body { font-size: 1rem; overflow: hidden; }
 <div id="story" class="story" hidden></div>
 <div id="intro" class="intro" hidden></div>
 <div id="endfilm" class="intro" hidden></div>
-<script src="vendor/firebase.js?v=330"></script>
-<script src="vendor/qrcode.js?v=330"></script>
-<script src="killswitch-engine.js?v=330"></script>
-<script src="killswitch.js?v=330"></script>
-<script src="music.js?v=330"></script>
+<script src="vendor/firebase.js?v=331"></script>
+<script src="vendor/qrcode.js?v=331"></script>
+<script src="killswitch-engine.js?v=331"></script>
+<script src="killswitch.js?v=331"></script>
+<script src="music.js?v=331"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -303,7 +295,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 330 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 331 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null) || !!AL.filmSound);   // (quiet while an ending film plays its own sound)
@@ -361,7 +353,7 @@ function alerts(G) {
 // The ending film (the team won, or the missile launched), full screen; then the result. The siren goes off over the launch.
 function showEnd(G, then) {
   const el = $("endfilm"), o = G.over || {}, f = endFilm(o.win); clearTimeout(AL.et); AL.endThen = then;
-  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="${o.win ? "Launch aborted" : "Missile launched"}"><source src="${f}.webm?v=330" type="video/webm"><source src="${f}.mp4?v=330" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="end-skip">Skip ⏭</button></div>`;
+  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="${o.win ? "Launch aborted" : "Missile launched"}"><source src="${f}.webm?v=331" type="video/webm"><source src="${f}.mp4?v=331" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="end-skip">Skip ⏭</button></div>`;
   el.hidden = false; el.classList.remove("out"); flashOff();   // (an alert that was still up)
   const v = el.querySelector("video"), into = (Date.now() - (G.overAt || Date.now())) / 1000 - 1.2;
   v.addEventListener("loadedmetadata", () => { if (into > .5 && into < v.duration) v.currentTime = into; }, { once: true });
@@ -386,11 +378,11 @@ function endOff() {
   const then = AL.endThen; AL.endThen = null; if (then) then();
 }
 // Get both ending films ready during the game, so whichever is needed starts straight away
-function endPreload() { if (AL.endPre) return; AL.endPre = true; sirenLoad("end-win"); sirenLoad("end-lose"); [true, false].forEach(w => fetch(`${endFilm(w)}.${document.createElement("video").canPlayType("video/webm") ? "webm" : "mp4"}?v=330`).catch(() => {})); }
+function endPreload() { if (AL.endPre) return; AL.endPre = true; sirenLoad("end-win"); sirenLoad("end-lose"); [true, false].forEach(w => fetch(`${endFilm(w)}.${document.createElement("video").canPlayType("video/webm") ? "webm" : "mp4"}?v=331`).catch(() => {})); }
 // The intro film, full screen, from wherever it's got to (if the TV reloads partway through). Then the story.
 function showIntro(G) {
   const el = $("intro"); clearTimeout(AL.it);
-  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="Kill Switch intro"><source src="video/killswitch-intro.webm?v=330" type="video/webm"><source src="video/killswitch-intro.mp4?v=330" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="intro-skip">Skip ⏭</button></div>`;
+  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="Kill Switch intro"><source src="video/killswitch-intro.webm?v=331" type="video/webm"><source src="video/killswitch-intro.mp4?v=331" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="intro-skip">Skip ⏭</button></div>`;
   el.hidden = false; el.classList.remove("out");
   const v = el.querySelector("video"), into = (Date.now() - (G.started || Date.now())) / 1000;
   v.addEventListener("loadedmetadata", () => { if (into > .5 && into < v.duration) v.currentTime = into; }, { once: true });
@@ -477,31 +469,6 @@ function gameLine(gid) {
 }
 async function delGame(gid) { S.delAsk = ""; try { await FB.updateDoc(kref(gid), { deleteReq: Date.now() }); S.home[gid] = null; saveGames(myGames().filter(g => g.gid !== gid)); } catch (e) { S.err = `Couldn't delete ${gid}.`; } render(); }
 
-// The network map: the programmes on a ring, with their links. Shut down ones show what they were.
-// The layout for each size of network: an oval, with the badges as big as they can be without touching (worked out in advance)
-const LAYOUT = { 10: { RX: 420, RY: 445, T: 230 }, 12: { RX: 345, RY: 230, T: 119 }, 14: { RX: 515, RY: 405, T: 168 } };
-function netSvg(G, opts = {}) {
-  const n = G.n || 10, Lo = LAYOUT[n] || LAYOUT[10], T = Lo.T, H = Math.round(T / 1.1);
-  const pos = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [Lo.RX * Math.cos(a), Lo.RY * Math.sin(a)]; });
-  const live = G.live ?? KS.allOf(n), links = G.links || [], del = {};
-  (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e; });
-  const hit = new Set(opts.reveal || []), just = G.phase === "result" && G.result ? G.result.del : null;
-  let lines = "";
-  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (KS.has(links[a] || 0, b)) {
-    const dead = !KS.has(live, a) || !KS.has(live, b);
-    lines += `<line class="${dead ? "dead" : ""}" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" style="stroke-width:${T / 40}"/>`;
-  }
-  const fs = Math.round(T * .1);
-  const nodes = KS.PROGS.slice(0, n).map(([k, em, nm], i) => {
-    const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
-    const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
-    return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=330" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
-      ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
-  }).join("");
-  const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
-  return `<svg class="net" viewBox="${x0} ${y0} ${2 * (Lo.RX + T / 2 + pad)} ${2 * (Lo.RY + H / 2 + pad)}" role="img" aria-label="The base's network">${lines}${nodes}</svg>`;
-}
 // DEFCON 5 is peace. Hacked: 4. Each clean system shut down by mistake takes it down one. 1 is launch.
 const defcon = G => G.status === "over" ? (G.over && G.over.win ? 5 : 1) : Math.max(2, Math.min(4, (G.health ?? 3) + 1));
 const healthHtml = G => `<span class="health">${Array.from({ length: G.maxHealth || 3 }, (_, i) => `<i class="${i < (G.health ?? 3) ? "" : "gone"}"></i>`).join("")}</span>`;
@@ -537,7 +504,7 @@ function stage() {
     const t = r.tally || {};
     return `<div class="play${(G.n || 10) > 10 ? " bignet" : ""}"><div>${netSvg(G)}</div><div class="stage"><p class="next-line">${G.paused != null ? `⏸ Round ${G.round + 1} is on hold` : `Round ${G.round + 1} starts in <b id="timer"></b>`}</p>${what}${spread}
       ${Object.keys(t).length ? `<div class="tally">${Object.entries(t).sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="chip">${o === "scan" ? "🔍 Scan" : esc(progName(+o))}: ${n}</span>`).join("")}</div>` : ""}
-      <p class="hint">📱 Update your logic grids on your phones.</p></div></div>`;
+      <p class="hint">📱 Update your network maps on your phones.</p></div></div>`;
   }
   return "";
 }
@@ -559,7 +526,7 @@ function status() {
     <div class="statbox"><div><span>Base defences</span>${healthHtml(G)}</div><div><span>Level</span><b>${esc(lv.name)}</b></div>
     <div><span>The malware spreads</span><b>${G.phase === "result" && G.round % lv.every === 0 ? `after round ${G.round + lv.every}` : G.round % lv.every === 0 ? "this round" : `after round ${spreadNext(G)}`}</b></div>
     <div><span>Systems shut down</span><b>${(G.ev || []).filter(e => e.del != null).length}</b></div></div>
-    <p class="hint">📱 Listen to each other's clues, and keep track on the logic grid on your phone.</p>
+    <p class="hint">📱 Listen to each other's clues, and keep track on the network map on your phone.</p>
     ${G.status === "running" ? `<div class="rejoin"><div class="qr">${qrSvg(joinUrl(G.code), 4)}</div><div><b>📶 Lost connection?</b>Scan to rejoin, with the same name as before. Code <span class="code">${esc(G.code)}</span></div></div>` : ""}`;
 }
 function controls() {

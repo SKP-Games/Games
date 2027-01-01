@@ -49,19 +49,6 @@ input { font: inherit; color: var(--fg); background: #0b0d0f; border: 1px solid 
 .badge-btn:active { transform: scale(.96); }
 .badge-btn[aria-pressed="true"] { border-color: var(--red); box-shadow: 0 0 16px #e3262f90; }
 .sys-img { width: 100%; height: auto; display: block; }
-.lg { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
-.lg thead th { font: 700 12px "IBM Plex Mono", monospace; color: var(--muted); padding: 0 1px 4px; width: 16%; text-align: center; }
-.lg thead th.x { color: #ff8a8e; } .lg thead th.p { color: #ffb020; } .lg thead th.c { color: var(--teal); }
-.lg tbody th { text-align: left; font-weight: 600; padding: 0; }
-.lg-sys { display: flex; align-items: center; gap: 8px; } .lg-sys .sys-img { width: 34px; height: auto; flex: none; border-radius: 6px; } .lg-sys span { font-size: 14px; line-height: 1.15; }
-.lg td { text-align: center; padding: 0 2px; }
-.lg-pick { width: 100%; height: 44px; border-radius: 10px; border: 2px solid #3a4148; background: #14181c; color: var(--fg); font-size: 20px; cursor: pointer; padding: 0; }
-.lg-pick.x[aria-pressed="true"] { background: #4a1216; border-color: var(--red); box-shadow: 0 0 8px #e3262f80; }
-.lg-pick.c[aria-pressed="true"] { background: #263016; border-color: var(--teal); color: var(--teal); }
-.lg-pick.p[aria-pressed="true"] { background: #4a3306; border-color: #ffb020; box-shadow: 0 0 8px #ffb02080; }
-.lg-pick.u[aria-pressed="true"] { background: #23282d; border-color: #6b7580; color: var(--muted); }
-.lg tr.gone th { opacity: .5; } .lg tr.gone .sys-img { filter: grayscale(1); }
-.lg-del { font-size: 14px; font-weight: 600; border: 2px dashed #3a4148; border-radius: 10px; height: 40px; } .lg tr.gone.x .lg-del { color: #ff8a8e; border-color: #7a2a2e; } .lg tr.gone.c .lg-del { color: var(--teal); border-color: #4a5a2e; }
 .rh { margin: .8em 0 .3em; font: 500 .8rem "IBM Plex Mono", monospace; letter-spacing: .1em; color: var(--muted); }
 .clue { position: relative; } .say-btn { float: right; margin: -2px -4px 0 8px; background: #1b2025; border: 1px solid #3a4148; color: var(--fg); border-radius: 50%; width: 38px; height: 38px; font-size: 18px; cursor: pointer; }
 .say-btn:active { background: #2a3138; }
@@ -74,3 +61,21 @@ input { font: inherit; color: var(--fg); background: #0b0d0f; border: 1px solid 
 .health i.gone { background: #333a40; box-shadow: none; }
 details > summary { cursor: pointer; }
 .small { font-size: .85rem; color: var(--muted); }
+/* The network map (the TV, and each phone's own copy) */
+.map { margin: 6px -8px 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; } .map .net { width: 100%; height: auto; display: block; }
+.mk { white-space: nowrap; font-weight: 700; } .mk.x { color: #ff7a7f; } .mk.p { color: #f0a418; } .mk.c { color: var(--ok); }
+.net line { stroke: #6b7782; } .net line.dead { stroke: #2a2f34; stroke-dasharray: 8 8; }
+.net .node .ring { fill: none; stroke: none; stroke-width: 5; }
+.net .node.dead image { opacity: .32; filter: grayscale(1); }
+.net .node.dead.was .ring { stroke: var(--red); stroke-dasharray: 10 7; } .net .node.dead.clean .ring { stroke: var(--teal); stroke-dasharray: 10 7; }
+.net .node.hit .ring { stroke: var(--red); stroke-width: 7; filter: drop-shadow(0 0 12px #e3262f); }
+.net .node.just .ring { animation: pulse 1.2s ease-in-out 3; } @keyframes pulse { 50% { stroke-width: 12; } }
+.net .node .pill { fill: #0b0d0fe6; stroke-width: 2; } .net .node.was .pill, .net .node.hit .pill { stroke: var(--red); } .net .node.clean .pill { stroke: var(--teal); }
+.net .node .tag { font-family: "IBM Plex Mono", monospace; font-weight: 700; text-anchor: middle; } .net .node.was .tag, .net .node.hit .tag { fill: #ff6b70; } .net .node.clean .tag { fill: var(--teal); }
+/* A player's marks, on their phone's map */
+.net .node[data-act] { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.net .node .tint { fill-opacity: .2; pointer-events: none; } .net .node .dot { stroke: #000; stroke-width: 3; }
+.net .node .dot-ic { text-anchor: middle; dominant-baseline: central; fill: #fff; font-weight: 700; pointer-events: none; }
+.net .node.mark-x .ring { stroke: var(--red); stroke-width: 14; } .net .node.mark-x .tint, .net .node.mark-x .dot { fill: var(--red); }
+.net .node.mark-p .ring { stroke: #f0a418; stroke-width: 14; } .net .node.mark-p .tint, .net .node.mark-p .dot { fill: #f0a418; }
+.net .node.mark-c .ring { stroke: var(--ok); stroke-width: 14; } .net .node.mark-c .tint, .net .node.mark-c .dot { fill: var(--ok); }

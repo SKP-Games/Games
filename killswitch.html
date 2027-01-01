@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 330;</script>
-<script src="update.js?v=330"></script>
+<script>window.APP_V = 331;</script>
+<script src="update.js?v=331"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=330">
+<link rel="stylesheet" href="killswitch.css?v=331">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -66,9 +66,9 @@
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=330"></script>
-<script src="killswitch-engine.js?v=330"></script>
-<script src="killswitch.js?v=330"></script>
+<script src="vendor/firebase.js?v=331"></script>
+<script src="killswitch-engine.js?v=331"></script>
+<script src="killswitch.js?v=331"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -229,7 +229,7 @@ function view() {
     const r = G.result || {};
     return bar() + `<section class="card ${r.was ? "alert" : r.del != null ? "danger" : ""}"><h2>⚡ Look at the TV</h2><p class="say">${r.choice === "none" ? "No decision this round." : r.choice === "scan" ? "🔍 A deep scan: the new results are on the TV."
       : r.was ? `☠️ ${esc(progName(r.del))} was rogue. Shut down!` : `😬 ${esc(progName(r.del))} was clean.`}</p>
-      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Update your 🧩 logic grid with what you've learned.</p>
+      ${r.spread ? `<p class="bad">⚠️ The malware has spread.</p>` : ""}<p class="hint">Update your 🗺️ network map with what you've learned.</p>
       ${S.asked === G.round ? `<p class="say">⏳ Starting round ${G.round + 1}…</p>` : `<p class="say">${G.paused != null ? `⏸ Round ${G.round + 1} is on hold.` : `Round ${G.round + 1} starts in <b data-count="${G.ends || 0}"></b>.`}</p><div class="row"><button class="btn primary" data-act="ready">▶️ Start it now</button></div>`}
       ${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>${myClues()}`;
   }
@@ -252,24 +252,24 @@ function readBtns(now) {
   return `<div class="row read-row"><button class="btn primary" data-act="say" data-t="${esc(clueSpeech(now))}">🔊 Read my clue${now.length > 1 ? "s" : ""} to me</button>
     <label class="hint auto"><input type="checkbox" data-act="auto-read" ${autoRead() ? "checked" : ""}> Read new clues out automatically</label></div>`;
 }
-// My own notes, as a logic table: a row for each system, and a column each for rogue, clean, possible and unsure. They're saved on this phone only.
-const NOTES = [["x", "☠️", "Rogue"], ["c", "✔", "Clean"], ["p", "⚠️", "Possible"], ["u", "?", "Unsure"]];
+// My own notes, on my own copy of the TV's network map: tap a system to mark it rogue (red), possible (amber) or clean (green),
+// and tap again to move on (after green, it's unmarked again). They're saved on this phone only.
 const notesKey = () => `ks-notes-${S.gid}-${S.pid}`;
 function notes() { try { return JSON.parse(LS.get(notesKey()) || "{}") || {}; } catch (e) { return {}; } }
-function logicGrid() {
-  const G = S.G, n = G.n || 10, me = notes(), del = {};
-  (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e.was ? "x" : "c"; });
-  const row = i => {
-    const name = `<th scope="row"><span class="lg-sys">${sysImg(i)}<span>${esc(KS.PROGS[i][2])}</span></span></th>`;
-    if (del[i]) return `<tr class="gone ${del[i]}">${name}<td colspan="4" class="lg-del">${del[i] === "x" ? "☠️ Shut down: it was rogue" : "😬 Shut down: it was clean"}</td></tr>`;
-    const v = me[i] || "u";
-    return `<tr>${name}${NOTES.map(([k, ic, t]) => `<td><button class="lg-pick ${k}" data-act="note" data-i="${i}" data-v="${k}" aria-pressed="${v === k}" aria-label="${esc(KS.PROGS[i][2])}: ${t}">${v === k ? ic : ""}</button></td>`).join("")}</tr>`;
-  };
-  return `<section class="card" id="grid"><h2>🧩 Logic grid</h2>
-    <p class="hint">Listen to everyone's clues, and tick what you think each system is (⚠️ possible: it might be rogue). Only you can see this.</p>
-    <table class="lg"><thead><tr><th></th>${NOTES.map(([k, ic, t]) => `<th class="${k}">${ic}<br>${t}</th>`).join("")}</tr></thead>
-    <tbody>${Array.from({ length: n }, (_, i) => row(i)).join("")}</tbody></table>
-    <div class="row" style="margin-top:10px"><button class="btn small" data-act="note-clear">Clear my grid</button></div></section>`;
+function netMap() {
+  const G = S.G, me = notes(), o = G.status === "over" ? G.over || {} : null;
+  return `<section class="card" id="grid"><h2>🗺️ The network</h2>
+    <p class="hint">Listen to everyone's clues. <b>Tap a system</b> to mark what you think it is: <span class="mk x">☠️ rogue</span> <span class="mk p">⚠️ possible</span> <span class="mk c">✔ clean</span>, then unmarked again. The lines show which systems are linked. Only you can see your marks.</p>
+    <div class="map">${netSvg(G, { marks: o ? null : me, reveal: o ? o.left || [] : [] })}</div>
+    ${o ? "" : `<div class="row" style="margin-top:8px"><button class="btn small" data-act="note-clear">Clear my marks</button></div>`}</section>`;
+}
+// The security scans (the ones shown on the TV), round by round, to look back over. Separate from my own clues.
+function scans() {
+  const list = (S.G.pub || []).filter(c => c.pub);
+  if (!list.length) return "";
+  const rounds = [...new Set(list.map(c => c.r))].sort((a, b) => b - a);
+  return `<details class="card" id="scans"${S.open.scans !== false ? " open" : ""}><summary><b>🛡️ Security scans</b> <small class="hint">${list.length} so far · always true</small></summary>
+    ${rounds.map(r => `<h4 class="rh">ROUND ${r}</h4><div class="clues">${list.filter(c => c.r === r).map(c => clueHtml(c, { say: 1 })).join("")}</div>`).join("")}</details>`;
 }
 // My own clues from earlier rounds (only mine: everyone else's, you have to remember from listening)
 function earlier(all) {
@@ -279,7 +279,7 @@ function earlier(all) {
   return `<details class="card" id="mine"${S.open.mine ? " open" : ""}><summary><b>📋 My earlier clues</b> <small class="hint">${old.length} so far</small></summary>
     ${rounds.map(r => `<h4 class="rh">ROUND ${r}</h4><div class="clues">${old.filter(c => c.r === r).map(c => clueHtml(c, { say: 1 })).join("")}</div>`).join("")}</details>`;
 }
-const myClues = all => logicGrid() + earlier(all);
+const myClues = all => netMap() + scans() + earlier(all);
 function overCard() {
   const G = S.G, o = G.over || {};
   return `<section class="card ${o.win ? "alert" : "danger"}" style="text-align:center"><h2 style="font-size:1.5rem">${o.win ? "🛡️ Launch aborted!" : "🚀 Missile launched"}</h2>
@@ -306,12 +306,12 @@ document.addEventListener("click", e => {
   if (a === "ready") ready();
   if (a === "say") speak(b.dataset.t);
   if (a === "auto-read") { LS.set("ks-read", b.checked ? "on" : "off"); if (b.checked) speak("Okay. I'll read each new clue out loud."); }
-  if (a === "note") { const m = notes(), i = b.dataset.i; if (b.dataset.v === "u") delete m[i]; else m[i] = b.dataset.v; LS.set(notesKey(), JSON.stringify(m)); lastHtml = ""; render(); }
-  if (a === "note-clear") { if (confirm("Clear your whole logic grid?")) { LS.set(notesKey(), "{}"); lastHtml = ""; render(); } }
+  if (a === "mark") { const m = notes(), i = b.dataset.i, v = MARK_NEXT[m[i] || ""] ?? ""; if (v) m[i] = v; else delete m[i]; LS.set(notesKey(), JSON.stringify(m)); lastHtml = ""; render(); }
+  if (a === "note-clear") { if (confirm("Clear all your marks on the map?")) { LS.set(notesKey(), "{}"); lastHtml = ""; render(); } }
 });
 // keep the open sections open when the screen updates
 document.addEventListener("toggle", e => { if (e.target.id) S.open[e.target.id] = e.target.open; }, true);
-document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "name") join(); if (e.key === "Enter" && e.target.id === "code") document.querySelector('[data-act="code"]').click(); });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest('[data-act="mark"]')) { e.preventDefault(); e.target.closest('[data-act="mark"]').dispatchEvent(new MouseEvent("click", { bubbles: true })); return; } if (e.key === "Enter" && e.target.id === "name") join(); if (e.key === "Enter" && e.target.id === "code") document.querySelector('[data-act="code"]').click(); });
 start();
 </script>
 </body>
