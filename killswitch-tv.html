@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 326;</script>
-<script src="update.js?v=326"></script>
+<script>window.APP_V = 327;</script>
+<script src="update.js?v=327"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=326">
+<link rel="stylesheet" href="killswitch.css?v=327">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -144,11 +144,11 @@ body { font-size: 1rem; overflow: hidden; }
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
 <div id="intro" class="intro" hidden></div>
-<script src="vendor/firebase.js?v=326"></script>
-<script src="vendor/qrcode.js?v=326"></script>
-<script src="killswitch-engine.js?v=326"></script>
-<script src="killswitch.js?v=326"></script>
-<script src="music.js?v=326"></script>
+<script src="vendor/firebase.js?v=327"></script>
+<script src="vendor/qrcode.js?v=327"></script>
+<script src="killswitch-engine.js?v=327"></script>
+<script src="killswitch.js?v=327"></script>
+<script src="music.js?v=327"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -302,10 +302,12 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 326 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 327 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
+  // In the lobby, get the game's opening track ready, so it starts with the intro film the moment the game starts
+  if (key === "lobby" && !musicNow.ready) { musicNow.ready = true; setTimeout(() => music.preload(["talk"], true), 3000); }
 }
 
 /* ---------- The screen ---------- */
@@ -355,7 +357,7 @@ function alerts(G) {
 // The intro film, full screen, from wherever it's got to (if the TV reloads partway through). Then the story.
 function showIntro(G) {
   const el = $("intro"); clearTimeout(AL.it);
-  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="Kill Switch intro"><source src="video/killswitch-intro.webm?v=326" type="video/webm"><source src="video/killswitch-intro.mp4?v=326" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="intro-skip">Skip ⏭</button></div>`;
+  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="Kill Switch intro"><source src="video/killswitch-intro.webm?v=327" type="video/webm"><source src="video/killswitch-intro.mp4?v=327" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="intro-skip">Skip ⏭</button></div>`;
   el.hidden = false; el.classList.remove("out");
   const v = el.querySelector("video"), into = (Date.now() - (G.started || Date.now())) / 1000;
   v.addEventListener("loadedmetadata", () => { if (into > .5 && into < v.duration) v.currentTime = into; }, { once: true });
@@ -461,7 +463,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=326" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=327" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
