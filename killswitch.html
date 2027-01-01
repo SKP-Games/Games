@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 325;</script>
-<script src="update.js?v=325"></script>
+<script>window.APP_V = 326;</script>
+<script src="update.js?v=326"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=325">
+<link rel="stylesheet" href="killswitch.css?v=326">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -31,6 +31,9 @@
 .story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
 .story-roll .st-h { font-family: "IBM Plex Mono", monospace; letter-spacing: .3em; color: #ffc24a; margin: 1.6em 0 .7em; }
 .story-roll .story-wm { display: inline-flex; margin-bottom: 1.4em; }
+.story-wait { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #dfe8c8; font-family: "Russo One", sans-serif; font-size: 1.5rem; letter-spacing: .06em; }
+.story-wait .sw-i { font-size: 3.4rem; margin: 0 0 .2em; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
 .story .skip { position: absolute; z-index: 2; bottom: 18px; right: 18px; }
 .story-roll { width: 86vw; font-size: 1.15rem; } .story-roll .st-t { font-size: 1.9rem; } .story-roll .st-h { font-size: .95rem; } .story-roll .story-wm { font-size: 22px; }
 @keyframes flout { to { opacity: 0; } }
@@ -60,9 +63,9 @@
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=325"></script>
-<script src="killswitch-engine.js?v=325"></script>
-<script src="killswitch.js?v=325"></script>
+<script src="vendor/firebase.js?v=326"></script>
+<script src="killswitch-engine.js?v=326"></script>
+<script src="killswitch.js?v=326"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -131,7 +134,9 @@ const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e)
 function alerts(G) {
   if (AL.gid !== S.gid) { AL.gid = S.gid; AL.d = null; AL.over = ""; AL.story = false; }
   // The story, once, as the game starts (the same one that rolls on the TV)
-  if (G.status === "running" && G.round === 1 && G.phase === "talk" && !AL.story && S.pid) { AL.story = true; if (Date.now() - (G.started || 0) < STORY_MS - 3000) showStory(G); }
+  if (G.status === "running" && G.round === 1 && G.phase === "talk" && !AL.story && S.pid) { AL.story = true; if (Date.now() - storyStart(G) < STORY_MS - 3000) showStory(G); }
+  // Waiting for the TV's intro film: if it was skipped, the story starts sooner
+  else if (AL.waitFor && G.storyAt && G.storyAt !== AL.waitFor) showStory(G);
   if (G.status === "running") {
     const d = defcon(G);
     if (AL.d != null && d !== AL.d) {
@@ -153,12 +158,19 @@ function alerts(G) {
   } else AL.d = null;
 }
 function showStory(G) {
-  const el = $("story"), left = Math.max(5000, STORY_MS - (Date.now() - (G.started || Date.now())));
+  const el = $("story"), at = storyStart(G), wait = at - Date.now(); clearTimeout(AL.st);
+  // While the intro film plays on the TV
+  if (wait > 300) {
+    AL.waitFor = at; el.innerHTML = `<div class="story-wait"><p class="sw-i">📺</p><p>Watch the TV…</p></div><button class="btn small skip">Skip ⏭</button>`;
+    el.hidden = false; el.classList.remove("out"); AL.st = setTimeout(() => showStory(S.G || G), wait); return;
+  }
+  AL.waitFor = null;
+  const left = Math.max(5000, STORY_MS - (Date.now() - at));
   el.innerHTML = storyHtml() + `<button class="btn small skip">Skip ⏭</button>`; el.hidden = false; el.classList.remove("out");
   const roll = el.querySelector(".story-roll"); roll.style.setProperty("--roll", STORY_MS / 1000 + "s"); roll.style.animationDelay = -(STORY_MS - left) / 1000 + "s";
   clearTimeout(AL.st); AL.st = setTimeout(storyOff, left);
 }
-function storyOff() { const el = $("story"); clearTimeout(AL.st); if (el.hidden) return; el.classList.add("out"); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 800); }
+function storyOff() { const el = $("story"); clearTimeout(AL.st); AL.waitFor = null; if (el.hidden) return; el.classList.add("out"); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 800); }
 function flash(cls, html, ms, delay = 0, sound = null) {
   const f = $("flash"); clearTimeout(AL.timer);
   AL.timer = setTimeout(() => { if (sound) sound();
