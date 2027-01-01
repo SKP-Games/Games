@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 332;</script>
-<script src="update.js?v=332"></script>
+<script>window.APP_V = 333;</script>
+<script src="update.js?v=333"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=332">
+<link rel="stylesheet" href="killswitch.css?v=333">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -31,6 +31,16 @@
 .story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
 .story-roll .st-h { font-family: "IBM Plex Mono", monospace; letter-spacing: .3em; color: #ffc24a; margin: 1.6em 0 .7em; }
 .story-roll .story-wm { display: inline-flex; margin-bottom: 1.4em; }
+/* The practice */
+.tut { position: fixed; inset: 0; z-index: 55; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.tut[hidden] { display: none; }
+.tut-in { max-width: 640px; margin: 0 auto; padding: 14px 14px 40px; display: grid; gap: 10px; }
+.tut-top { display: flex; align-items: center; justify-content: space-between; }
+.tut-dots { display: flex; gap: 6px; } .tut-dots i { flex: 1; height: 5px; border-radius: 3px; background: #2b3138; } .tut-dots i.was { background: #5b6a3a; } .tut-dots i.on { background: var(--teal); }
+.tut h2 { font-size: 1.35rem; margin: 4px 0 0; }
+.tut-task { border: 2px dashed #f0a418; color: #ffd27a; border-radius: 10px; padding: 8px 12px; font-weight: 700; margin: 0; }
+.tut-task.ok { border-style: solid; border-color: var(--ok); color: var(--ok); }
+.tut-nav { position: sticky; bottom: 0; padding: 10px 0 4px; background: linear-gradient(transparent, var(--bg) 30%); } .tut-nav .sp { flex: 1; }
 .story-wait { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #dfe8c8; font-family: "Russo One", sans-serif; font-size: 1.5rem; letter-spacing: .06em; }
 .story-wait .sw-i { font-size: 3.4rem; margin: 0 0 .2em; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
@@ -66,12 +76,13 @@
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=332"></script>
-<script src="killswitch-engine.js?v=332"></script>
-<script src="killswitch.js?v=332"></script>
+<div id="tut" class="tut" hidden></div>
+<script src="vendor/firebase.js?v=333"></script>
+<script src="killswitch-engine.js?v=333"></script>
+<script src="killswitch.js?v=333"></script>
 <script>
 const Q = new URLSearchParams(location.search);
-const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
+const S = { open: {}, showHid: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
 
 async function start() {
   try { await fbStart(); } catch (e) { $("app").innerHTML = `<p class="bad">Couldn't connect. Check the internet and reload.</p>`; return; }
@@ -86,6 +97,7 @@ function open(gid) {
     S.pid = mine ? mine[0] : "";
     if (S.pid && S.pid !== was) watchMine();
     if (S.pid) { S.had = S.pid; S.joined = false; } else if (was) S.moved = true;   // (its seat has gone to another phone)
+    if (S.G && S.G.status !== "lobby" && !$("tut").hidden) { $("tut").hidden = true; $("tut").innerHTML = ""; }   // the game has started: the practice is over
     render();
   }, () => { S.err = "Couldn't open the game."; render(); }));
 }
@@ -211,7 +223,9 @@ function view() {
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="join">⚡ Join</button></div>${S.err ? `<p class="bad">${esc(S.err)}</p>` : ""}</section>`;
   }
   if (G.status === "lobby") return bar() + `<section class="card alert"><h2>You're on the team</h2><p>Waiting for the host to start. ${(G.seats || []).length} on the team.</p>
-      <div class="row"><input id="name" maxlength="20" value="${esc(nameOf(G, S.pid))}" style="flex:1"><button class="btn small" data-act="join">Change name</button></div></section>${rules()}`;
+      <div class="row"><input id="name" maxlength="20" value="${esc(nameOf(G, S.pid))}" style="flex:1"><button class="btn small" data-act="join">Change name</button></div></section>
+    <section class="card"><h2>🎓 New to Kill Switch?</h2><p>While you wait, practise using your phone in the game: your clue, the scans, your notes, hiding clues and voting. It takes about 2 minutes, and nothing you do counts.</p>
+      <div class="row"><button class="btn primary" data-act="tut">🎓 Practise on my phone</button></div></section>${rules()}`;
   if (G.status === "over") return bar() + overCard() + myClues(true);
   const ph = G.phase, now = S.clues.filter(c => c.r === G.round);
   if (ph === "talk") return bar() + `<section class="card alert myclue"><h2>🔍 Your clue${now.length > 1 ? "s" : ""}: round ${G.round}</h2>
@@ -267,8 +281,8 @@ function netMap() {
   return `<section class="card" id="grid"><div class="notes-head"><h2>${o ? "🗺️ The network" : "📝 My notes"}</h2>${pick}</div>${body}
     ${o ? "" : `<div class="row" style="margin-top:8px"><button class="btn small" data-act="note-clear">Clear my marks</button></div>`}</section>`;
 }
-function logicGrid(me) {
-  const G = S.G, n = G.n || 10, del = {};
+function logicGrid(me, G = S.G) {
+  const n = G.n || 10, del = {};
   (G.ev || []).forEach(e => { if (e.del != null) del[e.del] = e.was ? "x" : "c"; });
   const row = i => {
     const name = `<th scope="row"><span class="lg-sys">${sysImg(i)}<span>${esc(KS.PROGS[i][2])}</span></span></th>`;
@@ -280,21 +294,31 @@ function logicGrid(me) {
     <table class="lg"><thead><tr><th></th>${NOTES.map(([k, ic, t]) => `<th class="${k}">${ic}<br>${t}</th>`).join("")}</tr></thead>
     <tbody>${Array.from({ length: n }, (_, i) => row(i)).join("")}</tbody></table>`;
 }
+// Clues a player doesn't need any more can be hidden (🙈), to shorten the lists. They're kept on this phone, and can be shown again.
+const hiddenKey = () => `ks-hidden-${S.gid}-${S.pid}`;
+function hiddenSet() { try { return new Set(JSON.parse(LS.get(hiddenKey()) || "[]")); } catch (e) { return new Set(); } }
+// A list of clues, round by round (newest first), with a 🙈 on each, and a button to show the hidden ones again
+function clueRounds(list, sec, hid, showing) {
+  const vis = list.filter(c => !hid.has(c.n0)), n = list.length - vis.length, shown = showing ? list : vis;
+  const rounds = [...new Set(shown.map(c => c.r))].sort((a, b) => b - a);
+  return (rounds.length ? rounds.map(r => `<h4 class="rh">ROUND ${r}</h4><div class="clues">${shown.filter(c => c.r === r).map(c => clueHtml(c, { say: 1, hide: hid.has(c.n0) ? "show" : "hide" })).join("")}</div>`).join("")
+      : `<p class="hint">All hidden.</p>`)
+    + (n ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="show-hidden" data-s="${sec}">${showing ? `🙈 Hide them again` : `👁️ Show ${n} hidden`}</button></div>` : `<p class="hint">Tap 🙈 on a clue you don't need any more, to hide it.</p>`);
+}
+const hiddenNote = (list, hid) => { const n = list.filter(c => hid.has(c.n0)).length; return n ? ` · ${n} hidden` : ""; };
 // The security scans (the ones shown on the TV), round by round, to look back over. Separate from my own clues.
 function scans() {
-  const list = (S.G.pub || []).filter(c => c.pub);
+  const list = (S.G.pub || []).filter(c => c.pub), hid = hiddenSet();
   if (!list.length) return "";
-  const rounds = [...new Set(list.map(c => c.r))].sort((a, b) => b - a);
-  return `<details class="card" id="scans"${S.open.scans !== false ? " open" : ""}><summary><b>🛡️ Security scans</b> <small class="hint">${list.length} so far · always true</small></summary>
-    ${rounds.map(r => `<h4 class="rh">ROUND ${r}</h4><div class="clues">${list.filter(c => c.r === r).map(c => clueHtml(c, { say: 1 })).join("")}</div>`).join("")}</details>`;
+  return `<details class="card" id="scans"${S.open.scans !== false ? " open" : ""}><summary><b>🛡️ Security scans</b> <small class="hint">${list.length} so far${hiddenNote(list, hid)} · always true</small></summary>
+    ${clueRounds(list, "scans", hid, S.showHid.scans)}</details>`;
 }
 // My own clues from earlier rounds (only mine: everyone else's, you have to remember from listening)
 function earlier(all) {
-  const G = S.G, old = S.clues.filter(c => all || c.r < G.round);
+  const G = S.G, old = S.clues.filter(c => all || c.r < G.round), hid = hiddenSet();
   if (!old.length) return "";
-  const rounds = [...new Set(old.map(c => c.r))].sort((a, b) => b - a);
-  return `<details class="card" id="mine"${S.open.mine ? " open" : ""}><summary><b>📋 My earlier clues</b> <small class="hint">${old.length} so far</small></summary>
-    ${rounds.map(r => `<h4 class="rh">ROUND ${r}</h4><div class="clues">${old.filter(c => c.r === r).map(c => clueHtml(c, { say: 1 })).join("")}</div>`).join("")}</details>`;
+  return `<details class="card" id="mine"${S.open.mine ? " open" : ""}><summary><b>📋 My earlier clues</b> <small class="hint">${old.length} so far${hiddenNote(old, hid)}</small></summary>
+    ${clueRounds(old, "mine", hid, S.showHid.mine)}</details>`;
 }
 const myClues = all => netMap() + scans() + earlier(all);
 function overCard() {
@@ -311,6 +335,7 @@ function rules() {
 }
 
 document.addEventListener("click", e => {
+  if (e.target.closest("#tut")) { tutClick(e); return; }
   if (e.target.closest("#story")) { storyOff(); return; }
   if (e.target.closest("#flash")) { flashOff(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
@@ -323,11 +348,81 @@ document.addEventListener("click", e => {
   if (a === "ready") ready();
   if (a === "say") speak(b.dataset.t);
   if (a === "auto-read") { LS.set("ks-read", b.checked ? "on" : "off"); if (b.checked) speak("Okay. I'll read each new clue out loud."); }
+  if (a === "tut") { tutOpen(); return; }
+  if (a === "hide") { const h = hiddenSet(), n = +b.dataset.n; if (b.dataset.v === "1") h.add(n); else h.delete(n); LS.set(hiddenKey(), JSON.stringify([...h])); lastHtml = ""; render(); }
+  if (a === "show-hidden") { S.showHid[b.dataset.s] = !S.showHid[b.dataset.s]; lastHtml = ""; render(); }
   if (a === "view") { LS.set("ks-notes-view", b.dataset.v); lastHtml = ""; render(); }
   if (a === "note") { const m = notes(), i = b.dataset.i; if (b.dataset.v === "u") delete m[i]; else m[i] = b.dataset.v; LS.set(notesKey(), JSON.stringify(m)); lastHtml = ""; render(); }
   if (a === "mark") { const m = notes(), i = b.dataset.i, v = MARK_NEXT[m[i] || ""] ?? ""; if (v) m[i] = v; else delete m[i]; LS.set(notesKey(), JSON.stringify(m)); lastHtml = ""; render(); }
   if (a === "note-clear") { if (confirm("Clear all your marks on the map?")) { LS.set(notesKey(), "{}"); lastHtml = ""; render(); } }
 });
+/* ---------- The practice: how to use the phone in the game, step by step, with a pretend network (nothing is saved or sent) ---------- */
+const TUT = { step: 0, marks: {}, view: "map", hid: new Set(), showHid: false, ready: false, vote: "", done: {} };
+const tutG = (() => {   // the same pretend network every time (a fixed seed), with the 10 systems
+  let x = 20240601; const R = () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const st = KS.newGame("normal", R, 10); return { n: 10, links: st.links, live: KS.allOf(10) & ~KS.bit(5), ev: [{ r: 1, del: 5, was: false }], round: 2 };
+})();
+const TUT_MINE = [{ k: "is", src: 2, a: 3, v: true, r: 2, n0: 900 }, { k: "near", src: 7, a: 7, n: 0, r: 1, n0: 901 }];
+const TUT_SCANS = [{ k: "some", set: KS.bit(1) | KS.bit(6), r: 2, n0: 902, pub: 1 }, { k: "none", set: KS.bit(0) | KS.bit(9), r: 1, n0: 903, pub: 1 }];
+const TUT_STEPS = [
+  () => ({ t: "🎓 Practise on your phone", body: `<p>This is a practice game. <b>Nothing you tap here counts</b>, and nobody else can see it.</p>
+    <p>In Kill Switch, the base's network has been hacked. Some of its systems are <b class="rd">rogue</b>. You all work together to find them and shut them down.</p>
+    <p>${RULES_SHORT}</p><p class="hint">Tap <b>Next</b> to see each part of your phone, and try it out.</p>` }),
+  () => ({ t: "🔍 Your clue", body: `<p>Each round, your phone gets <b>its own clue</b>: a report from one of the base's systems. Nobody else has it, so <b>read it out loud</b> to the team.</p>
+    <div class="card alert myclue"><h2>🔍 Your clue: round 2</h2><div class="clues">${clueHtml(TUT_MINE[0], { say: 1 })}</div></div>
+    <p class="hint">Tap 🔊 to have it read to you. Remember: a clean system tells the truth, a rogue one lies. So this is only true if 📻 Radio Comms is clean.</p>` }),
+  () => ({ t: "🛡️ Security scans", body: `<p>The TV shows a <b>security scan</b> most rounds. Scans are <b>always true</b>. Your phone keeps them all here, so you can look back over them.</p>
+    <div class="card"><b>🛡️ Security scans</b> <small class="hint">${TUT_SCANS.length} so far · always true</small>${["ROUND 2", "ROUND 1"].map((h, k) => `<h4 class="rh">${h}</h4><div class="clues">${clueHtml(TUT_SCANS[k], { say: 1 })}</div>`).join("")}</div>
+    <p class="hint">Your own clues from earlier rounds are kept too, in 📋 My earlier clues, separate from the scans.</p>` }),
+  () => ({ t: "🗺️ Your notes: the network map", task: "Try it: tap 🛩️ Drones until it's red.", ok: TUT.marks[3] === "x",
+    body: `<p>Keep track of what you think with your own copy of the TV's map. <b>Tap a system</b> to mark it: <span class="mk x">☠️ rogue</span>, then <span class="mk p">⚠️ possible</span>, then <span class="mk c">✔ clean</span>, then unmarked again.</p>
+    <div class="map">${netSvg(tutG, { marks: TUT.marks })}</div><p class="hint">The lines show which systems are linked: the malware spreads along them. 🚪 Blast Doors has been shut down, so it shows what it was. Only you can see your marks.</p>` }),
+  () => ({ t: "🧩 Or the grid", task: "Try it: tick ✔ Clean for 📡 Radar.", ok: TUT.marks[0] === "c",
+    body: `<p>Prefer a table? At the top of <b>📝 My notes</b>, switch between <b>🗺️ Network</b> and <b>🧩 Grid</b> whenever you like. Both show the same marks: your red Drones is ticked ☠️ Rogue here.</p>
+    <div class="seg" role="group"><button class="btn small" data-act="view" data-v="map" aria-pressed="false">🗺️ Network</button><button class="btn small" data-act="view" data-v="grid" aria-pressed="true">🧩 Grid</button></div>
+    ${logicGrid(TUT.marks, tutG)}` }),
+  () => { const list = [...TUT_MINE, ...TUT_SCANS.map(c => ({ ...c }))], vis = list.filter(c => !TUT.hid.has(c.n0)), n = list.length - vis.length, shown = TUT.showHid ? list : vis;
+    return { t: "🙈 Hiding clues", task: "Try it: tap 🙈 on a clue to hide it.", ok: TUT.hid.size > 0,
+      body: `<p>As the game goes on, the lists get long. Tap <b>🙈</b> on a clue you don't need any more, to hide it. Tap <b>👁️ Show hidden</b> to bring them back.</p>
+      <div class="card"><div class="clues">${shown.map(c => clueHtml(c, { say: 1, hide: TUT.hid.has(c.n0) ? "show" : "hide" })).join("") || `<p class="hint">All hidden.</p>`}</div>
+      ${n ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="show-hidden">${TUT.showHid ? "🙈 Hide them again" : `👁️ Show ${n} hidden`}</button></div>` : ""}</div>` }; },
+  () => ({ t: "✋ Ready to vote", task: "Try it: tap ✋ Ready to vote.", ok: TUT.ready,
+    body: `<p>While you talk, the clock on the TV counts down. If the team has worked it out sooner, tap <b>✋ Ready to vote</b>. When everyone's ready, the vote starts straight away.</p>
+    <div class="card early"><h2>✋ Ready to vote?</h2>${TUT.ready ? `<p class="say">✅ You're ready. 1 of 4 ready.</p><div class="row"><button class="btn" data-act="early" data-v="0">↩️ Not yet</button></div>`
+      : `<p>0 of 4 ready.</p><div class="row"><button class="btn primary" data-act="early" data-v="1">✋ Ready to vote</button></div>`}</div>` }),
+  () => ({ t: "🗳️ Voting", task: "Try it: vote for a system, or to scan.", ok: !!TUT.vote,
+    body: `<p>Then everyone votes on their phone: <b>which system do we shut down?</b> Agree it out loud first. The most votes wins, and a tie means nothing happens.</p>
+    <div class="card alert"><div class="grid-btns badges">${KS.idx(tutG.live).map(i => `<button class="badge-btn" data-act="vote" data-v="${i}" aria-pressed="${TUT.vote === String(i)}" aria-label="${esc(KS.PROGS[i][2])}">${sysImg(i)}</button>`).join("")}
+      <button class="btn" data-act="vote" data-v="scan" aria-pressed="${TUT.vote === "scan"}">🔍 Scan instead</button></div>
+      <p class="hint">${TUT.vote ? "✔ Voted. You can change it until the vote closes." : "Shutting down a rogue system is good. A clean one weakens the base. Not sure? 🔍 Scan gives 2 more clues, but shuts down nothing."}</p></div>` }),
+  () => ({ t: "✅ You're ready", body: `<p>After the vote, <b>look at the TV</b> to see what happened, then update your notes. If the alert level goes up, your phone shows it too.</p>
+    <p>Shut down every rogue system to stop the launch. Shut down too many clean ones, or let the malware spread too far, and the missile launches.</p>
+    <p class="say">Good luck, team! 🛡️</p>` })
+];
+function tutOpen() { Object.assign(TUT, { step: 0, marks: {}, hid: new Set(), showHid: false, ready: false, vote: "" }); tutDraw(); $("tut").hidden = false; }
+function tutDraw() {
+  const k = TUT.step, st = TUT_STEPS[k](), last = k === TUT_STEPS.length - 1;
+  $("tut").innerHTML = `<div class="tut-in"><div class="tut-top"><span class="hint">Practice ${k + 1} of ${TUT_STEPS.length}</span><button class="btn small" data-tut="close" aria-label="Close the practice">✕ Close</button></div>
+    <div class="tut-dots">${TUT_STEPS.map((_, j) => `<i class="${j === k ? "on" : j < k ? "was" : ""}"></i>`).join("")}</div>
+    <h2>${st.t}</h2>${st.task ? `<p class="tut-task ${st.ok ? "ok" : ""}">${st.ok ? "✔ Well done! " + (TUT.step < TUT_STEPS.length - 1 ? "Tap Next when you're ready." : "") : "👉 " + st.task}</p>` : ""}${st.body}
+    <div class="row tut-nav">${k ? `<button class="btn" data-tut="back">◀ Back</button>` : ""}<span class="sp"></span><button class="btn primary" data-tut="${last ? "close" : "next"}">${last ? "✔ Done" : "Next ▶"}</button></div></div>`;
+}
+function tutClick(e) {
+  const t = e.target.closest("[data-tut]");
+  if (t) { const a = t.dataset.tut; if (a === "close") { $("tut").hidden = true; $("tut").innerHTML = ""; return; }
+    TUT.step = Math.max(0, Math.min(TUT_STEPS.length - 1, TUT.step + (a === "next" ? 1 : -1))); tutDraw(); $("tut").scrollTop = 0; return; }
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act;
+  if (a === "say") speak(b.dataset.t);
+  if (a === "mark") { const i = b.dataset.i, v = MARK_NEXT[TUT.marks[i] || ""] ?? ""; if (v) TUT.marks[i] = v; else delete TUT.marks[i]; }
+  if (a === "note") { if (b.dataset.v === "u") delete TUT.marks[b.dataset.i]; else TUT.marks[b.dataset.i] = b.dataset.v; }
+  if (a === "view") { TUT.step += b.dataset.v === "map" ? -1 : 0; }
+  if (a === "hide") { if (b.dataset.v === "1") TUT.hid.add(+b.dataset.n); else TUT.hid.delete(+b.dataset.n); }
+  if (a === "show-hidden") TUT.showHid = !TUT.showHid;
+  if (a === "early") TUT.ready = b.dataset.v === "1";
+  if (a === "vote") TUT.vote = b.dataset.v;
+  const y = $("tut").scrollTop; tutDraw(); $("tut").scrollTop = y;
+}
 // keep the open sections open when the screen updates
 document.addEventListener("toggle", e => { if (e.target.id) S.open[e.target.id] = e.target.open; }, true);
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest('[data-act="mark"]')) { e.preventDefault(); e.target.closest('[data-act="mark"]').dispatchEvent(new MouseEvent("click", { bubbles: true })); return; } if (e.key === "Enter" && e.target.id === "name") join(); if (e.key === "Enter" && e.target.id === "code") document.querySelector('[data-act="code"]').click(); });
