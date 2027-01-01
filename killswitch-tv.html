@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 328;</script>
-<script src="update.js?v=328"></script>
+<script>window.APP_V = 329;</script>
+<script src="update.js?v=329"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=328">
+<link rel="stylesheet" href="killswitch.css?v=329">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -145,11 +145,11 @@ body { font-size: 1rem; overflow: hidden; }
 <div id="story" class="story" hidden></div>
 <div id="intro" class="intro" hidden></div>
 <div id="endfilm" class="intro" hidden></div>
-<script src="vendor/firebase.js?v=328"></script>
-<script src="vendor/qrcode.js?v=328"></script>
-<script src="killswitch-engine.js?v=328"></script>
-<script src="killswitch.js?v=328"></script>
-<script src="music.js?v=328"></script>
+<script src="vendor/firebase.js?v=329"></script>
+<script src="vendor/qrcode.js?v=329"></script>
+<script src="killswitch-engine.js?v=329"></script>
+<script src="killswitch.js?v=329"></script>
+<script src="music.js?v=329"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -303,10 +303,10 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 328 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 329 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
-  music.set(key, !!(G && G.paused != null));
+  music.set(key, !!(G && G.paused != null) || !!AL.filmSound);   // (quiet while an ending film plays its own sound)
   // In the lobby, get the game's opening track ready, so it starts with the intro film the moment the game starts
   if (key === "lobby" && !musicNow.ready) { musicNow.ready = true; setTimeout(() => music.preload(["talk"], true), 3000); }
 }
@@ -361,26 +361,30 @@ function alerts(G) {
 // The ending film (the team won, or the missile launched), full screen; then the result. The siren goes off over the launch.
 function showEnd(G, then) {
   const el = $("endfilm"), o = G.over || {}, f = endFilm(o.win); clearTimeout(AL.et); AL.endThen = then;
-  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="${o.win ? "Launch aborted" : "Missile launched"}"><source src="${f}.webm?v=328" type="video/webm"><source src="${f}.mp4?v=328" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="end-skip">Skip ⏭</button></div>`;
+  el.innerHTML = `<video playsinline preload="auto" aria-label="${o.win ? "Launch aborted" : "Missile launched"}"><source src="${f}.webm?v=329" type="video/webm"><source src="${f}.mp4?v=329" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="end-skip">Skip ⏭</button></div>`;
   el.hidden = false; el.classList.remove("out"); flashOff();   // (an alert that was still up)
   const v = el.querySelector("video"), into = (Date.now() - (G.overAt || Date.now())) / 1000 - 1.2;
   v.addEventListener("loadedmetadata", () => { if (into > .5 && into < v.duration) v.currentTime = into; }, { once: true });
   v.addEventListener("ended", () => endOff());
-  v.play().catch(() => {});
-  if (!o.win && into < 1) siren(true);
+  // The film has its own sound: the game music waits while it plays. If the TV won't play sound yet (nobody has tapped it),
+  // the film plays silently, and the siren goes off instead.
+  AL.filmSound = true; musicNow();
+  v.play().catch(() => { AL.filmSound = false; musicNow(); v.muted = true; v.play().catch(() => {}); if (!o.win && into < 1) siren(true); });
   AL.et = setTimeout(() => endOff(), END_MS + 1500);   // in case the film doesn't play
 }
 function endOff() {
   const el = $("endfilm"); clearTimeout(AL.et); if (el.hidden) return;
+  const v = el.querySelector("video"); if (v) v.pause();
+  if (AL.filmSound) { AL.filmSound = false; musicNow(); }
   el.classList.add("out"); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 800);
   const then = AL.endThen; AL.endThen = null; if (then) then();
 }
 // Get both ending films ready during the game, so whichever is needed starts straight away
-function endPreload() { if (AL.endPre) return; AL.endPre = true; [true, false].forEach(w => fetch(`${endFilm(w)}.${document.createElement("video").canPlayType("video/webm") ? "webm" : "mp4"}?v=328`).catch(() => {})); }
+function endPreload() { if (AL.endPre) return; AL.endPre = true; [true, false].forEach(w => fetch(`${endFilm(w)}.${document.createElement("video").canPlayType("video/webm") ? "webm" : "mp4"}?v=329`).catch(() => {})); }
 // The intro film, full screen, from wherever it's got to (if the TV reloads partway through). Then the story.
 function showIntro(G) {
   const el = $("intro"); clearTimeout(AL.it);
-  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="Kill Switch intro"><source src="video/killswitch-intro.webm?v=328" type="video/webm"><source src="video/killswitch-intro.mp4?v=328" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="intro-skip">Skip ⏭</button></div>`;
+  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="Kill Switch intro"><source src="video/killswitch-intro.webm?v=329" type="video/webm"><source src="video/killswitch-intro.mp4?v=329" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="intro-skip">Skip ⏭</button></div>`;
   el.hidden = false; el.classList.remove("out");
   const v = el.querySelector("video"), into = (Date.now() - (G.started || Date.now())) / 1000;
   v.addEventListener("loadedmetadata", () => { if (into > .5 && into < v.duration) v.currentTime = into; }, { once: true });
@@ -486,7 +490,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=328" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=329" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;

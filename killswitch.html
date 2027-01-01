@@ -6,12 +6,12 @@
 <title>Kill Switch</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 328;</script>
-<script src="update.js?v=328"></script>
+<script>window.APP_V = 329;</script>
+<script src="update.js?v=329"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=328">
+<link rel="stylesheet" href="killswitch.css?v=329">
 <style>
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top .wordmark { font-size: 13px; }
@@ -66,9 +66,9 @@
 <div class="wrap" id="app"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=328"></script>
-<script src="killswitch-engine.js?v=328"></script>
-<script src="killswitch.js?v=328"></script>
+<script src="vendor/firebase.js?v=329"></script>
+<script src="killswitch-engine.js?v=329"></script>
+<script src="killswitch.js?v=329"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { open: {}, gid: (Q.get("g") || (Q.has("new") ? "" : LS.get("ks-game")) || "").toUpperCase(), G: null, pid: "", clues: [], vote: null, err: "", joined: false, subs: [] };
@@ -158,7 +158,7 @@ function alerts(G) {
         ? `<small>DEFCON 5 · ALL CLEAR</small><b class="fl-head">🛡️ LAUNCH ABORTED</b><p>Every rogue system has been shut down. Well done, team!</p><p class="fl-tap">Tap to close</p>`
         : `<small>DEFCON 1 · LAUNCH CONTROL SEIZED</small><b class="fl-head">🚀 MISSILE LAUNCHED</b><p>The malware has launched the missile.</p><p class="fl-tap">Tap to close</p>`,
         15000, 0, o.win ? () => buzz([120, 80, 120]) : () => buzz([600, 200, 600, 200, 600]));
-      if (live) { AL.endThen = result; flash("flash tvwait", `<p class="sw-i">📺</p><p>Watch the TV…</p><p class="fl-tap">Tap to skip</p>`, END_MS + 3000, 1200, () => { if (!o.win) { siren(true); buzz([600, 200, 600]); } });
+      if (live) { AL.endThen = result; flash("flash tvwait", `<p class="sw-i">📺</p><p>Watch the TV…</p><p class="fl-tap">Tap to skip</p>`, END_MS + 3000, 1200, () => { if (!o.win) buzz([600, 200, 600]); });   // (the sound comes from the TV's film)
         clearTimeout(AL.et); AL.et = setTimeout(() => { const t = AL.endThen; AL.endThen = null; if (t) t(); }, END_MS + 1200); }
     }
   } else AL.d = null;
