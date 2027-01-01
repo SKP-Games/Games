@@ -6,12 +6,12 @@
 <title>Kill Switch: TV</title>
 <link rel="icon" type="image/png" href="img/ks-icon-64.png">
 <link rel="apple-touch-icon" href="img/ks-icon-180.png">
-<script>window.APP_V = 325;</script>
-<script src="update.js?v=325"></script>
+<script>window.APP_V = 326;</script>
+<script src="update.js?v=326"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="killswitch.css?v=325">
+<link rel="stylesheet" href="killswitch.css?v=326">
 <style>
 /* The TV: the host's screen. It runs the game and keeps the answer (no player is on the other side, so that's fine). */
 html { font-size: clamp(15px, 1.05vw, 28px); }
@@ -107,6 +107,11 @@ body { font-size: 1rem; overflow: hidden; }
 .story-roll .st-t { font-family: "Russo One", sans-serif; font-weight: 400; letter-spacing: .12em; color: var(--teal); margin: 1.2em 0 .8em; }
 .story-roll .st-h { font-family: "IBM Plex Mono", monospace; letter-spacing: .3em; color: #ffc24a; margin: 1.6em 0 .7em; }
 .story-roll .story-wm { display: inline-flex; margin-bottom: 1.4em; }
+/* The intro film, before the story */
+.intro { position: fixed; inset: 0; z-index: 61; background: #000; cursor: pointer; }
+.intro[hidden] { display: none; } .intro.out { animation: flout .8s ease-in both; }
+.intro video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.intro .story-btns { position: absolute; z-index: 2; bottom: 18px; right: 18px; display: flex; gap: 10px; }
 .story .story-btns { position: absolute; z-index: 2; bottom: 18px; right: 18px; display: flex; gap: 10px; }
 .story .story-btns [aria-pressed="true"] { background: var(--teal); color: #10140a; }
 .story-roll { width: 62vw; font-size: 2.3vw; } .story-roll .st-t { font-size: 4.2vw; } .story-roll .st-h { font-size: 2vw; } .story-roll .story-wm { font-size: 3.2vw; }
@@ -138,11 +143,12 @@ body { font-size: 1rem; overflow: hidden; }
 <div id="app" class="tv"><p class="hint">Loading…</p></div>
 <div id="flash" class="flash" hidden></div>
 <div id="story" class="story" hidden></div>
-<script src="vendor/firebase.js?v=325"></script>
-<script src="vendor/qrcode.js?v=325"></script>
-<script src="killswitch-engine.js?v=325"></script>
-<script src="killswitch.js?v=325"></script>
-<script src="music.js?v=325"></script>
+<div id="intro" class="intro" hidden></div>
+<script src="vendor/firebase.js?v=326"></script>
+<script src="vendor/qrcode.js?v=326"></script>
+<script src="killswitch-engine.js?v=326"></script>
+<script src="killswitch.js?v=326"></script>
+<script src="music.js?v=326"></script>
 <script>
 const Q = new URLSearchParams(location.search);
 const S = { gid: (Q.get("g") || "").toUpperCase(), G: null, st: null, joins: {}, votes: {}, err: "", busy: false, home: {}, delAsk: "", subs: false };
@@ -242,7 +248,7 @@ async function startGame() {
     await saveState(); await writeClues();
     const lv = KS.LEVELS[S.st.level];
     await upd({ status: "running", phase: "talk", round: 1, n: S.st.n, links: S.st.links, live: S.st.live, health: S.st.health, maxHealth: lv.health, pub: publicClues(), ev: [], result: null,
-      ends: Date.now() + STORY_MS + minsOf(S.G).talk * 60000, paused: null, started: Date.now() });
+      ends: Date.now() + INTRO_MS + STORY_MS + minsOf(S.G).talk * 60000, paused: null, started: Date.now(), storyAt: Date.now() + INTRO_MS });
   } catch (e) { S.err = "Couldn't start: " + e.message; }
   S.busy = false; render();
 }
@@ -296,7 +302,7 @@ const TRACKS = { lobby: ["lobby", "Urgent"], talk: ["talk", "Neural Malfunction"
   win: ["win", "The Last Stand"], launch: ["launch", "Bleak Terminal"] };
 let music = null;
 function musicNow() {
-  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 325 });
+  music = music || gameMusic({ dir: "audio/ks/", tracks: TRACKS, store: "ks", side: "right", accent: "#9cb65a", once: ["win", "launch"], v: 326 });
   const G = S.G;
   const key = !G || G.status === "lobby" ? "lobby" : G.status === "over" ? (G.over && G.over.win ? "win" : "launch") : G.phase === "vote" ? "vote" : "talk";
   music.set(key, !!(G && G.paused != null));
@@ -324,7 +330,9 @@ const AL = { d: null, gid: "", over: "", timer: 0 };
 function alerts(G) {
   if (AL.gid !== S.gid) { AL.gid = S.gid; AL.d = null; AL.over = ""; AL.story = false; }
   // The story, once, when the game has just started
-  if (G.status === "running" && G.round === 1 && G.phase === "talk" && !AL.story) { AL.story = true; if (Date.now() - (G.started || 0) < STORY_MS - 3000) showStory(G); }
+  // The intro film first (if the game has one and it's still playing), then the story
+  if (G.status === "running" && G.round === 1 && G.phase === "talk" && !AL.story) { AL.story = true;
+    if (G.storyAt && Date.now() < G.storyAt - 600) showIntro(G); else if (Date.now() - storyStart(G) < STORY_MS - 3000) showStory(G); }
   if (G.status === "running") {
     const d = defcon(G);
     if (AL.d != null && d !== AL.d) {
@@ -344,8 +352,30 @@ function alerts(G) {
     }
   } else AL.d = null;
 }
+// The intro film, full screen, from wherever it's got to (if the TV reloads partway through). Then the story.
+function showIntro(G) {
+  const el = $("intro"); clearTimeout(AL.it);
+  el.innerHTML = `<video muted playsinline autoplay preload="auto" aria-label="Kill Switch intro"><source src="video/killswitch-intro.webm?v=326" type="video/webm"><source src="video/killswitch-intro.mp4?v=326" type="video/mp4"></video><div class="story-btns"><button class="btn small" data-act="intro-skip">Skip ⏭</button></div>`;
+  el.hidden = false; el.classList.remove("out");
+  const v = el.querySelector("video"), into = (Date.now() - (G.started || Date.now())) / 1000;
+  v.addEventListener("loadedmetadata", () => { if (into > .5 && into < v.duration) v.currentTime = into; }, { once: true });
+  v.addEventListener("ended", () => introOff());
+  v.play().catch(() => {});
+  AL.it = setTimeout(() => introOff(), Math.max(0, G.storyAt - Date.now()) + 400);   // in case the film doesn't play
+}
+// The film has finished (or was skipped): roll the story. Skipped, the story starts now, on the phones too.
+function introOff(skipped) {
+  const el = $("intro"); clearTimeout(AL.it); if (el.hidden) return;
+  el.classList.add("out"); setTimeout(() => { el.hidden = true; el.innerHTML = ""; }, 800);
+  let G = S.G; if (!G) return;
+  if (skipped && isHost() && G.round === 1 && G.phase === "talk") {
+    const now = Date.now(); G = { ...G, storyAt: now };
+    go({ storyAt: now, ...(G.paused == null ? { ends: now + STORY_MS + minsOf(G).talk * 60000 } : {}) });
+  }
+  showStory(G);
+}
 function showStory(G) {
-  const el = $("story"), left = Math.max(5000, STORY_MS - (Date.now() - (G.started || Date.now())));
+  const el = $("story"), left = Math.max(5000, STORY_MS - (Date.now() - storyStart(G)));
   el.innerHTML = storyHtml() + `<div class="story-btns">${canSpeak ? `<button class="btn small" id="storyRead" aria-pressed="${readOn()}">🔊 Read it aloud</button>` : ""}<button class="btn small" data-act="story-skip">Skip ⏭</button></div>`;
   el.hidden = false; el.classList.remove("out");
   const roll = el.querySelector(".story-roll"); roll.style.setProperty("--roll", STORY_MS / 1000 + "s"); roll.style.animationDelay = -(STORY_MS - left) / 1000 + "s";
@@ -431,7 +461,7 @@ function netSvg(G, opts = {}) {
     const d = del[i], [x, y] = pos[i], cls = ["node", d ? "dead" : "", d ? (d.was ? "was" : "clean") : "", hit.has(i) ? "hit" : "", just === i ? "just" : ""].join(" ");
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     return `<g class="${cls}" transform="translate(${x},${y})"><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"/>
-      <image href="img/ks-sys/${k}.webp?v=325" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=326" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
   const pad = 12, x0 = -Lo.RX - T / 2 - pad, y0 = -Lo.RY - H / 2 - pad;
@@ -527,6 +557,7 @@ setInterval(tick, 250);
 /* ---------- Taps ---------- */
 document.addEventListener("click", async e => {
   if (e.target.closest("#storyRead")) { const on = !readOn(); LS.set("ks-tv-read", on ? "1" : ""); e.target.closest("#storyRead").setAttribute("aria-pressed", on); if (on) storyRead(); else storyHush(); return; }
+  if (e.target.closest("#intro")) { introOff(true); return; }
   if (e.target.closest("#story")) { storyOff(true); return; }
   if (e.target.closest("#flash")) { flashOff(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
