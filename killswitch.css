@@ -79,3 +79,20 @@ details > summary { cursor: pointer; }
 .net .node.mark-x .ring { stroke: var(--red); stroke-width: 14; } .net .node.mark-x .tint, .net .node.mark-x .dot { fill: var(--red); }
 .net .node.mark-p .ring { stroke: #f0a418; stroke-width: 14; } .net .node.mark-p .tint, .net .node.mark-p .dot { fill: #f0a418; }
 .net .node.mark-c .ring { stroke: var(--ok); stroke-width: 14; } .net .node.mark-c .tint, .net .node.mark-c .dot { fill: var(--ok); }
+/* The grid, the other way to keep notes on a phone */
+.lg { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+.lg thead th { font: 700 12px "IBM Plex Mono", monospace; color: var(--muted); padding: 0 1px 4px; width: 16%; text-align: center; }
+.lg thead th.x { color: #ff8a8e; } .lg thead th.p { color: #ffb020; } .lg thead th.c { color: var(--teal); }
+.lg tbody th { text-align: left; font-weight: 600; padding: 0; }
+.lg-sys { display: flex; align-items: center; gap: 8px; } .lg-sys .sys-img { width: 34px; height: auto; flex: none; border-radius: 6px; } .lg-sys span { font-size: 14px; line-height: 1.15; }
+.lg td { text-align: center; padding: 0 2px; }
+.lg-pick { width: 100%; height: 44px; border-radius: 10px; border: 2px solid #3a4148; background: #14181c; color: var(--fg); font-size: 20px; cursor: pointer; padding: 0; }
+.lg-pick.x[aria-pressed="true"] { background: #4a1216; border-color: var(--red); box-shadow: 0 0 8px #e3262f80; }
+.lg-pick.c[aria-pressed="true"] { background: #263016; border-color: var(--teal); color: var(--teal); }
+.lg-pick.p[aria-pressed="true"] { background: #4a3306; border-color: #ffb020; box-shadow: 0 0 8px #ffb02080; }
+.lg-pick.u[aria-pressed="true"] { background: #23282d; border-color: #6b7580; color: var(--muted); }
+.lg tr.gone th { opacity: .5; } .lg tr.gone .sys-img { filter: grayscale(1); }
+.lg-del { font-size: 14px; font-weight: 600; border: 2px dashed #3a4148; border-radius: 10px; height: 40px; } .lg tr.gone.x .lg-del { color: #ff8a8e; border-color: #7a2a2e; } .lg tr.gone.c .lg-del { color: var(--teal); border-color: #4a5a2e; }
+/* Choosing between the map and the grid */
+.notes-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; } .notes-head h2 { margin: 0; }
+.seg { display: inline-flex; gap: 0; } .seg .btn { border-radius: 0; margin: 0; } .seg .btn:first-child { border-radius: 10px 0 0 10px; } .seg .btn:last-child { border-radius: 0 10px 10px 0; border-left-width: 0; }

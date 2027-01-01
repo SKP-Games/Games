@@ -62,10 +62,10 @@ function clueHtml(c, opts = {}) {
 }
 // Text for the phone's voice: without the emoji (which it would read out as their names)
 const speakable = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/\s+/g, " ").replace(/"/g, "").trim();
-const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=331" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=331" alt="Kill Switch" width="600" height="292"></span>`;
+const wordmark = (cls = "") => `<span class="wordmark ${cls}"><img class="wm-icon" src="img/ks-emblem.webp?v=332" alt="" width="512" height="512"><img class="wm-img" src="img/ks-title.webp?v=332" alt="Kill Switch" width="600" height="292"></span>`;
 // A system's badge (its picture, with its name on it)
-const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=331" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
-const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=331" alt="Kill Switch" width="760" height="766">`;
+const sysImg = i => `<img class="sys-img" src="img/ks-sys/${KS.PROGS[i][0]}.webp?v=332" alt="${esc(KS.PROGS[i][2])}" width="244" height="222">`;
+const bigLogo = (cls = "") => `<img class="big-logo ${cls}" src="img/ks-logo.webp?v=332" alt="Kill Switch" width="760" height="766">`;
 const RULES_SHORT = `Clean systems tell the truth. Rogue systems lie. 🛡️ Security scans are always true.`;
 
 // ---------- The alarm siren, for when the alert level goes up: a real air raid siren recording (public domain: see audio/ks/CREDITS.md) ----------
@@ -159,7 +159,7 @@ function netSvg(G, opts = {}) {
     const tag = d ? (d.was ? "☠️ ROGUE" : "✔ CLEAN") : hit.has(i) ? "☠️ ROGUE" : "";
     const tap = marks && !d ? ` data-act="mark" data-i="${i}" role="button" tabindex="0" aria-label="${esc(nm)}: ${MARKS[m] ? MARKS[m][1] : "not marked"}. Tap to change."` : "";
     return `<g class="${cls}" transform="translate(${x},${y})"${tap}><rect class="ring" x="${-T / 2 - 4}" y="${-H / 2 - 4}" width="${T + 8}" height="${H + 8}" rx="${T * .1}"${m ? ` style="stroke-width:${(T / 16).toFixed(1)}"` : ""}/>
-      <image href="img/ks-sys/${k}.webp?v=331" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
+      <image href="img/ks-sys/${k}.webp?v=332" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}"><title>${esc(nm)}</title></image>
       ${m ? `<rect class="tint" x="${-T / 2}" y="${-H / 2}" width="${T}" height="${H}" rx="${T * .08}"/><circle class="dot" cx="${T / 2 - T * .12}" cy="${-H / 2 + T * .12}" r="${T * .17}"/><text class="dot-ic" x="${T / 2 - T * .12}" y="${-H / 2 + T * .12}" style="font-size:${Math.round(T * .2)}px">${MARKS[m][0]}</text>` : ""}
       ${tag ? `<rect class="pill" x="${-T * .46}" y="${-fs * .95}" width="${T * .92}" height="${fs * 1.7}" rx="${fs * .4}"/><text class="tag" y="${fs * .35}" style="font-size:${fs}px">${tag}</text>` : ""}</g>`;
   }).join("");
